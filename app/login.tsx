@@ -14,15 +14,15 @@ export default function LoginScreen() {
   return (
     <View style={styles.container}>
   <Image
-    source={require('../assets/images/Prato.png')}
+    source={require('../assets/images/PratoLogin.png')}
     style={styles.image}
     resizeMode="contain"
   />
   <Text style={styles.title}>Olá, Chef!</Text>
 
-      <TextInput placeholder="email:" style={styles.input} placeholderTextColor="#7e7e7e" />
+      <TextInput placeholder="email" style={styles.input} placeholderTextColor="#7e7e7e" />
       <TextInput
-        placeholder="senha:"
+        placeholder="senha"
         style={styles.input}
         secureTextEntry
         placeholderTextColor="#7e7e7e"
@@ -37,7 +37,7 @@ export default function LoginScreen() {
       </TouchableOpacity>
 
       <View style={styles.registerContainer}>
-        <Text style={styles.registerText}>Não tem uma conta ? </Text>
+        <Text style={styles.registerText}>Não tem uma conta? </Text>
         <Link href="/register/start">
           <Text style={styles.registerLink}>Criar Conta</Text>
         </Link>
@@ -54,7 +54,7 @@ const styles = StyleSheet.create({
     paddingTop: 60, 
   },
   image: {
-    width: 200,
+    width: 500,
     height: 100,
     alignSelf: 'center',
     marginBottom: 24,
@@ -68,12 +68,15 @@ const styles = StyleSheet.create({
   },
   input: {
     width: '100%',
-    backgroundColor: '#f8f4ef',
+    backgroundColor: '#F2EFE9',
     paddingVertical: 12,
     paddingHorizontal: 16,
     borderRadius: 10,
     marginBottom: 12,
     fontSize: 16,
+    marginTop: 15,
+    borderWidth: 1.5,
+    borderColor: '#E5E5E5',
   },
   forgotPassword: {
     alignSelf: 'flex-end',
@@ -83,10 +86,11 @@ const styles = StyleSheet.create({
   },
   button: {
     backgroundColor: '#ed6c43',
-    paddingVertical: 14,
-    paddingHorizontal: 36,
+    paddingVertical: 18,
+    paddingHorizontal: 1,
     borderRadius: 12,
     marginBottom: 24,
+    marginTop: 100,
     width: '100%',
     alignItems: 'center',
   },
@@ -97,7 +101,9 @@ const styles = StyleSheet.create({
   },
   registerContainer: {
     flexDirection: 'row',
-  },
+    justifyContent: 'center',
+    alignSelf: 'center',
+  },  
   registerText: {
     color: '#333',
     fontSize: 14,

@@ -25,12 +25,12 @@ export default function RegisterScreen() {
     <View style={styles.container}>
       <Text style={styles.title}>Crie a sua Conta</Text>
 
-      <TextInput style={styles.input} placeholder="nome completo:" value={name} onChangeText={setName} placeholderTextColor="#999"/>
-      <TextInput style={styles.input} placeholder="email:" keyboardType="email-address" value={email} onChangeText={setEmail} placeholderTextColor="#999"/>
-      <TextInput style={styles.input} placeholder="número de telefone:" keyboardType="phone-pad" value={phone} onChangeText={setPhone} placeholderTextColor="#999"/>
-      <TextInput style={styles.input} placeholder="data de nascimento:" value={birthDate} onChangeText={setBirthDate} placeholderTextColor="#999"/>
-      <TextInput style={styles.input} placeholder="senha:" secureTextEntry value={password} onChangeText={setPassword} placeholderTextColor="#999"/>
-      <TextInput style={styles.input} placeholder="confirmar senha:" secureTextEntry value={confirmPassword} onChangeText={setConfirmPassword} placeholderTextColor="#999"/>
+      <TextInput style={styles.input} placeholder="nome completo" value={name} onChangeText={setName} placeholderTextColor="#999"/>
+      <TextInput style={styles.input} placeholder="email" keyboardType="email-address" value={email} onChangeText={setEmail} placeholderTextColor="#999"/>
+      <TextInput style={styles.input} placeholder="número de telefone" keyboardType="phone-pad" value={phone} onChangeText={setPhone} placeholderTextColor="#999"/>
+      <TextInput style={styles.input} placeholder="data de nascimento" value={birthDate} onChangeText={setBirthDate} placeholderTextColor="#999"/>
+      <TextInput style={styles.input} placeholder="senha" secureTextEntry value={password} onChangeText={setPassword} placeholderTextColor="#999"/>
+      <TextInput style={styles.input} placeholder="confirmar senha" secureTextEntry value={confirmPassword} onChangeText={setConfirmPassword} placeholderTextColor="#999"/>
 
       <RNPickerSelect
         onValueChange={(value) => setRole(value)}
@@ -58,14 +58,14 @@ export default function RegisterScreen() {
         style={pickerSelectStyles}
       />
 
-      <View style={styles.radioContainer}>
-        <TouchableOpacity onPress={() => setIsFirstJob(!isFirstJob)}>
-          <Text>{isFirstJob ? '🔘' : '⚪'} É o meu primeiro emprego</Text>
-        </TouchableOpacity>
-        <TouchableOpacity onPress={() => setIsFromRS(!isFromRS)}>
-          <Text>{isFromRS ? '🔘' : '⚪'} Sou do Rio Grande do Sul</Text>
-        </TouchableOpacity>
-      </View>
+    <View style={styles.radioContainer}>
+      <TouchableOpacity style={styles.radioOption} onPress={() => setIsFirstJob(!isFirstJob)}>
+        <Text>{isFirstJob ? '🔘' : '⚪'} É o meu primeiro emprego</Text>
+      </TouchableOpacity>
+      <TouchableOpacity style={styles.radioOption} onPress={() => setIsFromRS(!isFromRS)}>
+        <Text>{isFromRS ? '🔘' : '⚪'} Sou do Rio Grande do Sul</Text>
+      </TouchableOpacity>
+    </View>
 
       <TouchableOpacity style={styles.button}>
         <Text style={styles.buttonText}>Criar Conta</Text>
@@ -91,12 +91,18 @@ const styles = StyleSheet.create({
     backgroundColor: '#F2EFE9',
     padding: 12,
     borderRadius: 10,
-    marginBottom: 10,
+    marginBottom: 20,
     color: '#2E2E2E',
+    borderWidth: 1.5,
+    borderColor: '#E5E5E5'
   },
   radioContainer: {
     marginVertical: 16,
+    alignItems: 'center',
   },
+  radioOption: {
+    marginBottom: 5,
+  },  
   button: {
     backgroundColor: '#ed6c43',
     padding: 16,

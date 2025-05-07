@@ -6,7 +6,7 @@ export default function StartScreen() {
   return (
     <View style={styles.container}>
       <Image
-        source={require('../../assets/images/contratante.png')} // imagem do chef
+        source={require('../../assets/images/RegisterChef.png')} // imagem do chef
         style={styles.image}
         resizeMode="contain"
       />
@@ -15,18 +15,18 @@ export default function StartScreen() {
         style={styles.button}
         onPress={() => router.push('/register/cozinheiro')}
       >
-        <Text style={styles.buttonText}>Sou um Chef!</Text>
+        <Text style={styles.buttonText}>Sou um Chef</Text>
       </TouchableOpacity>
 
       <TouchableOpacity
         style={styles.button}
         onPress={() => router.push('/register/contratante')}
       >
-        <Text style={styles.buttonText}>Preciso de um Chef!</Text>
+        <Text style={styles.buttonText}>Preciso de um Chef</Text>
       </TouchableOpacity>
 
       <Image
-        source={require('../../assets/images/cozinheiro.png')} // imagem do cliente
+        source={require('../../assets/images/RegisterContratante.png')} // imagem do cliente
         style={styles.image}
         resizeMode="contain"
       />
@@ -43,7 +43,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   image: {
-    width: 200,
+    width: 500,
     height: 200,
     marginVertical: 20,
   },
