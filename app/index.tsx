@@ -17,10 +17,10 @@ export default function IndexScreen() {
         <Text style={styles.title}>ChamaChef</Text>
       </View>
 
-      {/* Imagem no centro da tela */}
+      {/*troca de imagem pro logo do ChamaChef*/}
       <View style={styles.middle}>
         <Image
-          source={require('../assets/images/StartChef.png')}
+          source={require('../assets/images/logo_chamachef.png')}
           style={styles.image}
           resizeMode="contain"
         />
