@@ -1,74 +1,65 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  StyleSheet,
-  Platform,
-} from 'react-native';
+import { registerUser } from '../../services/auth';
+import { Alert, View, Text, TextInput, TouchableOpacity, StyleSheet, Platform } from 'react-native';
 import RNPickerSelect from 'react-native-picker-select';
+import { useRouter } from 'expo-router';
 
-export default function RegisterScreen() {
+export default function ContratanteRegisterScreen() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [birthDate, setBirthDate] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [role, setRole] = useState('');
-  const [interest, setInterest] = useState('');
-  const [isFirstJob, setIsFirstJob] = useState(false);
+  const [companyName, setCompanyName] = useState('');
   const [isFromRS, setIsFromRS] = useState(false);
+  const router = useRouter();
+  
+
+  const handleRegister = async () => {
+    if (password !== confirmPassword) {
+      Alert.alert('Erro', 'As senhas não coincidem!');
+      return;
+    }
+
+    try {
+      await registerUser({
+        name,
+        email,
+        phone,
+        birthDate,
+        password,
+        role: 'employer',
+        interest: 'hire',
+        isFirstJob: false,
+        isFromRS,
+      });
+
+      Alert.alert('Sucesso', 'Conta criada com sucesso!');
+      router.replace('/home');
+    } catch (error) {
+      console.error(error);
+      Alert.alert('Erro', 'Não foi possível criar a conta.');
+    }
+  };
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Crie a sua Conta</Text>
+      <Text style={styles.title}>Cadastro do Contratante</Text>
 
-      <TextInput style={styles.input} placeholder="nome completo" value={name} onChangeText={setName} placeholderTextColor="#999"/>
-      <TextInput style={styles.input} placeholder="email" keyboardType="email-address" value={email} onChangeText={setEmail} placeholderTextColor="#999"/>
-      <TextInput style={styles.input} placeholder="número de telefone" keyboardType="phone-pad" value={phone} onChangeText={setPhone} placeholderTextColor="#999"/>
-      <TextInput style={styles.input} placeholder="data de nascimento" value={birthDate} onChangeText={setBirthDate} placeholderTextColor="#999"/>
-      <TextInput style={styles.input} placeholder="senha" secureTextEntry value={password} onChangeText={setPassword} placeholderTextColor="#999"/>
-      <TextInput style={styles.input} placeholder="confirmar senha" secureTextEntry value={confirmPassword} onChangeText={setConfirmPassword} placeholderTextColor="#999"/>
+      <TextInput style={styles.input} placeholder="nome completo" value={name} onChangeText={setName} placeholderTextColor="#999" />
+      <TextInput style={styles.input} placeholder="email" keyboardType="email-address" value={email} onChangeText={setEmail} placeholderTextColor="#999" />
+      <TextInput style={styles.input} placeholder="telefone" keyboardType="phone-pad" value={phone} onChangeText={setPhone} placeholderTextColor="#999" />
+      <TextInput style={styles.input} placeholder="data de nascimento" value={birthDate} onChangeText={setBirthDate} placeholderTextColor="#999" />
+      <TextInput style={styles.input} placeholder="nome do estabelecimento" value={companyName} onChangeText={setCompanyName} placeholderTextColor="#999" />
+      <TextInput style={styles.input} placeholder="senha" secureTextEntry value={password} onChangeText={setPassword} placeholderTextColor="#999" />
+      <TextInput style={styles.input} placeholder="confirmar senha" secureTextEntry value={confirmPassword} onChangeText={setConfirmPassword} placeholderTextColor="#999" />
 
-      <RNPickerSelect
-        onValueChange={(value) => setRole(value)}
-        value={role}
-        placeholder={{ label: 'O que você oferece?', value: null }}
-        items={[
-          { label: 'Chef de Cozinha', value: 'chef' },
-          { label: 'Cozinheiro(a)', value: 'cook' },
-          { label: 'Auxiliar de Cozinha', value: 'assistant' },
-          { label: 'Chapeiro(a)', value: 'grill' },
-          { label: 'Outro', value: 'other' },
-        ]}
-        style={pickerSelectStyles}
-      />
+      <TouchableOpacity style={styles.radioOption} onPress={() => setIsFromRS(!isFromRS)}>
+        <Text>{isFromRS ? '🔘' : '⚪'} Sou do Rio Grande do Sul</Text>
+      </TouchableOpacity>
 
-      <RNPickerSelect
-        onValueChange={(value) => setInterest(value)}
-        value={interest}
-        placeholder={{ label: 'O que você busca?', value: null }}
-        items={[
-          { label: 'Emprego fixo', value: 'job' },
-          { label: 'Freelancer', value: 'freela' },
-          { label: 'Ambos', value: 'both' },
-        ]}
-        style={pickerSelectStyles}
-      />
-
-      <View style={styles.radioContainer}>
-
-      <TouchableOpacity onPress={() => setIsFirstJob(!isFirstJob)}>
-          <Text>{isFirstJob ? '🔘' : '⚪'} É a minha primeira contratação </Text>
-        </TouchableOpacity>
-        <TouchableOpacity onPress={() => setIsFromRS(!isFromRS)}>
-          <Text>{isFromRS ? '🔘' : '⚪'} Sou do Rio Grande do Sul</Text>
-        </TouchableOpacity>
-      </View>
-
-      <TouchableOpacity style={styles.button}>
+      <TouchableOpacity style={styles.button} onPress={handleRegister}>
         <Text style={styles.buttonText}>Criar Conta</Text>
       </TouchableOpacity>
     </View>
@@ -95,15 +86,12 @@ const styles = StyleSheet.create({
     marginBottom: 20,
     color: '#2E2E2E',
     borderWidth: 1.5,
-    borderColor: '#E5E5E5'
-  },
-  radioContainer: {
-    marginVertical: 16,
-    alignItems: 'center',
+    borderColor: '#E5E5E5',
   },
   radioOption: {
-    marginBottom: 5,
-  },  
+    alignItems: 'center',
+    marginBottom: 16,
+  },
   button: {
     backgroundColor: '#ed6c43',
     padding: 16,
@@ -115,22 +103,5 @@ const styles = StyleSheet.create({
     color: '#fffefb',
     fontWeight: 'bold',
     fontSize: 16,
-  },
-});
-
-const pickerSelectStyles = StyleSheet.create({
-  inputIOS: {
-    backgroundColor: '#ed6c43',
-    padding: 12,
-    borderRadius: 10,
-    marginBottom: 10,
-    color: '#000',
-  },
-  inputAndroid: {
-    backgroundColor: '#ed6c43',
-    padding: 12,
-    borderRadius: 8,
-    marginBottom: 10,
-    color: '#000',
   },
 });

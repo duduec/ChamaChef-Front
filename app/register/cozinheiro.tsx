@@ -1,15 +1,12 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  StyleSheet,
-  Platform,
-} from 'react-native';
+import { registerUser } from '../../services/auth';
+import { Alert, View, Text, TextInput, TouchableOpacity, StyleSheet, Platform } from 'react-native';
 import RNPickerSelect from 'react-native-picker-select';
+import { useRouter } from 'expo-router';
 
-export default function RegisterScreen() {
+
+
+export default function CozinheiroRegisterScreen() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -20,17 +17,47 @@ export default function RegisterScreen() {
   const [interest, setInterest] = useState('');
   const [isFirstJob, setIsFirstJob] = useState(false);
   const [isFromRS, setIsFromRS] = useState(false);
+  const router = useRouter();
+
+
+  const handleRegister = async () => {
+    if (password !== confirmPassword) {
+      Alert.alert('Erro', 'As senhas não coincidem!');
+      return;
+    }
+
+    try {
+      await registerUser({
+        name,
+        email,
+        phone,
+        birthDate,
+        password,
+        role,
+        interest,
+        isFirstJob,
+        isFromRS,
+      });
+
+      Alert.alert('Sucesso', 'Conta criada com sucesso!');
+      router.replace('/home');
+      
+    } catch (error) {
+      console.error(error);
+      Alert.alert('Erro', 'Não foi possível criar a conta.');
+    }
+  };
 
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Crie a sua Conta</Text>
 
-      <TextInput style={styles.input} placeholder="nome completo" value={name} onChangeText={setName} placeholderTextColor="#999"/>
-      <TextInput style={styles.input} placeholder="email" keyboardType="email-address" value={email} onChangeText={setEmail} placeholderTextColor="#999"/>
-      <TextInput style={styles.input} placeholder="número de telefone" keyboardType="phone-pad" value={phone} onChangeText={setPhone} placeholderTextColor="#999"/>
-      <TextInput style={styles.input} placeholder="data de nascimento" value={birthDate} onChangeText={setBirthDate} placeholderTextColor="#999"/>
-      <TextInput style={styles.input} placeholder="senha" secureTextEntry value={password} onChangeText={setPassword} placeholderTextColor="#999"/>
-      <TextInput style={styles.input} placeholder="confirmar senha" secureTextEntry value={confirmPassword} onChangeText={setConfirmPassword} placeholderTextColor="#999"/>
+      <TextInput style={styles.input} placeholder="nome completo" value={name} onChangeText={setName} placeholderTextColor="#999" />
+      <TextInput style={styles.input} placeholder="email" keyboardType="email-address" value={email} onChangeText={setEmail} placeholderTextColor="#999" />
+      <TextInput style={styles.input} placeholder="número de telefone" keyboardType="phone-pad" value={phone} onChangeText={setPhone} placeholderTextColor="#999" />
+      <TextInput style={styles.input} placeholder="data de nascimento" value={birthDate} onChangeText={setBirthDate} placeholderTextColor="#999" />
+      <TextInput style={styles.input} placeholder="senha" secureTextEntry value={password} onChangeText={setPassword} placeholderTextColor="#999" />
+      <TextInput style={styles.input} placeholder="confirmar senha" secureTextEntry value={confirmPassword} onChangeText={setConfirmPassword} placeholderTextColor="#999" />
 
       <RNPickerSelect
         onValueChange={(value) => setRole(value)}
@@ -58,16 +85,16 @@ export default function RegisterScreen() {
         style={pickerSelectStyles}
       />
 
-    <View style={styles.radioContainer}>
-      <TouchableOpacity style={styles.radioOption} onPress={() => setIsFirstJob(!isFirstJob)}>
-        <Text>{isFirstJob ? '🔘' : '⚪'} É o meu primeiro emprego</Text>
-      </TouchableOpacity>
-      <TouchableOpacity style={styles.radioOption} onPress={() => setIsFromRS(!isFromRS)}>
-        <Text>{isFromRS ? '🔘' : '⚪'} Sou do Rio Grande do Sul</Text>
-      </TouchableOpacity>
-    </View>
+      <View style={styles.radioContainer}>
+        <TouchableOpacity style={styles.radioOption} onPress={() => setIsFirstJob(!isFirstJob)}>
+          <Text>{isFirstJob ? '🔘' : '⚪'} É o meu primeiro emprego</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.radioOption} onPress={() => setIsFromRS(!isFromRS)}>
+          <Text>{isFromRS ? '🔘' : '⚪'} Sou do Rio Grande do Sul</Text>
+        </TouchableOpacity>
+      </View>
 
-      <TouchableOpacity style={styles.button}>
+      <TouchableOpacity style={styles.button} onPress={handleRegister}>
         <Text style={styles.buttonText}>Criar Conta</Text>
       </TouchableOpacity>
     </View>
@@ -94,7 +121,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
     color: '#2E2E2E',
     borderWidth: 1.5,
-    borderColor: '#E5E5E5'
+    borderColor: '#E5E5E5',
   },
   radioContainer: {
     marginVertical: 16,
@@ -102,7 +129,7 @@ const styles = StyleSheet.create({
   },
   radioOption: {
     marginBottom: 5,
-  },  
+  },
   button: {
     backgroundColor: '#ed6c43',
     padding: 16,
