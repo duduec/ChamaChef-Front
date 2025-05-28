@@ -1,65 +1,92 @@
 import React, { useState } from 'react';
-import { registerUser } from '../../services/auth';
-import { Alert, View, Text, TextInput, TouchableOpacity, StyleSheet, Platform } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
 import RNPickerSelect from 'react-native-picker-select';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
+import { registerUser } from '../../services/auth';
 
-export default function ContratanteRegisterScreen() {
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [birthDate, setBirthDate] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [companyName, setCompanyName] = useState('');
+export default function CozinheiroRoleScreen() {
+  const [role, setRole] = useState('');
+  const [interest, setInterest] = useState('');
   const [isFromRS, setIsFromRS] = useState(false);
-  const router = useRouter();
-  
+  const [isFirstJob, setIsFirstJob] = useState(false);
 
-  const handleRegister = async () => {
-    if (password !== confirmPassword) {
-      Alert.alert('Erro', 'As senhas não coincidem!');
+  const router = useRouter();
+  const {
+    name,
+    email,
+    phone,
+    birthDate,
+    password,
+    userType
+  } = useLocalSearchParams();
+
+  const handleAdvance = async () => {
+    if (!role || !interest) {
+      Alert.alert('Erro', 'Preencha todos os campos');
       return;
     }
 
     try {
       await registerUser({
-        name,
-        email,
-        phone,
-        birthDate,
-        password,
-        role: 'employer',
-        interest: 'hire',
-        isFirstJob: false,
+        name: String(name),
+        email: String(email),
+        phone: String(phone),
+        birthDate: String(birthDate),
+        password: String(password),
+        role,
+        interest,
         isFromRS,
+        isFirstJob
       });
 
       Alert.alert('Sucesso', 'Conta criada com sucesso!');
       router.replace('/home');
-    } catch (error) {
-      console.error(error);
+    } catch (err) {
+      console.error(err);
       Alert.alert('Erro', 'Não foi possível criar a conta.');
     }
   };
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Cadastro do Contratante</Text>
+      <Text style={styles.title}>Criar Conta</Text>
 
-      <TextInput style={styles.input} placeholder="nome completo" value={name} onChangeText={setName} placeholderTextColor="#999" />
-      <TextInput style={styles.input} placeholder="email" keyboardType="email-address" value={email} onChangeText={setEmail} placeholderTextColor="#999" />
-      <TextInput style={styles.input} placeholder="telefone" keyboardType="phone-pad" value={phone} onChangeText={setPhone} placeholderTextColor="#999" />
-      <TextInput style={styles.input} placeholder="data de nascimento" value={birthDate} onChangeText={setBirthDate} placeholderTextColor="#999" />
-      <TextInput style={styles.input} placeholder="nome do estabelecimento" value={companyName} onChangeText={setCompanyName} placeholderTextColor="#999" />
-      <TextInput style={styles.input} placeholder="senha" secureTextEntry value={password} onChangeText={setPassword} placeholderTextColor="#999" />
-      <TextInput style={styles.input} placeholder="confirmar senha" secureTextEntry value={confirmPassword} onChangeText={setConfirmPassword} placeholderTextColor="#999" />
+      <RNPickerSelect
+        onValueChange={(value) => setRole(value)}
+        value={role}
+        placeholder={{ label: 'Qual profissional você procura?', value: null }}
+        items={[
+          { label: 'Cozinheiro', value: 'cook' },
+          { label: 'Auxiliar', value: 'assistant' },
+          { label: 'Chef', value: 'chef' },
+          { label: 'Garçom', value: 'garcom' },
+          { label: 'Confeiteiro', value: 'confeiteiro' },
+          { label: 'Outros', value: 'outros' },
+        ]}
+        style={pickerSelectStyles}
+      />
+
+      <RNPickerSelect
+        onValueChange={(value) => setInterest(value)}
+        value={interest}
+        placeholder={{ label: 'Qual emprego você oferece?', value: null }}
+        items={[
+          { label: 'Freelance', value: 'freela' },
+          { label: 'Emprego fixo', value: 'fixo' },
+          { label: 'Ambos', value: 'ambos' },
+        ]}
+        style={pickerSelectStyles}
+      />
 
       <TouchableOpacity style={styles.radioOption} onPress={() => setIsFromRS(!isFromRS)}>
-        <Text>{isFromRS ? '🔘' : '⚪'} Sou do Rio Grande do Sul</Text>
+        <Text style={styles.radioText}>{isFromRS ? '🔘' : '⚪'} Sou de Pelotas</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity style={styles.button} onPress={handleRegister}>
+      <TouchableOpacity style={styles.radioOption} onPress={() => setIsFirstJob(!isFirstJob)}>
+        <Text style={styles.radioText}>{isFirstJob ? '🔘' : '⚪'} É meu primeiro emprego</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity style={styles.button} onPress={handleAdvance}>
         <Text style={styles.buttonText}>Criar Conta</Text>
       </TouchableOpacity>
     </View>
@@ -69,39 +96,56 @@ export default function ContratanteRegisterScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F9F9F6',
+    backgroundColor: '#1E1E1E',
     paddingHorizontal: 24,
     justifyContent: 'center',
   },
   title: {
-    fontSize: 22,
+    fontSize: 28,
     fontWeight: 'bold',
-    marginBottom: 20,
+    color: '#fff',
     alignSelf: 'center',
-  },
-  input: {
-    backgroundColor: '#F2EFE9',
-    padding: 12,
-    borderRadius: 10,
-    marginBottom: 20,
-    color: '#2E2E2E',
-    borderWidth: 1.5,
-    borderColor: '#E5E5E5',
+    marginBottom: 32,
   },
   radioOption: {
+    flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: 12,
+    paddingHorizontal: 8,
+  },
+  radioText: {
+    color: '#fff',
+    fontSize: 16,
   },
   button: {
     backgroundColor: '#ed6c43',
     padding: 16,
     borderRadius: 12,
     alignItems: 'center',
-    marginTop: 8,
+    marginTop: 24,
   },
   buttonText: {
     color: '#fffefb',
+    fontSize: 18,
     fontWeight: 'bold',
+  },
+});
+
+const pickerSelectStyles = StyleSheet.create({
+  inputIOS: {
+    backgroundColor: '#F2EFE9',
+    padding: 12,
+    borderRadius: 10,
+    marginBottom: 20,
     fontSize: 16,
+    color: '#2E2E2E',
+  },
+  inputAndroid: {
+    backgroundColor: '#F2EFE9',
+    padding: 12,
+    borderRadius: 10,
+    marginBottom: 20,
+    fontSize: 16,
+    color: '#2E2E2E',
   },
 });

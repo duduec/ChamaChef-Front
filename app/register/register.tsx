@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { registerUser } from '../../services/auth';
 import {
   Alert,
   View,
@@ -7,26 +6,34 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
-  Platform,
 } from 'react-native';
-import RNPickerSelect from 'react-native-picker-select';
-import { useRouter, Link } from 'expo-router';
+import { useRouter } from 'expo-router';
 
-export default function CozinheiroRegisterScreen() {
+function formatDateToISO(date: string): string | undefined  {
+  const parts = date.split('/');
+  if (parts.length !== 3) return undefined ;
+
+  const [day, month, year] = parts;
+  if (
+    day.length !== 2 ||
+    month.length !== 2 ||
+    year.length !== 4
+  ) return undefined ;
+
+  return `${year}-${month}-${day}`;
+}
+
+export default function RegisterStartScreen() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [birthDate, setBirthDate] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [role, setRole] = useState('');
-  const [interest, setInterest] = useState('');
-  const [isFirstJob, setIsFirstJob] = useState(false);
-  const [isFromRS, setIsFromRS] = useState(false);
-  const [userType, setUserType] = useState<'chef' | 'recruiter' | null>(null);
+  const [userType, setUserType] = useState<'chef' | 'recruiter' | undefined >(undefined );
   const router = useRouter();
 
-  const handleRegister = async () => {
+  const handleAdvance = () => {
     if (password !== confirmPassword) {
       Alert.alert('Erro', 'As senhas não coincidem!');
       return;
@@ -37,29 +44,19 @@ export default function CozinheiroRegisterScreen() {
       return;
     }
 
-    try {
-      await registerUser({
-        name,
-        email,
-        phone,
-        birthDate,
-        password,
-        role,
-        interest,
-        isFirstJob,
-        isFromRS,
-      });
+    const data = {
+      name,
+      email,
+      phone,
+      birthDate,
+      password,
+      userType,
+    };
 
-      Alert.alert('Sucesso', 'Conta criada com sucesso!');
-
-      if (userType === 'chef') {
-        router.replace('/register/cozinheiro');
-      } else {
-        router.replace('/register/contratante');
-      }
-    } catch (error) {
-      console.error(error);
-      Alert.alert('Erro', 'Não foi possível criar a conta.');
+    if (userType === 'chef') {
+      router.push({ pathname: '/register/cozinheiro', params: data });
+    } else {
+      router.push({ pathname: '/register/contratante', params: data });
     }
   };
 
@@ -83,11 +80,8 @@ export default function CozinheiroRegisterScreen() {
         </TouchableOpacity>
       </View>
 
-      <TouchableOpacity style={styles.button} 
-      onPress={handleRegister}>
-        <Link href="/home">
+      <TouchableOpacity style={styles.button} onPress={handleAdvance}>
         <Text style={styles.buttonText}>Avançar</Text>
-        </Link> 
       </TouchableOpacity>
     </View>
   );
