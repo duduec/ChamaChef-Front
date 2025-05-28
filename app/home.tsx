@@ -26,7 +26,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     padding: 24,
-    backgroundColor: '#F9F9F6',
+    backgroundColor: '#1E1E1E',
   },
   title: {
     fontSize: 24,

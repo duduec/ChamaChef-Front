@@ -104,7 +104,7 @@ export default function CozinheiroRegisterScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F9F9F6',
+    backgroundColor: '#1E1E1E',
     paddingHorizontal: 24,
     justifyContent: 'center',
   },

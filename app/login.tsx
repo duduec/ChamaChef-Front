@@ -13,11 +13,6 @@ export const navigationOptions = {
 export default function LoginScreen() {
   return (
     <View style={styles.container}>
-  <Image
-    source={require('../assets/images/PratoLogin.png')}
-    style={styles.image}
-    resizeMode="contain"
-  />
   <Text style={styles.title}>Olá, Chef!</Text>
 
       <TextInput placeholder="email" style={styles.input} placeholderTextColor="#7e7e7e" />
@@ -38,7 +33,7 @@ export default function LoginScreen() {
 
       <View style={styles.registerContainer}>
         <Text style={styles.registerText}>Não tem uma conta? </Text>
-        <Link href="/register/start">
+        <Link href="/register/register">
           <Text style={styles.registerLink}>Criar Conta</Text>
         </Link>
       </View>
@@ -49,22 +44,16 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F9F9F6',
+    backgroundColor: '#1E1E1E',
     paddingHorizontal: 24,
-    paddingTop: 60, 
-  },
-  image: {
-    width: 500,
-    height: 100,
-    alignSelf: 'center',
-    marginBottom: 24,
+    paddingTop: 120, // Aumenta para jogar o título mais para cima
   },
   title: {
-    fontSize: 28,
+    fontSize: 32,
     fontWeight: 'bold',
-    color: '#1d1d1d',
+    color: '#FFFFFF', // Branco como no Figma
     textAlign: 'center',
-    marginBottom: 32,
+    marginBottom: 170, // Dá mais espaço para os inputs
   },
   input: {
     width: '100%',
@@ -74,29 +63,29 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     marginBottom: 12,
     fontSize: 16,
-    marginTop: 15,
     borderWidth: 1.5,
     borderColor: '#E5E5E5',
   },
   forgotPassword: {
-    alignSelf: 'flex-end',
-    marginBottom: 24,
-    color: '#6b6b6b',
+    alignSelf: 'flex-start',
+    marginBottom: 250,
+    color: '#FFFFFF',
+    fontWeight: 'bold',
     fontSize: 13,
   },
   button: {
-    backgroundColor: '#ed6c43',
+    backgroundColor: '#E76F51',
     paddingVertical: 18,
-    paddingHorizontal: 1,
-    borderRadius: 12,
+    paddingHorizontal: 64,
+    borderRadius: 10,
     marginBottom: 24,
-    marginTop: 100,
     width: '100%',
     alignItems: 'center',
+    
   },
   buttonText: {
     color: '#fffefb',
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: 'bold',
   },
   registerContainer: {
@@ -105,7 +94,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },  
   registerText: {
-    color: '#333',
+    color: '#FFFFFF',
     fontSize: 14,
     textAlign: 'center',
   },
