@@ -38,9 +38,7 @@ export default function LoginScreen() {
       }
 
       Alert.alert('Sucesso', 'Login realizado!');
-      
       router.replace('/home');
-
     } catch (err) {
       Alert.alert('Erro', 'Erro de conexão com o servidor');
     }
@@ -50,33 +48,46 @@ export default function LoginScreen() {
     <View style={styles.container}>
       <Text style={styles.title}>Olá, Chef!</Text>
 
-      <TextInput
-        placeholder="email"
-        style={styles.input}
-        placeholderTextColor="#7e7e7e"
-        value={email}
-        onChangeText={setEmail}
-      />
-      <TextInput
-        placeholder="senha"
-        style={styles.input}
-        secureTextEntry
-        placeholderTextColor="#7e7e7e"
-        value={password}
-        onChangeText={setPassword}
-      />
+      <View style={styles.formContainer}>
+        <TextInput
+          placeholder="email"
+          style={styles.input}
+          placeholderTextColor="#7e7e7e"
+          value={email}
+          onChangeText={setEmail}
+        />
+        <TextInput
+          placeholder="senha"
+          style={styles.input}
+          secureTextEntry
+          placeholderTextColor="#7e7e7e"
+          value={password}
+          onChangeText={setPassword}
+        />
 
-      <Text style={styles.forgotPassword}>esqueceu a senha?</Text>
+        <View style={{ flexDirection: 'row' }}>
+          <Text style={styles.forgotPassword}>esqueceu a senha? </Text>
+          <TouchableOpacity
+            onPress={() =>
+              Alert.alert('Recuperar senha', 'Funcionalidade em desenvolvimento')
+            }
+          >
+            <Text style={styles.forgotPasswordLink}>clique aqui</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
 
-      <TouchableOpacity style={styles.button} onPress={handleLogin}>
-        <Text style={styles.buttonText}>Entrar</Text>
-      </TouchableOpacity>
-
-      <View style={styles.registerContainer}>
-        <Text style={styles.registerText}>Não tem uma conta? </Text>
-        <TouchableOpacity onPress={() => router.push('/register/register')}>
-          <Text style={styles.registerLink}>Criar Conta</Text>
+      <View style={styles.bottomContainer}>
+        <TouchableOpacity style={styles.button} onPress={handleLogin}>
+          <Text style={styles.buttonText}>Entrar</Text>
         </TouchableOpacity>
+
+        <View style={styles.registerContainer}>
+          <Text style={styles.registerText}>Não tem uma conta? </Text>
+          <TouchableOpacity onPress={() => router.push('/register/register')}>
+            <Text style={styles.registerLink}>Criar Conta</Text>
+          </TouchableOpacity>
+        </View>
       </View>
     </View>
   );
@@ -87,14 +98,19 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#1E1E1E',
     paddingHorizontal: 24,
-    paddingTop: 120,
+    paddingTop: 100,
+    alignItems: 'center',
   },
   title: {
     fontSize: 32,
     fontWeight: 'bold',
     color: '#FFFFFF',
     textAlign: 'center',
-    marginBottom: 170,
+    marginBottom: 40,
+  },
+  formContainer: {
+    width: '100%',
+    marginTop: 100,
   },
   input: {
     width: '100%',
@@ -109,19 +125,25 @@ const styles = StyleSheet.create({
   },
   forgotPassword: {
     alignSelf: 'flex-start',
-    marginBottom: 250,
     color: '#FFFFFF',
-    fontWeight: 'bold',
-    fontSize: 13,
+    fontSize: 14,
+  },
+  forgotPasswordLink: {
+    color: '#2b7a78',
+    fontSize: 14,
+  },
+  bottomContainer: {
+    marginTop: 360,
+    alignItems: 'center',
   },
   button: {
+    width: 280,
+    height: 60,
     backgroundColor: '#E76F51',
-    paddingVertical: 18,
-    paddingHorizontal: 64,
     borderRadius: 10,
-    marginBottom: 24,
-    width: '100%',
+    justifyContent: 'center',
     alignItems: 'center',
+    marginBottom: 15,
   },
   buttonText: {
     color: '#fffefb',
@@ -131,7 +153,7 @@ const styles = StyleSheet.create({
   registerContainer: {
     flexDirection: 'row',
     justifyContent: 'center',
-    alignSelf: 'center',
+    alignItems: 'center',
   },
   registerText: {
     color: '#FFFFFF',
@@ -140,7 +162,6 @@ const styles = StyleSheet.create({
   },
   registerLink: {
     color: '#2b7a78',
-    fontWeight: 'bold',
     fontSize: 14,
   },
 });

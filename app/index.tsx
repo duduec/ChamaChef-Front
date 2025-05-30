@@ -12,7 +12,6 @@ export const screenOptions = {
 export default function IndexScreen() {
   return (
     <View style={styles.container}>
-      {/* Título no topo */}
 
       
       <View style={styles.middle}>
@@ -23,7 +22,6 @@ export default function IndexScreen() {
         />    
       </View>
 
-      {/* Botão fixo na parte inferior */}
       <Link href="../login" asChild>
         <TouchableOpacity style={styles.button}>
           <Text style={styles.buttonText}>Mão na massa</Text>
@@ -55,11 +53,13 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   button: {
-    marginBottom: 70,
-    backgroundColor: '#E76F51',
-    paddingVertical: 18,
-    paddingHorizontal: 64,
-    borderRadius: 10,
+  width: 300,
+  height: 60,
+  marginBottom: 70,
+  backgroundColor: '#E76F51',
+  borderRadius: 10,
+  justifyContent: 'center',
+  alignItems: 'center',
   },
   buttonText: {
     color: '#FFFFFF',
@@ -67,4 +67,3 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
 });
-

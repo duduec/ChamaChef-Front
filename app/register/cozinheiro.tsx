@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Alert, KeyboardAvoidingView, Platform } from 'react-native';
 import RNPickerSelect from 'react-native-picker-select';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { registerUser } from '../../services/auth';
 
-export default function CozinheiroRoleScreen() {
+export default function ContratanteRoleScreen() {
   const [role, setRole] = useState('');
   const [interest, setInterest] = useState('');
   const [isFromRS, setIsFromRS] = useState(false);
@@ -48,48 +48,55 @@ export default function CozinheiroRoleScreen() {
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Criar Conta</Text>
+    <KeyboardAvoidingView 
+      behavior={Platform.OS === "ios" ? "padding" : "height"} 
+      style={styles.container}>
+      
+      <View style={styles.innerContainer}>
+        <Text style={styles.title}>Criar Conta</Text>
 
-      <RNPickerSelect
-        onValueChange={(value) => setRole(value)}
-        value={role}
-        placeholder={{ label: 'Qual o seu cargo?', value: null }}
-        items={[
-          { label: 'Cozinheiro', value: 'cook' },
-          { label: 'Auxiliar', value: 'assistant' },
-          { label: 'Chef', value: 'chef' },
-          { label: 'Garçom', value: 'garcom' },
-          { label: 'Confeiteiro', value: 'confeiteiro' },
-          { label: 'Outros', value: 'outros' },
-        ]}
-        style={pickerSelectStyles}
-      />
+        <RNPickerSelect
+          onValueChange={(value) => setRole(value)}
+          value={role}
+          placeholder={{ label: 'Qual profissional você procura?', value: null }}
+          items={[
+            { label: 'Cozinheiro', value: 'cook' },
+            { label: 'Auxiliar', value: 'assistant' },
+            { label: 'Chef', value: 'chef' },
+            { label: 'Garçom', value: 'garcom' },
+            { label: 'Confeiteiro', value: 'confeiteiro' },
+            { label: 'Outros', value: 'outros' },
+          ]}
+          style={pickerSelectStyles}
+        />
 
-      <RNPickerSelect
-        onValueChange={(value) => setInterest(value)}
-        value={interest}
-        placeholder={{ label: 'Qual tipo de vaga você procura?', value: null }}
-        items={[
-          { label: 'Freelance', value: 'freela' },
-          { label: 'Emprego fixo', value: 'fixo' },
-          { label: 'Ambos', value: 'ambos' },
-        ]}
-        style={pickerSelectStyles}
-      />
+        <RNPickerSelect
+          onValueChange={(value) => setInterest(value)}
+          value={interest}
+          placeholder={{ label: 'Qual emprego você oferece?', value: null }}
+          items={[
+            { label: 'Freelance', value: 'freela' },
+            { label: 'Emprego fixo', value: 'fixo' },
+            { label: 'Ambos', value: 'ambos' },
+          ]}
+          style={pickerSelectStyles}
+        />
 
-      <TouchableOpacity style={styles.radioOption} onPress={() => setIsFromRS(!isFromRS)}>
-        <Text style={styles.radioText}>{isFromRS ? '🔘' : '⚪'} Sou de Pelotas</Text>
-      </TouchableOpacity>
+        <TouchableOpacity style={styles.radioOption} onPress={() => setIsFromRS(!isFromRS)}>
+          <Text style={styles.radioText}>{isFromRS ? '🔘' : '⚪'} Sou de Pelotas</Text>
+        </TouchableOpacity>
 
-      <TouchableOpacity style={styles.radioOption} onPress={() => setIsFirstJob(!isFirstJob)}>
-        <Text style={styles.radioText}>{isFirstJob ? '🔘' : '⚪'} É meu primeiro emprego</Text>
-      </TouchableOpacity>
+        <TouchableOpacity style={styles.radioOption} onPress={() => setIsFirstJob(!isFirstJob)}>
+          <Text style={styles.radioText}>{isFirstJob ? '🔘' : '⚪'} É meu primeiro emprego</Text>
+        </TouchableOpacity>
+      </View>
 
-      <TouchableOpacity style={styles.button} onPress={handleAdvance}>
-        <Text style={styles.buttonText}>Criar Conta</Text>
-      </TouchableOpacity>
-    </View>
+      <View style={styles.bottomContainer}>
+        <TouchableOpacity style={styles.button} onPress={handleAdvance}>
+          <Text style={styles.buttonText}>Criar Conta</Text>
+        </TouchableOpacity>
+      </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -98,19 +105,24 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#1E1E1E',
     paddingHorizontal: 24,
-    justifyContent: 'center',
+    paddingTop: 95,
+    justifyContent: 'flex-start',
+  },
+  innerContainer: {
+    flex: 1,
+    justifyContent: 'flex-start',
   },
   title: {
     fontSize: 28,
     fontWeight: 'bold',
     color: '#fff',
     alignSelf: 'center',
-    marginBottom: 32,
+    marginBottom: 150,
   },
   radioOption: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: 16,
     paddingHorizontal: 8,
   },
   radioText: {
@@ -118,17 +130,26 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   button: {
-    backgroundColor: '#ed6c43',
-    padding: 16,
-    borderRadius: 12,
+    width: 300,
+    height: 60,
+    backgroundColor: '#E76F51',
+    borderRadius: 10,
     alignItems: 'center',
-    marginTop: 24,
+    marginTop: 210,
+    marginBottom: 20,
+    justifyContent: 'center',
   },
   buttonText: {
     color: '#fffefb',
     fontSize: 18,
     fontWeight: 'bold',
   },
+  bottomContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingBottom: 10,
+  }
 });
 
 const pickerSelectStyles = StyleSheet.create({
