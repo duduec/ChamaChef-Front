@@ -1,50 +1,44 @@
-# Welcome to your Expo app 👋
+# ChamaChef — Frontend
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Aplicativo mobile que conecta cozinheiros e contratantes. Permite o cadastro de usuários, criação de perfis, busca por oportunidades e interações sociais como curtidas e comentários em publicações.
 
-## Get started
+Este repositório contém o código do frontend da aplicação, desenvolvido com React Native + Expo Router.
 
-1. Install dependencies
+---
 
-   ```bash
-   npm install
-   ```
+## Tecnologias Utilizadas
 
-2. Start the app
+- [React Native](https://reactnative.dev/)
+- [Expo](https://expo.dev/)
+- [Expo Router](https://expo.github.io/router/)
+- [TypeScript](https://www.typescriptlang.org/)
+- [Axios](https://axios-http.com/)
+- [react-native-picker-select](https://github.com/lawnstarter/react-native-picker-select)
 
-   ```bash
-   npx expo start
-   ```
+---
 
-In the output, you'll find options to open the app in a
+## Funcionalidades Implementadas
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+- Tela de cadastro com escolha entre chef ou contratante
+- Fluxo dividido de registro:
+  - Tela 1: dados básicos do usuário
+  - Tela 2: dados específicos do perfil (cargo, interesse, localização, etc.)
+- Login com validação no backend
+- Navegação entre telas com `expo-router`
+- Integração com API (cadastro, login)
+- Layout responsivo baseado no Figma
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+## Como Rodar o Projeto
 
-## Get a fresh project
+### Pré-requisitos:
+- Node.js instalado
+- Expo CLI (`npm install -g expo-cli`)
 
-When you're ready, run:
+### Passos:
 
 ```bash
-npm run reset-project
-```
+# 1. Instale as dependências
+npm install
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+# 2. Inicie o projeto
+npx expo start
