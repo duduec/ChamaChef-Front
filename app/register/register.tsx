@@ -87,6 +87,13 @@ export default function RegisterStartScreen() {
         />
         <TextInput
           style={styles.input}
+          placeholder="qual a sua cidade:"
+          value={birthDate}
+          onChangeText={setBirthDate}
+          placeholderTextColor="#999"
+        />
+        <TextInput
+          style={styles.input}
           placeholder="senha:"
           secureTextEntry
           value={password}
@@ -118,6 +125,14 @@ export default function RegisterStartScreen() {
           >
             <Text style={styles.radioText}>
               {userType === 'recruiter' ? '🔘' : '⚪'} Estou em busca de um Chef
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.radioOption}
+            onPress={() => setUserType('recruiter')}
+          >
+            <Text style={styles.radioText}>
+              {userType === 'recruiter' ? '🔘' : '⚪'} Sou um Estabelecimento
             </Text>
           </TouchableOpacity>
         </View>

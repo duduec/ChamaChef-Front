@@ -1,22 +1,79 @@
-import { View, Text, Button, StyleSheet } from 'react-native';
-import { Link } from 'expo-router';
+// app/home.tsx
+import React from 'react';
+import {
+  View,
+  Text,
+  Image,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+} from 'react-native';
 
 export default function HomeScreen() {
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Bem-vindo ao ChamaChef!</Text>
+      {/* Top Header */}
+      <View style={styles.header}>
+        <TouchableOpacity>
+          <Image source={require('../assets/icons/Menu.png')} style={styles.icon} />
+        </TouchableOpacity>
+        <TouchableOpacity>
+          <Image source={require('../assets/icons/Notificação.png')} style={styles.icon} />
+        </TouchableOpacity>
+      </View>
 
-      <Link href="/register/start" asChild>
-        <Button title="Ir para Registro" />
-      </Link>
+      {/* Feed Scroll */}
+      <ScrollView contentContainerStyle={styles.scrollContent}>
+        {/* Post 1 */}
+        <View style={styles.post}>
+          <View style={styles.postHeader}>
+            <Image
+              source={require('../assets/images/Jacquin.png')}
+              style={styles.avatar}
+            />
+            <View>
+              <Text style={styles.name}>Érick Jacquin</Text>
+              <Text style={styles.timestamp}>14 de abril de 2023 às 17:20</Text>
+            </View>
+          </View>
+          <Text style={styles.content}>
+            Ontem consegui uma vaga no restaurante President!{'\n'}Estou muito feliz!
+          </Text>
+          <Image
+            source={require('../assets/images/President.png')}
+            style={styles.postImage}
+          />
+          <View style={styles.likeRow}>
+            <Image
+              source={require('../assets/icons/Curtida.png')}
+              style={styles.likeIcon}
+            />
+            <Text style={styles.likeCount}>36</Text>
+          </View>
+        </View>
 
-      <Link href="/login" asChild>
-        <Button title="Ir para Login" />
-      </Link>
-
-      <Link href="/" asChild>
-        <Button title="Ir para Tela Inicial (start)" />
-      </Link>
+        {/* Post 2 */}
+        <View style={styles.post}>
+          <View style={styles.postHeader}>
+            <Image
+              source={require('../assets/images/manu.png')}
+              style={styles.avatar}
+            />
+            <View>
+              <Text style={styles.name}>Manu Buffara</Text>
+              <Text style={styles.timestamp}>15 de fevereiro de 2025 às 23:45</Text>
+            </View>
+          </View>
+          <Text style={styles.content}>
+            Ontem, durante o evento corporativo no meu restaurante,
+            tiraram esta foto minha e vim aqui compartilhar com vocês!
+          </Text>
+          <Image
+            source={require('../assets/images/manu-post.png')}
+            style={styles.postImage}
+          />
+        </View>
+      </ScrollView>
     </View>
   );
 }
@@ -24,14 +81,65 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
-    padding: 24,
     backgroundColor: '#1E1E1E',
+    paddingTop: 60,
+    paddingHorizontal: 16,
   },
-  title: {
-    fontSize: 24,
-    marginBottom: 20,
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  icon: {
+    width: 24,
+    height: 24,
+  },
+  scrollContent: {
+    paddingBottom: 100,
+  },
+  post: {
+    marginBottom: 30,
+  },
+  postHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  avatar: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    marginRight: 10,
+  },
+  name: {
     fontWeight: 'bold',
-    textAlign: 'center',
+    color: '#fff',
+  },
+  timestamp: {
+    fontSize: 12,
+    color: '#aaa',
+  },
+  content: {
+    color: '#fff',
+    marginBottom: 8,
+  },
+  postImage: {
+    width: '100%',
+    height: 220,
+    borderRadius: 8,
+    resizeMode: 'cover',
+  },
+  likeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 6,
+  },
+  likeIcon: {
+    width: 24,
+    height: 24,
+  },
+  likeCount: {
+    color: '#fff',
+    marginLeft: 6,
   },
 });
