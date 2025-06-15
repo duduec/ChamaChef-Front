@@ -47,7 +47,7 @@ export default function LoginScreen() {
 
   return (
     <View style={styles.container}>
-      <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+      <TouchableOpacity style={styles.backButton} onPress={() => router.replace('/')}>
         <Image
           source={require('../assets/icons/Voltar.png')}
           style={styles.backImage}

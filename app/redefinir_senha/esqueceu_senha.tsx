@@ -26,7 +26,7 @@ export default function ForgotPasswordScreen() {
 
   return (
     <View style={styles.container}>
-      <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+      <TouchableOpacity style={styles.backButton} onPress={() => router.replace('/login')}>
         <Image
           source={require('../../assets/icons/Voltar.png')}
           style={styles.backImage}

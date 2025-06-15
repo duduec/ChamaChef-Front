@@ -41,7 +41,7 @@ export default function PasswordResetConfirmationScreen() {
       <View style={styles.bottomContainer}>
         <TouchableOpacity
           style={styles.button}
-          onPress={() => router.replace('/redefinir_senha/esqueceu_senha')}
+          onPress={() => router.push('/redefinir_senha/esqueceu_senha')}
         >
           <Text style={styles.buttonText}>Não recebi o link</Text>
         </TouchableOpacity>
