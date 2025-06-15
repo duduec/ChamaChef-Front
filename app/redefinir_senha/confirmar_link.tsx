@@ -29,20 +29,23 @@ export default function PasswordResetConfirmationScreen() {
         Fique tranquilo, chef! Um link para redefinição de senha foi enviado para o seu email
       </Text>
 
-      {/* Espaço para imagem que você vai adicionar depois */}
+      {/* Espaço para imagem */}
       <View style={styles.imagePlaceholder}>
-        {/* Exemplo de imagem: */}
-        <Image source={require('../../assets/images/CCbrancotransparente.png')} style={styles.image} />
-        {/* <Image source={require('../assets/sua-imagem.png')} style={styles.image} /> */}
+        <Image
+          source={require('../../assets/images/CCbrancotransparente.png')}
+          style={styles.image}
+        />
       </View>
 
-      {/* Botão: "Não recebi o link" */}
-      <TouchableOpacity
-        style={styles.button}
-        onPress={() => router.replace('/redefinir_senha/esqueceu_senha')}
-      >
-        <Text style={styles.buttonText}>Não recebi o link</Text>
-      </TouchableOpacity>
+      {/* Botão fixado na parte inferior */}
+      <View style={styles.bottomContainer}>
+        <TouchableOpacity
+          style={styles.button}
+          onPress={() => router.replace('/redefinir_senha/esqueceu_senha')}
+        >
+          <Text style={styles.buttonText}>Não recebi o link</Text>
+        </TouchableOpacity>
+      </View>
     </View>
   );
 }
@@ -70,7 +73,7 @@ const styles = StyleSheet.create({
   },
 
   title: {
-    fontSize: 32,
+    fontSize: 30,
     fontWeight: 'bold',
     color: '#F5F5F5',
     textAlign: 'center',
@@ -80,15 +83,24 @@ const styles = StyleSheet.create({
 
   imagePlaceholder: {
     width: '100%',
-    height: 200,
-    marginTop: 40,
+    height: 300,
+    marginTop: 80,
     alignItems: 'center',
     justifyContent: 'center',
   },
+
   image: {
     width: '100%',
     height: '100%',
     resizeMode: 'contain',
+  },
+
+  bottomContainer: {
+    position: 'absolute',
+    bottom: 95,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
   },
 
   button: {
@@ -98,7 +110,6 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 60,
   },
 
   buttonText: {
