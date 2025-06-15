@@ -13,7 +13,6 @@ export default function PasswordResetConfirmationScreen() {
 
   return (
     <View style={styles.container}>
-      {/* Botão de voltar */}
       <TouchableOpacity
         style={styles.backButton}
         onPress={() => router.replace('/login')}
@@ -24,12 +23,10 @@ export default function PasswordResetConfirmationScreen() {
         />
       </TouchableOpacity>
 
-      {/* Texto principal */}
       <Text style={styles.title}>
         Fique tranquilo, chef! Um link para redefinição de senha foi enviado para o seu email
       </Text>
 
-      {/* Espaço para imagem */}
       <View style={styles.imagePlaceholder}>
         <Image
           source={require('../../assets/images/CCbrancotransparente.png')}
@@ -37,7 +34,6 @@ export default function PasswordResetConfirmationScreen() {
         />
       </View>
 
-      {/* Botão fixado na parte inferior */}
       <View style={styles.bottomContainer}>
         <TouchableOpacity
           style={styles.button}
