@@ -28,7 +28,7 @@ export default function ForgotPasswordScreen() {
     <View style={styles.container}>
       <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
         <Image
-          source={require('../assets/icons/Voltar.png')}
+          source={require('../../assets/icons/Voltar.png')}
           style={styles.backImage}
         />
       </TouchableOpacity>
@@ -46,7 +46,7 @@ export default function ForgotPasswordScreen() {
       </View>
 
       <View style={styles.bottomContainer}>
-        <TouchableOpacity style={styles.button} onPress={handleSubmit}>
+        <TouchableOpacity style={styles.button} onPress={() => router.push('/redefinir_senha/confirmar_link')}>
           <Text style={styles.buttonText}>Avançar</Text>
         </TouchableOpacity>
       </View>

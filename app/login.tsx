@@ -74,7 +74,7 @@ export default function LoginScreen() {
         />
       </View>
 
-      <TouchableOpacity onPress={() => router.push('/esqueceu_senha')}>
+      <TouchableOpacity onPress={() => router.push('/redefinir_senha/esqueceu_senha')}>
         <Text style={styles.forgotPassword}>esqueceu a senha?</Text>
       </TouchableOpacity>
 
