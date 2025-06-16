@@ -19,7 +19,8 @@ export default function RegisterStartScreen() {
   const [city, setCity] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [userType, setUserType] = useState<'chef' | 'recruiter' | 'establishment' | null>(null);
+  const [userType, setUserType] = useState<'chef' | 'recruiter' | 'establishment' | undefined>(undefined);
+
   const router = useRouter();
 
   const handleAdvance = () => {
@@ -33,15 +34,7 @@ export default function RegisterStartScreen() {
       return;
     }
 
-    const data = {
-      name,
-      email,
-      phone,
-      birthDate,
-      city,
-      password,
-      userType,
-    };
+    const data = { name, email, phone, birthDate, city, password, userType };
 
     if (userType === 'chef') {
       router.push({ pathname: '/register/cozinheiro', params: data });
@@ -50,21 +43,14 @@ export default function RegisterStartScreen() {
     }
   };
 
-  const handleRadioPress = (type: 'chef' | 'recruiter' | 'establishment') => {
-    if (userType === type) {
-      setUserType(null); // Se já estiver selecionado, desmarca
-    } else {
-      setUserType(type); // Marca o novo tipo
-    }
+  const handleUserTypeSelect = (type: 'chef' | 'recruiter' | 'establishment') => {
+    setUserType(prev => (prev === type ? undefined : type));
   };
 
   return (
     <View style={styles.container}>
       <TouchableOpacity style={styles.backButton} onPress={() => router.replace('/login')}>
-        <Image
-          source={require('../../assets/icons/Voltar.png')}
-          style={styles.backImage}
-        />
+        <Image source={require('../../assets/icons/Voltar.png')} style={styles.backImage} />
       </TouchableOpacity>
 
       <Text style={styles.title}>Crie a sua conta</Text>
@@ -128,44 +114,37 @@ export default function RegisterStartScreen() {
         />
 
         <View style={styles.radioContainer}>
-          <TouchableOpacity
-            style={styles.radioOption}
-            onPress={() => handleRadioPress('chef')}
-          >
-            <Image
-              source={userType === 'chef' ? require('../../assets/icons/Circuloativo.png') : require('../../assets/icons/Circulo.png')}
-              style={styles.radioImage}
-            />
-            <Text style={styles.radioText}>Sou um Chef</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.radioOption}
-            onPress={() => handleRadioPress('recruiter')}
-          >
-            <Image
-              source={userType === 'recruiter' ? require('../../assets/icons/Circuloativo.png') : require('../../assets/icons/Circulo.png')}
-              style={styles.radioImage}
-            />
-            <Text style={styles.radioText}>Sou um Contratante</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.radioOption}
-            onPress={() => handleRadioPress('establishment')}
-          >
-            <Image
-              source={userType === 'establishment' ? require('../../assets/icons/Circuloativo.png') : require('../../assets/icons/Circulo.png')}
-              style={styles.radioImage}
-            />
-            <Text style={styles.radioText}>Sou um Estabelecimento</Text>
-          </TouchableOpacity>
+          {['chef', 'recruiter', 'establishment'].map((type) => (
+            <TouchableOpacity
+              key={type}
+              style={styles.radioOption}
+              onPress={() => handleUserTypeSelect(type as any)}
+            >
+              <Image
+                source={
+                  userType === type
+                    ? require('../../assets/icons/Circuloativo.png')
+                    : require('../../assets/icons/Circulo.png')
+                }
+                style={styles.radioImage}
+              />
+              <Text style={styles.radioText}>
+                {type === 'chef'
+                  ? 'Sou um chef'
+                  : type === 'recruiter'
+                  ? 'Sou um contratante'
+                  : 'Sou um estabelecimento'}
+              </Text>
+            </TouchableOpacity>
+          ))}
         </View>
+      </ScrollView>
 
+      <View style={styles.bottomContainer}>
         <TouchableOpacity style={styles.button} onPress={handleAdvance}>
           <Text style={styles.buttonText}>Avançar</Text>
         </TouchableOpacity>
-      </ScrollView>
+      </View>
     </View>
   );
 }
@@ -175,7 +154,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#1E1E1E',
     paddingHorizontal: 24,
-    paddingTop: 80,
+    paddingTop: 70,
   },
   backButton: {
     position: 'absolute',
@@ -194,17 +173,16 @@ const styles = StyleSheet.create({
     color: '#F5F5F5',
     textAlign: 'center',
     marginTop: 30,
-    marginBottom: 40,
+    marginBottom: 30,
   },
   formContainer: {
-    paddingBottom: 60,
+    paddingBottom: 120,
     alignItems: 'center',
-    flexGrow: 1,
   },
   input: {
     width: '90%',
     backgroundColor: '#2A2A2A',
-    paddingVertical: 18,
+    paddingVertical: 20,
     paddingHorizontal: 16,
     borderRadius: 10,
     marginBottom: 15,
@@ -212,20 +190,19 @@ const styles = StyleSheet.create({
     color: '#F5F5F5',
   },
   radioContainer: {
-    marginTop: 16,
-    marginBottom: 32,
+    marginTop: 10, //
+    marginBottom: 20, //
     flexDirection: 'column',
-    justifyContent: 'center',
     alignSelf: 'center',
   },
   radioOption: {
-    marginBottom: 12,
+    marginBottom: 8, //
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
   },
   radioImage: {
-    width: 24, // Tamanho da imagem, você pode ajustar conforme necessário
+    width: 24,
     height: 24,
     marginRight: 8,
   },
@@ -234,6 +211,13 @@ const styles = StyleSheet.create({
     fontSize: 16,
     textAlign: 'center',
   },
+  bottomContainer: {
+    position: 'absolute',
+    bottom: 50,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+  },
   button: {
     width: 280,
     height: 60,
@@ -241,7 +225,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 15,
+    marginBottom: 10,
   },
   buttonText: {
     color: '#000',
