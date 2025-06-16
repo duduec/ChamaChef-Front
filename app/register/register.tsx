@@ -9,7 +9,7 @@ import {
   Image,
 } from 'react-native';
 import { TextInput } from 'react-native';
-import { TextInputMask } from 'react-native-masked-text'; // 👈 já está importado
+import { TextInputMask } from 'react-native-masked-text';
 import { useRouter } from 'expo-router';
 
 export default function RegisterStartScreen() {
@@ -76,7 +76,6 @@ export default function RegisterStartScreen() {
           placeholderTextColor="rgba(245, 245, 245, 0.5)"
         />
 
-        {/* ⬇️ TELEFONE COM MÁSCARA */}
         <TextInputMask
           type={'cel-phone'}
           options={{
@@ -92,7 +91,6 @@ export default function RegisterStartScreen() {
           onChangeText={setPhone}
         />
 
-        {/* ⬇️ DATA DE NASCIMENTO COM MÁSCARA */}
         <TextInputMask
           type={'datetime'}
           options={{
