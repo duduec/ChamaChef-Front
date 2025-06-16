@@ -3,12 +3,13 @@ import {
   Alert,
   View,
   Text,
-  TextInput,
   TouchableOpacity,
   StyleSheet,
   ScrollView,
   Image,
 } from 'react-native';
+import { TextInput } from 'react-native';
+import { TextInputMask } from 'react-native-masked-text'; // 👈 já está importado
 import { useRouter } from 'expo-router';
 
 export default function RegisterStartScreen() {
@@ -74,21 +75,37 @@ export default function RegisterStartScreen() {
           onChangeText={setEmail}
           placeholderTextColor="rgba(245, 245, 245, 0.5)"
         />
-        <TextInput
+
+        {/* ⬇️ TELEFONE COM MÁSCARA */}
+        <TextInputMask
+          type={'cel-phone'}
+          options={{
+            maskType: 'BRL',
+            withDDD: true,
+            dddMask: '(99) ',
+          }}
           style={styles.input}
           placeholder="número de telefone:"
+          placeholderTextColor="rgba(245, 245, 245, 0.5)"
           keyboardType="phone-pad"
           value={phone}
           onChangeText={setPhone}
-          placeholderTextColor="rgba(245, 245, 245, 0.5)"
         />
-        <TextInput
-          style={styles.input}
-          placeholder="data de nascimento:"
+
+        {/* ⬇️ DATA DE NASCIMENTO COM MÁSCARA */}
+        <TextInputMask
+          type={'datetime'}
+          options={{
+            format: 'DD/MM/YYYY',
+          }}
           value={birthDate}
           onChangeText={setBirthDate}
+          style={styles.input}
+          placeholder="data de nascimento:"
           placeholderTextColor="rgba(245, 245, 245, 0.5)"
+          keyboardType="numeric"
         />
+
         <TextInput
           style={styles.input}
           placeholder="cidade:"
@@ -190,13 +207,13 @@ const styles = StyleSheet.create({
     color: '#F5F5F5',
   },
   radioContainer: {
-    marginTop: 10, //
-    marginBottom: 20, //
+    marginTop: 10,
+    marginBottom: 20,
     flexDirection: 'column',
     alignSelf: 'center',
   },
   radioOption: {
-    marginBottom: 8, //
+    marginBottom: 8,
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
