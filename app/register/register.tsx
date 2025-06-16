@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
+  Image,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 
@@ -15,9 +16,10 @@ export default function RegisterStartScreen() {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [birthDate, setBirthDate] = useState('');
+  const [city, setCity] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [userType, setUserType] = useState<'chef' | 'recruiter' | undefined>(undefined);
+  const [userType, setUserType] = useState<'chef' | 'recruiter' | 'establishment' | null>(null);
   const router = useRouter();
 
   const handleAdvance = () => {
@@ -36,6 +38,7 @@ export default function RegisterStartScreen() {
       email,
       phone,
       birthDate,
+      city,
       password,
       userType,
     };
@@ -47,9 +50,24 @@ export default function RegisterStartScreen() {
     }
   };
 
+  const handleRadioPress = (type: 'chef' | 'recruiter' | 'establishment') => {
+    if (userType === type) {
+      setUserType(null); // Se já estiver selecionado, desmarca
+    } else {
+      setUserType(type); // Marca o novo tipo
+    }
+  };
+
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Criar Conta</Text>
+      <TouchableOpacity style={styles.backButton} onPress={() => router.replace('/login')}>
+        <Image
+          source={require('../../assets/icons/Voltar.png')}
+          style={styles.backImage}
+        />
+      </TouchableOpacity>
+
+      <Text style={styles.title}>Crie a sua conta</Text>
 
       <ScrollView
         contentContainerStyle={styles.formContainer}
@@ -60,7 +78,7 @@ export default function RegisterStartScreen() {
           placeholder="nome completo:"
           value={name}
           onChangeText={setName}
-          placeholderTextColor="#999"
+          placeholderTextColor="rgba(245, 245, 245, 0.5)"
         />
         <TextInput
           style={styles.input}
@@ -68,7 +86,7 @@ export default function RegisterStartScreen() {
           keyboardType="email-address"
           value={email}
           onChangeText={setEmail}
-          placeholderTextColor="#999"
+          placeholderTextColor="rgba(245, 245, 245, 0.5)"
         />
         <TextInput
           style={styles.input}
@@ -76,21 +94,21 @@ export default function RegisterStartScreen() {
           keyboardType="phone-pad"
           value={phone}
           onChangeText={setPhone}
-          placeholderTextColor="#999"
+          placeholderTextColor="rgba(245, 245, 245, 0.5)"
         />
         <TextInput
           style={styles.input}
           placeholder="data de nascimento:"
           value={birthDate}
           onChangeText={setBirthDate}
-          placeholderTextColor="#999"
+          placeholderTextColor="rgba(245, 245, 245, 0.5)"
         />
         <TextInput
           style={styles.input}
-          placeholder="qual a sua cidade:"
-          value={birthDate}
-          onChangeText={setBirthDate}
-          placeholderTextColor="#999"
+          placeholder="cidade:"
+          value={city}
+          onChangeText={setCity}
+          placeholderTextColor="rgba(245, 245, 245, 0.5)"
         />
         <TextInput
           style={styles.input}
@@ -98,7 +116,7 @@ export default function RegisterStartScreen() {
           secureTextEntry
           value={password}
           onChangeText={setPassword}
-          placeholderTextColor="#999"
+          placeholderTextColor="rgba(245, 245, 245, 0.5)"
         />
         <TextInput
           style={styles.input}
@@ -106,34 +124,41 @@ export default function RegisterStartScreen() {
           secureTextEntry
           value={confirmPassword}
           onChangeText={setConfirmPassword}
-          placeholderTextColor="#999"
+          placeholderTextColor="rgba(245, 245, 245, 0.5)"
         />
 
         <View style={styles.radioContainer}>
           <TouchableOpacity
             style={styles.radioOption}
-            onPress={() => setUserType('chef')}
+            onPress={() => handleRadioPress('chef')}
           >
-            <Text style={styles.radioText}>
-              {userType === 'chef' ? '🔘' : '⚪'} Sou Chef
-            </Text>
+            <Image
+              source={userType === 'chef' ? require('../../assets/icons/Circuloativo.png') : require('../../assets/icons/Circulo.png')}
+              style={styles.radioImage}
+            />
+            <Text style={styles.radioText}>Sou um Chef</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             style={styles.radioOption}
-            onPress={() => setUserType('recruiter')}
+            onPress={() => handleRadioPress('recruiter')}
           >
-            <Text style={styles.radioText}>
-              {userType === 'recruiter' ? '🔘' : '⚪'} Estou em busca de um Chef
-            </Text>
+            <Image
+              source={userType === 'recruiter' ? require('../../assets/icons/Circuloativo.png') : require('../../assets/icons/Circulo.png')}
+              style={styles.radioImage}
+            />
+            <Text style={styles.radioText}>Sou um Contratante</Text>
           </TouchableOpacity>
+
           <TouchableOpacity
             style={styles.radioOption}
-            onPress={() => setUserType('recruiter')}
+            onPress={() => handleRadioPress('establishment')}
           >
-            <Text style={styles.radioText}>
-              {userType === 'recruiter' ? '🔘' : '⚪'} Sou um Estabelecimento
-            </Text>
+            <Image
+              source={userType === 'establishment' ? require('../../assets/icons/Circuloativo.png') : require('../../assets/icons/Circulo.png')}
+              style={styles.radioImage}
+            />
+            <Text style={styles.radioText}>Sou um Estabelecimento</Text>
           </TouchableOpacity>
         </View>
 
@@ -152,51 +177,75 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingTop: 80,
   },
+  backButton: {
+    position: 'absolute',
+    top: 70,
+    left: 20,
+    zIndex: 1,
+  },
+  backImage: {
+    width: 30,
+    height: 25,
+    resizeMode: 'contain',
+  },
   title: {
     fontSize: 32,
     fontWeight: 'bold',
-    color: '#fff',
+    color: '#F5F5F5',
     textAlign: 'center',
-    marginBottom: 50, 
-    marginTop: 20, 
+    marginTop: 30,
+    marginBottom: 40,
   },
   formContainer: {
     paddingBottom: 60,
+    alignItems: 'center',
+    flexGrow: 1,
   },
   input: {
-    backgroundColor: '#fff',
-    padding: 16,
-    borderRadius: 12,
-    marginBottom: 16,
+    width: '90%',
+    backgroundColor: '#2A2A2A',
+    paddingVertical: 18,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+    marginBottom: 15,
     fontSize: 16,
-    color: '#000',
+    color: '#F5F5F5',
   },
   radioContainer: {
     marginTop: 16,
     marginBottom: 32,
-    alignItems: 'flex-start',
+    flexDirection: 'column',
+    justifyContent: 'center',
+    alignSelf: 'center',
   },
   radioOption: {
     marginBottom: 12,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  radioImage: {
+    width: 24, // Tamanho da imagem, você pode ajustar conforme necessário
+    height: 24,
+    marginRight: 8,
   },
   radioText: {
     color: '#fff',
     fontSize: 16,
+    textAlign: 'center',
   },
   button: {
-    width: 300, 
+    width: 280,
     height: 60,
-    marginBottom: 20,
-    marginTop: 90,
-    backgroundColor: '#E76F51',
+    backgroundColor: '#fff',
     borderRadius: 10,
     justifyContent: 'center',
     alignItems: 'center',
-    alignSelf: 'center', 
+    marginBottom: 15,
   },
   buttonText: {
-    color: '#fffefb',
-    fontWeight: 'bold',
+    color: '#000',
     fontSize: 18,
+    fontWeight: 'bold',
   },
 });
