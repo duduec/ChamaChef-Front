@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
   Alert,
@@ -18,6 +18,14 @@ export default function LoginScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [isEmailInvalid, setIsEmailInvalid] = useState(false);
   const [isPasswordInvalid, setIsPasswordInvalid] = useState(false);
+
+  // Limpa os erros ao focar na tela
+  useFocusEffect(
+    React.useCallback(() => {
+      setIsEmailInvalid(false);
+      setIsPasswordInvalid(false);
+    }, [])
+  );
 
   // Handler de login
   const handleLogin = async () => {
@@ -183,6 +191,8 @@ const styles = StyleSheet.create({
     marginBottom: 5,
     fontSize: 16,
     color: '#F5F5F5',
+    borderWidth: 1,
+    borderColor: 'transparent',
   },
   passwordWrapper: {
     width: '90%',
@@ -198,6 +208,8 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     fontSize: 16,
     color: '#F5F5F5',
+    borderWidth: 1,
+    borderColor: 'transparent',
   },
   eyeIcon: {
     position: 'absolute',

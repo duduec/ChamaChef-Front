@@ -1,7 +1,6 @@
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
-  Alert,
   Image,
   Modal,
   ScrollView,
@@ -41,7 +40,7 @@ export default function RegisterStartScreen() {
 
   const router = useRouter();
 
-  // Funções auxiliares
+  // Função auxiliar para validar data de nascimento
   const isValidBirthDate = (dateString: string): boolean => {
     if (!/^[0-9]{2}\/[0-9]{2}\/[0-9]{4}$/.test(dateString)) return false;
     const [day, month, year] = dateString.split('/').map(Number);
@@ -60,6 +59,7 @@ export default function RegisterStartScreen() {
     return true;
   };
 
+  // Validação ao sair do campo
   const validateFieldOnBlur = (field: string, value: string) => {
     let isValid = true;
     switch (field) {
@@ -96,77 +96,19 @@ export default function RegisterStartScreen() {
     }
   };
 
-  // Handlers
+  // Handler do botão avançar
   const handleAdvance = () => {
     let hasError = false;
-    const errors: string[] = [];
-    if (!name) {
-      setIsNameInvalid(true);
-      errors.push('Nome');
-      hasError = true;
-    } else {
-      setIsNameInvalid(false);
-    }
-    if (!email) {
-      setIsEmailInvalid(true);
-      errors.push('Email');
-      hasError = true;
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setIsEmailInvalid(true);
-      errors.push('Email inválido');
-      hasError = true;
-    } else {
-      setIsEmailInvalid(false);
-    }
-    if (!phone || phone.replace(/\D/g, '').length < 10) {
-      setIsPhoneInvalid(true);
-      errors.push('Telefone');
-      hasError = true;
-    } else {
-      setIsPhoneInvalid(false);
-    }
-    if (!birthDate || !isValidBirthDate(birthDate)) {
-      setIsDateInvalid(true);
-      errors.push('Data de Nascimento inválida');
-      hasError = true;
-    } else {
-      setIsDateInvalid(false);
-    }
-    if (!city) {
-      setIsCityInvalid(true);
-      errors.push('Cidade');
-      hasError = true;
-    } else {
-      setIsCityInvalid(false);
-    }
-    if (!password || !/\d/.test(password) || !/[A-Z]/.test(password) || !/[!@#$%^&*()_+]/.test(password) || password.length < 8) {
-      setIsPasswordInvalid(true);
-      errors.push('Senha (verifique os requisitos: mínimo 8 caracteres, 1 número, 1 maiúscula, 1 caractere especial)');
-      hasError = true;
-    } else {
-      setIsPasswordInvalid(false);
-    }
-    if (!confirmPassword || confirmPassword !== password) {
-      setIsConfirmPasswordInvalid(true);
-      errors.push('Confirmar Senha');
-      hasError = true;
-    } else {
-      setIsConfirmPasswordInvalid(false);
-    }
-    if (hasError) {
-      Alert.alert(
-        'Campos Incorretos',
-        `Por favor, corrija os seguintes campos: ${errors.join(', ')}.`,
-        [{ text: 'Ok' }],
-      );
-      return;
-    }
+    if (!name) { setIsNameInvalid(true); hasError = true; } else { setIsNameInvalid(false); }
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setIsEmailInvalid(true); hasError = true; } else { setIsEmailInvalid(false); }
+    if (!phone || phone.replace(/\D/g, '').length < 10) { setIsPhoneInvalid(true); hasError = true; } else { setIsPhoneInvalid(false); }
+    if (!birthDate || !isValidBirthDate(birthDate)) { setIsDateInvalid(true); hasError = true; } else { setIsDateInvalid(false); }
+    if (!city) { setIsCityInvalid(true); hasError = true; } else { setIsCityInvalid(false); }
+    if (!password || !/\d/.test(password) || !/[A-Z]/.test(password) || !/[!@#$%^&*()_+]/.test(password) || password.length < 8) { setIsPasswordInvalid(true); hasError = true; } else { setIsPasswordInvalid(false); }
+    if (!confirmPassword || confirmPassword !== password) { setIsConfirmPasswordInvalid(true); hasError = true; } else { setIsConfirmPasswordInvalid(false); }
+    if (hasError) return;
     if (!userType) {
-      Alert.alert(
-        'Tipo de Usuário Não Selecionado',
-        'Por favor, selecione o tipo de usuário (Chef, Contratante ou Estabelecimento).',
-        [{ text: 'Ok' }],
-      );
+      alert('Por favor, selecione o tipo de usuário (Chef, Contratante ou Estabelecimento).');
       return;
     }
     const data = { name, email, phone, birthDate, city, password, userType };
@@ -177,6 +119,7 @@ export default function RegisterStartScreen() {
     }
   };
 
+  // Limpa erro ao focar
   const handleFocus = (field: string) => {
     if (field === 'name') setIsNameInvalid(false);
     if (field === 'email') setIsEmailInvalid(false);
@@ -187,11 +130,12 @@ export default function RegisterStartScreen() {
     if (field === 'confirmPassword') setIsConfirmPasswordInvalid(false);
   };
 
+  // Seleção de tipo de usuário
   const handleUserTypeSelect = (type: 'chef' | 'recruiter' | 'establishment') => {
     setUserType(prev => (prev === type ? undefined : type));
   };
 
-  // Componentes internos para modais
+  // Modais
   const PasswordRequirementsModal = () => (
     <Modal
       animationType="fade"
@@ -275,6 +219,7 @@ export default function RegisterStartScreen() {
             autoComplete="email"
             autoCorrect={false}
             spellCheck={false}
+            autoCapitalize={"none"}
           />
           {isEmailInvalid && (
             <Image source={require('../../assets/icons/Erro.png')} style={styles.errorIcon} />

@@ -1,27 +1,25 @@
+import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
-  View,
+  Image,
+  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
-  StyleSheet,
-  Image,
-  Alert,
+  View,
 } from 'react-native';
-import { useRouter } from 'expo-router';
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
   const [email, setEmail] = useState('');
+  const [isEmailInvalid, setIsEmailInvalid] = useState(false);
 
-  const handleSubmit = () => {
-    if (!email) {
-      Alert.alert('Erro', 'Por favor, insira seu e-mail');
+  const handleAdvance = () => {
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setIsEmailInvalid(true);
       return;
     }
-
-    // Adicionar a lógica para envio de e-mail de recuperação
-    Alert.alert('Sucesso', 'Instruções enviadas para seu e-mail!');
+    router.push('/redefinir_senha/confirmar_link');
   };
 
   return (
@@ -36,17 +34,28 @@ export default function ForgotPasswordScreen() {
       <Text style={styles.title}>Esqueceu a senha?</Text>
 
       <View style={styles.formContainer}>
-        <TextInput
-          placeholder="email:"
-          placeholderTextColor="rgba(245, 245, 245, 0.5)"
-          style={styles.input}
-          value={email}
-          onChangeText={setEmail}
-        />
+        <View style={styles.inputWrapper}>
+          <TextInput
+            placeholder="email:"
+            placeholderTextColor="rgba(245, 245, 245, 0.5)"
+            style={[styles.input, isEmailInvalid && styles.errorBorder]}
+            value={email}
+            onChangeText={text => {
+              setEmail(text);
+              setIsEmailInvalid(false);
+            }}
+            autoCapitalize="none"
+            keyboardType="email-address"
+            onBlur={() => setIsEmailInvalid(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))}
+          />
+          {isEmailInvalid && (
+            <Image source={require('../../assets/icons/Erro.png')} style={[styles.errorIcon, { top: '50%', transform: [{ translateY: -12.5 }] }]} />
+          )}
+        </View>
       </View>
 
       <View style={styles.bottomContainer}>
-        <TouchableOpacity style={styles.button} onPress={() => router.push('/redefinir_senha/confirmar_link')}>
+        <TouchableOpacity style={styles.button} onPress={handleAdvance}>
           <Text style={styles.buttonText}>Avançar</Text>
         </TouchableOpacity>
       </View>
@@ -90,15 +99,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
 
-  input: {
+  inputWrapper: {
     width: '90%',
+    position: 'relative',
+    alignSelf: 'center',
+    marginBottom: 20,
+  },
+
+  input: {
+    width: '100%', // Corrigido para ocupar toda a largura do wrapper
     backgroundColor: '#2A2A2A',
     paddingVertical: 20,
     paddingHorizontal: 16,
     borderRadius: 10,
     fontSize: 16,
     color: '#F5F5F5',
-    marginBottom: 20,
+    marginBottom: 0, // Remover marginBottom para evitar deslocamento
   },
 
   button: {
@@ -122,5 +138,18 @@ const styles = StyleSheet.create({
     color: '#000',
     fontSize: 18,
     fontWeight: 'bold',
+  },
+
+  errorBorder: {
+    borderColor: 'rgb(255, 65, 65)',
+    borderWidth: 1,
+  },
+  errorIcon: {
+    position: 'absolute',
+    right: 15,
+    width: 24,
+    height: 24,
+    resizeMode: 'contain',
+    tintColor: 'rgb(255, 65, 65)',
   },
 });
