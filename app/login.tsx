@@ -1,43 +1,51 @@
+import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
-  View,
+  Alert,
+  Image,
+  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
-  StyleSheet,
-  Alert,
-  Image,
+  View,
 } from 'react-native';
-import { useRouter } from 'expo-router';
 
 export default function LoginScreen() {
+  // Hooks de navegação e estado
   const router = useRouter();
-
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [isEmailInvalid, setIsEmailInvalid] = useState(false);
+  const [isPasswordInvalid, setIsPasswordInvalid] = useState(false);
 
+  // Handler de login
   const handleLogin = async () => {
-    if (!email || !password) {
-      Alert.alert('Erro', 'Preencha todos os campos');
-      return;
+    let hasError = false;
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setIsEmailInvalid(true);
+      hasError = true;
+    } else {
+      setIsEmailInvalid(false);
     }
-
+    if (!password) {
+      setIsPasswordInvalid(true);
+      hasError = true;
+    } else {
+      setIsPasswordInvalid(false);
+    }
+    if (hasError) return;
     try {
       const response = await fetch('http://192.168.3.4:3333/api/login', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
       });
-
       const data = await response.json();
-
       if (!response.ok) {
         Alert.alert('Erro', data.error || 'Falha ao fazer login');
         return;
       }
-
       Alert.alert('Sucesso', 'Login realizado!');
       router.replace('/home');
     } catch (err) {
@@ -47,43 +55,76 @@ export default function LoginScreen() {
 
   return (
     <View style={styles.container}>
-      <TouchableOpacity style={styles.backButton} onPress={() => router.replace('/')}>
-        <Image
-          source={require('../assets/icons/Voltar.png')}
-          style={styles.backImage}
-        />
+      <TouchableOpacity style={styles.backButton} onPress={() => router.replace('/')}> 
+        <Image source={require('../assets/icons/Voltar.png')} style={styles.backImage} />
       </TouchableOpacity>
-
       <Text style={styles.title}>Olá, Chef!</Text>
-
       <View style={styles.formContainer}>
-        <TextInput
-          placeholder="email:"
-          style={styles.input}
-          placeholderTextColor="rgba(245, 245, 245, 0.5)"
-          value={email}
-          onChangeText={setEmail}
-        />
-        <TextInput
-          placeholder="senha:"
-          style={styles.input}
-          secureTextEntry
-          placeholderTextColor="rgba(245, 245, 245, 0.5)"
-          value={password}
-          onChangeText={setPassword}
-        />
+        {/* Campo Email */}
+        <View style={styles.inputWrapper}>
+          <TextInput
+            placeholder="email:"
+            style={[styles.input, isEmailInvalid && styles.errorBorder]}
+            placeholderTextColor="rgba(245, 245, 245, 0.5)"
+            value={email}
+            onChangeText={text => {
+              setEmail(text);
+              setIsEmailInvalid(false);
+            }}
+            autoCapitalize="none"
+            keyboardType="email-address"
+            onBlur={() => setIsEmailInvalid(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))}
+          />
+          {isEmailInvalid && (
+            <Image source={require('../assets/icons/Erro.png')} style={[styles.errorIcon, { top: '50%', transform: [{ translateY: -12.5 }] }]} />
+          )}
+        </View>
+        {/* Campo Senha */}
+        <View style={[styles.passwordWrapper, { position: 'relative', justifyContent: 'center' }]}> 
+          <TextInput
+            style={[styles.passwordInput, isPasswordInvalid && styles.errorBorder]}
+            placeholder="senha:"
+            placeholderTextColor="rgba(245, 245, 245, 0.5)"
+            value={password}
+            onChangeText={text => {
+              setPassword(text);
+              setIsPasswordInvalid(false);
+            }}
+            secureTextEntry={!showPassword}
+            autoCapitalize="none"
+            selectionColor="#F5F5F5"
+            importantForAutofill="yes"
+            autoCorrect={false}
+            autoComplete="off"
+            onBlur={() => setIsPasswordInvalid(!password)}
+          />
+          <View style={{ position: 'absolute', right: 15, top: '50%', flexDirection: 'row', alignItems: 'center', transform: [{ translateY: -12 }] }}>
+            {isPasswordInvalid && (
+              <Image source={require('../assets/icons/Erro.png')} style={{ width: 24, height: 24, resizeMode: 'contain', tintColor: 'rgb(255, 65, 65)', marginRight: 16 }} />
+            )}
+            <TouchableOpacity
+              onPress={() => setShowPassword(prev => !prev)}
+              activeOpacity={0.7}
+            >
+              <Image
+                source={
+                  showPassword
+                    ? require('../assets/icons/Olhoaberto.png')
+                    : require('../assets/icons/Olhofechado.png')
+                }
+                style={styles.eyeIconImage}
+              />
+            </TouchableOpacity>
+          </View>
+        </View>
       </View>
-
       <TouchableOpacity onPress={() => router.push('/redefinir_senha/esqueceu_senha')}>
         <Text style={styles.forgotPassword}>esqueceu a senha?</Text>
       </TouchableOpacity>
-
-
       <View style={styles.bottomContainer}>
         <TouchableOpacity style={styles.button} onPress={handleLogin}>
           <Text style={styles.buttonText}>Entrar</Text>
         </TouchableOpacity>
-
         <View style={styles.registerContainer}>
           <Text style={styles.registerText}>Não tem uma conta? </Text>
           <TouchableOpacity onPress={() => router.push('/register/register')}>
@@ -125,23 +166,56 @@ const styles = StyleSheet.create({
   formContainer: {
     width: '100%',
     marginTop: 120,
-    alignItems: 'center', 
+    alignItems: 'center',
+  },
+  inputWrapper: {
+    width: '90%',
+    alignItems: 'center',
+    position: 'relative',
+    marginBottom: 15,
   },
   input: {
-    width: '90%',
+    width: '100%',
     backgroundColor: '#2A2A2A',
     paddingVertical: 20,
     paddingHorizontal: 16,
     borderRadius: 10,
-    marginBottom: 15,
+    marginBottom: 5,
     fontSize: 16,
     color: '#F5F5F5',
+  },
+  passwordWrapper: {
+    width: '90%',
+    position: 'relative',
+    marginBottom: 15,
+  },
+  passwordInput: {
+    width: '100%',
+    backgroundColor: '#2A2A2A',
+    paddingVertical: 20,
+    paddingHorizontal: 16,
+    paddingRight: 50,
+    borderRadius: 10,
+    fontSize: 16,
+    color: '#F5F5F5',
+  },
+  eyeIcon: {
+    position: 'absolute',
+    right: 15,
+    top: '50%',
+    transform: [{ translateY: -12 }],
+  },
+  eyeIconImage: {
+    width: 24,
+    height: 24,
+    resizeMode: 'contain',
+    tintColor: '#F5F5F5',
   },
   forgotPassword: {
     color: '#F5F5F5',
     fontSize: 14,
-    marginTop: 1, 
-    marginRight: 180, 
+    marginTop: 1,
+    marginRight: 180,
   },
   bottomContainer: {
     position: 'absolute',
@@ -177,5 +251,19 @@ const styles = StyleSheet.create({
   registerLink: {
     color: '#E76F51',
     fontSize: 14,
+  },
+  errorBorder: {
+    borderColor: 'rgb(255, 65, 65)',
+    borderWidth: 1,
+  },
+  errorIcon: {
+    position: 'absolute',
+    right: 15,
+    top: '50%',
+    transform: [{ translateY: -12 }],
+    width: 24,
+    height: 24,
+    resizeMode: 'contain',
+    tintColor: 'rgb(255, 65, 65)',
   },
 });
