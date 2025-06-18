@@ -37,10 +37,11 @@ export default function RegisterStartScreen() {
   const [isConfirmPasswordVisible, setIsConfirmPasswordVisible] = useState(false);
   const [isPasswordRequirementsVisible, setIsPasswordRequirementsVisible] = useState(false);
   const [isConfirmPasswordRequirementsVisible, setIsConfirmPasswordRequirementsVisible] = useState(false);
+  const [isBirthDateInfoVisible, setIsBirthDateInfoVisible] = useState(false); // NOVO: controle do modal de info da idade
 
   const router = useRouter();
 
-  // Função auxiliar para validar data de nascimento
+  // Função auxiliar para validar data de nascimento e idade mínima
   const isValidBirthDate = (dateString: string): boolean => {
     if (!/^[0-9]{2}\/[0-9]{2}\/[0-9]{4}$/.test(dateString)) return false;
     const [day, month, year] = dateString.split('/').map(Number);
@@ -56,6 +57,9 @@ export default function RegisterStartScreen() {
     ) return false;
     if (year < minValidYear) return false;
     if (birthDateObj > currentDate) return false;
+    // Verifica se tem pelo menos 18 anos
+    const age = currentDate.getFullYear() - year - (currentDate.getMonth() + 1 < month || (currentDate.getMonth() + 1 === month && currentDate.getDate() < day) ? 1 : 0);
+    if (age < 18) return false;
     return true;
   };
 
@@ -108,7 +112,7 @@ export default function RegisterStartScreen() {
     if (!confirmPassword || confirmPassword !== password) { setIsConfirmPasswordInvalid(true); hasError = true; } else { setIsConfirmPasswordInvalid(false); }
     if (hasError) return;
     if (!userType) {
-      alert('Por favor, selecione o tipo de usuário (Chef, Contratante ou Estabelecimento).');
+      alert('Por favor, selecione o tipo de usuário (Chef, Contratante ou Estabelecimento)');
       return;
     }
     const data = { name, email, phone, birthDate, city, password, userType };
@@ -145,7 +149,7 @@ export default function RegisterStartScreen() {
     >
       <View style={styles.modalOverlay}>
         <View style={styles.modalContainer}>
-          <Text style={[styles.passwordRequirement, styles.centeredText, { fontWeight: 'bold', marginBottom: 15, fontSize: 20 }]}>A senha deve ter:</Text>
+          <Text style={[styles.passwordRequirement, styles.centeredText, { fontWeight: 'bold', marginBottom: 15, fontSize: 20 }]}>A senha deve ter</Text>
           <Text style={styles.passwordRequirement}>- Pelo menos 8 caracteres</Text>
           <Text style={styles.passwordRequirement}>- Um número</Text>
           <Text style={styles.passwordRequirement}>- Uma letra maiúscula</Text>
@@ -167,10 +171,32 @@ export default function RegisterStartScreen() {
     >
       <View style={styles.modalOverlay}>
         <View style={styles.modalContainer}>
-          <Text style={[styles.passwordRequirement, styles.centeredText, { fontWeight: 'bold', marginBottom: 15, fontSize: 20 }]}>Confirmação da senha</Text>
-          <Text style={[styles.passwordRequirement, styles.centeredText]}>Certifique-se de que a senha digitada seja idêntica à anterior.</Text>
-          <Text style={[styles.passwordRequirement, styles.centeredText]}>Ambas devem seguir os mesmos requisitos.</Text>
+          <Text style={[styles.passwordRequirement, styles.centeredText, { fontWeight: 'bold', marginBottom: 15, fontSize: 20 }]}>Confirmação de senha</Text>
+          <Text style={[styles.passwordRequirement, styles.centeredText]}>Certifique-se de que a senha digitada seja idêntica à anterior</Text>
+          <Text style={[styles.passwordRequirement, styles.centeredText]}>Ambas devem seguir os mesmos requisitos</Text>
           <TouchableOpacity style={styles.closeButton} onPress={() => setIsConfirmPasswordRequirementsVisible(false)}>
+            <Text style={styles.closeButtonText}>Fechar</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    </Modal>
+  );
+
+  // Modal de requisitos para data de nascimento
+  const BirthDateInfoModal = () => (
+    <Modal
+      animationType="fade"
+      transparent={true}
+      visible={isBirthDateInfoVisible}
+      onRequestClose={() => setIsBirthDateInfoVisible(false)}
+    >
+      <View style={styles.modalOverlay}>
+        <View style={styles.modalContainer}>
+          <Text style={[styles.passwordRequirement, styles.centeredText, { fontWeight: 'bold', marginBottom: 15, fontSize: 20 }]}>Requisitos</Text>
+          <Text style={styles.passwordRequirement}>- Você deve ter pelo menos 18 anos</Text>
+          <Text style={styles.passwordRequirement}>- Informe no formato DD/MM/AAAA</Text>
+          <Text style={styles.passwordRequirement}>- Não são aceitas datas futuras ou inválidas.</Text>
+          <TouchableOpacity style={styles.closeButton} onPress={() => setIsBirthDateInfoVisible(false)}>
             <Text style={styles.closeButtonText}>Fechar</Text>
           </TouchableOpacity>
         </View>
@@ -262,8 +288,11 @@ export default function RegisterStartScreen() {
             autoComplete="off"
           />
           {isDateInvalid && (
-            <Image source={require('../../assets/icons/Erro.png')} style={styles.errorIcon} />
+            <Image source={require('../../assets/icons/Erro.png')} style={styles.birthDateErrorIcon} />
           )}
+          <TouchableOpacity style={styles.birthDateInfoIcon} onPress={() => setIsBirthDateInfoVisible(true)}>
+            <Image source={require('../../assets/icons/Info.png')} style={styles.infoIconImage} />
+          </TouchableOpacity>
         </View>
         {/* Campo Cidade */}
         <View style={styles.inputWrapper}>
@@ -368,6 +397,7 @@ export default function RegisterStartScreen() {
         </TouchableOpacity>
       </View>
       <PasswordRequirementsModal />
+      <BirthDateInfoModal />
     </View>
   );
 }
@@ -578,5 +608,21 @@ const styles = StyleSheet.create({
     color: '#000',
     fontSize: 18,
     fontWeight: 'bold',
+  },
+  birthDateErrorIcon: {
+    position: 'absolute',
+    right: 45, // mesmo espaçamento do erro da senha
+    top: '50%',
+    transform: [{ translateY: -12 }],
+    width: 24,
+    height: 24,
+    resizeMode: 'contain',
+    tintColor: 'rgb(255, 65, 65)',
+  },
+  birthDateInfoIcon: {
+    position: 'absolute',
+    right: 10, // igual infoIcon
+    top: '50%',
+    transform: [{ translateY: -10 }],
   },
 });
