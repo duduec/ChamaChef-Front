@@ -16,7 +16,10 @@ export async function registerUser(data: {
   interest: string;
   isFirstJob: boolean;
   isFromRS: boolean;
+  userType: string;
+  city: string;
+  establishmentName?: string; // apenas se vier do front
 }) {
-  const response = await api.post('/register', data);
+  const response = await api.post('/register/complete', data);
   return response.data;
 }

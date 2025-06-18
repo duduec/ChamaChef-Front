@@ -17,7 +17,8 @@ export default function ContratanteRoleScreen() {
     phone,
     birthDate,
     password,
-    userType
+    userType,
+    city
   } = useLocalSearchParams();
 
   const handleAdvance = async () => {
@@ -32,7 +33,9 @@ export default function ContratanteRoleScreen() {
         email: String(email),
         phone: String(phone),
         birthDate: String(birthDate),
+        city: String(city), 
         password: String(password),
+        userType: String(userType),
         role,
         interest,
         isFromRS,

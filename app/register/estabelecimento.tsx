@@ -21,7 +21,7 @@ export default function ContratanteRoleScreen() {
   const [isFirstJob, setIsFirstJob] = useState(false);
 
   const router = useRouter();
-  const { name, email, phone, birthDate, password, userType } = useLocalSearchParams();
+  const { name, email, phone, birthDate, password, userType, city } = useLocalSearchParams();
 
   const handleAdvance = async () => {
     if (!establishmentName || !role || !interest) {
@@ -29,18 +29,20 @@ export default function ContratanteRoleScreen() {
       return;
     }
 
-    try {
-      await registerUser({
-        name: String(name),
-        email: String(email),
-        phone: String(phone),
-        birthDate: String(birthDate),
-        password: String(password),
-        role,
-        interest,
-        isFromRS,
-        isFirstJob,
-      });
+     try {
+          await registerUser({
+            name: String(name),
+            email: String(email),
+            phone: String(phone),
+            birthDate: String(birthDate),
+            city: String(city), 
+            password: String(password),
+            userType: String(userType),
+            role,
+            interest,
+            isFromRS,
+            isFirstJob
+          });
 
       Alert.alert('Sucesso', 'Conta criada com sucesso!');
       router.replace('/home');

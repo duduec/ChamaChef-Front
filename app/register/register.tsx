@@ -111,17 +111,19 @@ export default function RegisterStartScreen() {
     if (!password || !/\d/.test(password) || !/[A-Z]/.test(password) || !/[!@#$%^&*()_+]/.test(password) || password.length < 8) { setIsPasswordInvalid(true); hasError = true; } else { setIsPasswordInvalid(false); }
     if (!confirmPassword || confirmPassword !== password) { setIsConfirmPasswordInvalid(true); hasError = true; } else { setIsConfirmPasswordInvalid(false); }
     if (hasError) return;
-    if (!userType) {
-      alert('Por favor, selecione o tipo de usuário (Chef, Contratante ou Estabelecimento)');
-      return;
-    }
-    const data = { name, email, phone, birthDate, city, password, userType };
-    if (userType === 'chef') {
-      router.push({ pathname: '/register/cozinheiro', params: data });
-    } else {
-      router.push({ pathname: '/register/contratante', params: data });
-    }
-  };
+  if (!userType) {
+    alert('Por favor, selecione o tipo de usuário (Chef, Contratante ou Estabelecimento)');
+    return;
+  }
+  const data = { name, email, phone, birthDate, city, password, userType };
+  if (userType === 'chef') {
+    router.push({ pathname: '/register/cozinheiro', params: data });
+  } else if (userType === 'recruiter') {
+    router.push({ pathname: '/register/contratante', params: data });
+  } else if (userType === 'establishment') {
+    router.push({ pathname: '/register/estabelecimento', params: data }); 
+  }
+};
 
   // Limpa erro ao focar
   const handleFocus = (field: string) => {
