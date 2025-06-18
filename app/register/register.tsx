@@ -377,7 +377,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#1E1E1E',
     paddingHorizontal: 24,
-    paddingTop: 70,
+    paddingTop: 80, // de 70 para 40
   },
   backButton: {
     position: 'absolute',
@@ -395,7 +395,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#F5F5F5',
     textAlign: 'center',
-    marginTop: 30,
+    marginTop: 10, // de 30 para 10
     marginBottom: 30,
   },
   formContainer: {
@@ -537,7 +537,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   radioContainer: {
-    marginTop: 10,
+    marginTop: 8,
     marginBottom: 20,
     flexDirection: 'column',
     alignSelf: 'center',
@@ -560,7 +560,7 @@ const styles = StyleSheet.create({
   },
   bottomContainer: {
     position: 'absolute',
-    bottom: 50,
+    bottom: 50, // de 50 para 20 (desce 30px)
     left: 0,
     right: 0,
     alignItems: 'center',
