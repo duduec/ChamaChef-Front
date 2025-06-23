@@ -1,5 +1,6 @@
 // app/home.tsx
 import React from 'react';
+
 import {
   View,
   Text,
@@ -14,11 +15,11 @@ export default function HomeScreen() {
     <View style={styles.container}>
       {/* Top Header */}
       <View style={styles.header}>
-        <TouchableOpacity>
-          <Image source={require('../assets/icons/Menu.png')} style={styles.icon} />
+       <TouchableOpacity>
+          <Image source={require('../../assets/icons/Menu.png')} style={styles.icon} />
         </TouchableOpacity>
         <TouchableOpacity>
-          <Image source={require('../assets/icons/Notificação.png')} style={styles.icon} />
+          <Image source={require('../../assets/icons/Notificacao.png')} style={styles.icon} />
         </TouchableOpacity>
       </View>
 
@@ -28,7 +29,7 @@ export default function HomeScreen() {
         <View style={styles.post}>
           <View style={styles.postHeader}>
             <Image
-              source={require('../assets/images/Jacquin.png')}
+              source={require('../../assets/images/Jacquin.png')}
               style={styles.avatar}
             />
             <View>
@@ -40,12 +41,12 @@ export default function HomeScreen() {
             Ontem consegui uma vaga no restaurante President!{'\n'}Estou muito feliz!
           </Text>
           <Image
-            source={require('../assets/images/President.png')}
+            source={require('../../assets/images/President.png')}
             style={styles.postImage}
           />
           <View style={styles.likeRow}>
             <Image
-              source={require('../assets/icons/Curtida.png')}
+              source={require('../../assets/icons/Curtida.png')}
               style={styles.likeIcon}
             />
             <Text style={styles.likeCount}>36</Text>
@@ -56,7 +57,7 @@ export default function HomeScreen() {
         <View style={styles.post}>
           <View style={styles.postHeader}>
             <Image
-              source={require('../assets/images/manu.png')}
+              source={require('../../assets/images/manu.png')}
               style={styles.avatar}
             />
             <View>
@@ -69,7 +70,7 @@ export default function HomeScreen() {
             tiraram esta foto minha e vim aqui compartilhar com vocês!
           </Text>
           <Image
-            source={require('../assets/images/manu-post.png')}
+            source={require('../../assets/images/manu-post.png')}
             style={styles.postImage}
           />
         </View>
