@@ -2,7 +2,14 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
-    Image, Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View
+    Image,
+    Modal,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View
 } from 'react-native';
 import { TextInputMask } from 'react-native-masked-text';
 
@@ -10,41 +17,35 @@ export default function RegisterSecondStepScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
 
-  // Se quiser receber os dados da etapa anterior:
-  // const { name, email, password } = params;
-
-  // Campos da segunda etapa
+  // Estados dos campos
   const [city, setCity] = useState('');
   const [birthDate, setBirthDate] = useState('');
   const [phone, setPhone] = useState('');
+  const [selectedRole, setSelectedRole] = useState<string | null>(null);
 
+  // Estados de validação
   const [isCityInvalid, setIsCityInvalid] = useState(false);
   const [isBirthDateInvalid, setIsBirthDateInvalid] = useState(false);
   const [isPhoneInvalid, setIsPhoneInvalid] = useState(false);
+  const [birthDateError, setBirthDateError] = useState('');
+  const [phoneError, setPhoneError] = useState('');
 
+  // Estados de modais
   const [showBirthInfo, setShowBirthInfo] = useState(false);
   const [showPhoneInfo, setShowPhoneInfo] = useState(false);
   const [showRoleModal, setShowRoleModal] = useState(false);
 
-  const [birthDateError, setBirthDateError] = useState('');
-  const [phoneError, setPhoneError] = useState('');
-
-  const [selectedRole, setSelectedRole] = useState<string | null>(null);
-
+  // Funções de validação
   function isValidBirthDate(dateStr: string): string | null {
-    // Formato DD/MM/AAAA
-    if (!/^\d{2}\/\d{2}\/\d{4}$/.test(dateStr)) return 'Formato inválido (DD/MM/AAAA)';
+    if (!/^[0-9]{2}\/[0-9]{2}\/[0-9]{4}$/.test(dateStr)) return 'Formato inválido (DD/MM/AAAA)';
     const [day, month, year] = dateStr.split('/').map(Number);
     if (month < 1 || month > 12) return 'Mês inválido';
     if (day < 1 || day > 31) return 'Dia inválido';
     if (year > new Date().getFullYear()) return 'Ano futuro';
-    // Checa se a data existe
     const date = new Date(year, month - 1, day);
     if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return 'Data inválida';
-    // Não pode ser data futura
     const now = new Date();
     if (date > now) return 'Data futura não permitida';
-    // Idade
     const age = now.getFullYear() - year - (now.getMonth() + 1 < month || (now.getMonth() + 1 === month && now.getDate() < day) ? 1 : 0);
     if (age < 18) return 'É necessário ter mais de 18 anos';
     if (age > 200) return 'Ano muito antigo';
@@ -52,52 +53,22 @@ export default function RegisterSecondStepScreen() {
   }
 
   function isValidPhone(phone: string): string | null {
-    // Aceita formato (99) 99999-9999 ou (99) 9999-9999
     if (!/^\(\d{2}\) \d{4,5}-\d{4}$/.test(phone)) return 'Telefone inválido (DDD e número)';
     return null;
   }
 
+  // Handlers
   const handleRolePress = (role: string) => {
     setSelectedRole(prev => (prev === role ? null : role));
   };
 
   const goToRolePage = () => {
-    if (selectedRole === 'chef') {
-      router.push('/register/cozinheiro');
-    } else if (selectedRole === 'contratante') {
-      router.push('/register/contratante');
-    } else if (selectedRole === 'estabelecimento') {
-      router.push('/register/estabelecimento');
-    }
+    if (selectedRole === 'chef') router.push('/register/cozinheiro');
+    else if (selectedRole === 'contratante') router.push('/register/contratante');
+    else if (selectedRole === 'estabelecimento') router.push('/register/estabelecimento');
   };
 
-  // Carregar dados da primeira etapa ao montar
-  useEffect(() => {
-    const loadFirstStepData = async () => {
-      try {
-        const savedData = await AsyncStorage.getItem('registerForm');
-        if (savedData) {
-          const { name, email, password } = JSON.parse(savedData);
-          // Se quiser, pode usar esses dados aqui ou passar para o backend junto com os dados desta etapa
-          // Exemplo: setName(name), etc. (mas normalmente só precisa na finalização)
-        }
-      } catch (e) {
-        // erro ao carregar dados
-      }
-    };
-    loadFirstStepData();
-  }, []);
-
-  // Salvar dados da segunda etapa ao avançar
-  const saveSecondStepData = async () => {
-    try {
-      await AsyncStorage.setItem('registerSecondStep', JSON.stringify({ city, birthDate, phone, selectedRole }));
-    } catch (e) {
-      // erro ao salvar dados
-    }
-  };
-
-  // Carregar dados da segunda etapa ao montar (para persistência ao voltar)
+  // Persistência dos dados
   useEffect(() => {
     const loadSecondStepData = async () => {
       try {
@@ -114,38 +85,40 @@ export default function RegisterSecondStepScreen() {
     loadSecondStepData();
   }, []);
 
+  const saveSecondStepData = async () => {
+    try {
+      await AsyncStorage.setItem('registerSecondStep', JSON.stringify({ city, birthDate, phone, selectedRole }));
+    } catch (e) {}
+  };
+
+  // Validação dos campos e navegação
   const validateFields = async () => {
     let hasError = false;
     setBirthDateError('');
     setPhoneError('');
     if (!city) { setIsCityInvalid(true); hasError = true; } else { setIsCityInvalid(false); }
-    // Validação nascimento
     const birthError = isValidBirthDate(birthDate);
     if (birthError) { setIsBirthDateInvalid(true); setBirthDateError(birthError); hasError = true; } else { setIsBirthDateInvalid(false); setBirthDateError(''); }
-    // Validação telefone
     const phoneErr = isValidPhone(phone);
     if (phoneErr) { setIsPhoneInvalid(true); setPhoneError(phoneErr); hasError = true; } else { setIsPhoneInvalid(false); setPhoneError(''); }
-    if (!selectedRole) {
-      setShowRoleModal(true);
-      hasError = true;
-    }
+    if (!selectedRole) { setShowRoleModal(true); hasError = true; }
     if (hasError) return;
     await saveSecondStepData();
     goToRolePage();
   };
 
-  // Função para limpar os dados do cadastro ao sair (remover apenas se for para o login)
-  // Removida a chamada para clearRegisterData do botão de voltar para register primeira etapa
-
   return (
     <View style={styles.container}>
+      {/* Botão de voltar */}
       <TouchableOpacity style={styles.backButton} onPress={async () => {
         await saveSecondStepData();
         router.replace('/register/register');
       }}>
         <Image source={require('../../assets/icons/Voltar.png')} style={styles.backImage} />
       </TouchableOpacity>
+
       <Text style={styles.title}>Segunda etapa do cadastro</Text>
+
       <ScrollView contentContainerStyle={styles.formContainer} showsVerticalScrollIndicator={false}>
         {/* Data de nascimento */}
         <View style={styles.inputWrapper}>
@@ -156,7 +129,7 @@ export default function RegisterSecondStepScreen() {
               style={[styles.input, isBirthDateInvalid && styles.errorBorder]}
               placeholder="data de nascimento:"
               value={birthDate}
-              onChangeText={(text) => setBirthDate(text)}
+              onChangeText={setBirthDate}
               placeholderTextColor="rgba(245, 245, 245, 0.5)"
               autoCorrect={false}
               keyboardType="numeric"
@@ -166,20 +139,17 @@ export default function RegisterSecondStepScreen() {
             </TouchableOpacity>
           </View>
         </View>
+
         {/* Telefone */}
         <View style={styles.inputWrapper}>
           <View style={styles.inputInfoContainer}>
             <TextInputMask
               type={'cel-phone'}
-              options={{
-                maskType: 'BRL',
-                withDDD: true,
-                dddMask: '(99) '
-              }}
+              options={{ maskType: 'BRL', withDDD: true, dddMask: '(99) ' }}
               style={[styles.input, isPhoneInvalid && styles.errorBorder]}
               placeholder="telefone:"
               value={phone}
-              onChangeText={(text) => setPhone(text)}
+              onChangeText={setPhone}
               placeholderTextColor="rgba(245, 245, 245, 0.5)"
               keyboardType="phone-pad"
               autoCorrect={false}
@@ -189,6 +159,7 @@ export default function RegisterSecondStepScreen() {
             </TouchableOpacity>
           </View>
         </View>
+
         {/* Cidade */}
         <View style={styles.inputWrapper}>
           <View style={styles.inputInfoContainer}>
@@ -196,12 +167,13 @@ export default function RegisterSecondStepScreen() {
               style={[styles.input, isCityInvalid && styles.errorBorder]}
               placeholder="cidade:"
               value={city}
-              onChangeText={(text) => setCity(text)}
+              onChangeText={setCity}
               placeholderTextColor="rgba(245, 245, 245, 0.5)"
               autoCorrect={false}
             />
           </View>
         </View>
+
         {/* Seleção de perfil */}
         <View style={styles.roleContainer}>
           <TouchableOpacity style={styles.roleButton} onPress={() => handleRolePress('chef')}>
@@ -218,6 +190,8 @@ export default function RegisterSecondStepScreen() {
           </TouchableOpacity>
         </View>
       </ScrollView>
+
+      {/* Botão avançar */}
       <View style={styles.bottomContainer}>
         <TouchableOpacity style={styles.button} onPress={validateFields}>
           <Text style={styles.buttonText}>Avançar</Text>
@@ -245,6 +219,7 @@ export default function RegisterSecondStepScreen() {
           </View>
         </View>
       </Modal>
+
       {/* Modal Info Telefone */}
       <Modal
         visible={showPhoneInfo}
@@ -255,15 +230,14 @@ export default function RegisterSecondStepScreen() {
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
             <Text style={styles.modalTitle}>Requisitos para telefone</Text>
-            <Text style={styles.modalText}>
-              • Informar DDD e número
-            </Text>
+            <Text style={styles.modalText}>• Informar DDD e número</Text>
             <TouchableOpacity style={styles.closeModalButton} onPress={() => setShowPhoneInfo(false)}>
               <Text style={styles.closeModalButtonText}>Fechar</Text>
             </TouchableOpacity>
           </View>
         </View>
       </Modal>
+
       {/* Modal de seleção de perfil obrigatório */}
       <Modal
         visible={showRoleModal}
@@ -405,8 +379,8 @@ const styles = StyleSheet.create({
     fontSize: 18,
     color: '#F5F5F5',
     marginBottom: 32,
-    textAlign: 'center', // alterado para centralizar
-    alignSelf: 'center', // alterado para centralizar
+    textAlign: 'center',
+    alignSelf: 'center',
   },
   closeModalButton: {
     width: 140,
@@ -433,7 +407,7 @@ const styles = StyleSheet.create({
   roleContainer: {
     width: '100%',
     alignItems: 'center',
-    marginTop: 25, // aumenta o distanciamento do input acima
+    marginTop: 25,
     marginBottom: 30,
   },
   roleButton: {
@@ -443,8 +417,7 @@ const styles = StyleSheet.create({
     width: '90%',
     paddingVertical: 10,
     borderRadius: 8,
-    marginBottom: 1, // mais próximo entre eles
-    // backgroundColor removido
+    marginBottom: 1,
   },
   roleIcon: {
     width: 28,
@@ -454,7 +427,7 @@ const styles = StyleSheet.create({
   },
   roleText: {
     color: '#F5F5F5',
-    fontSize: 18, // fonte maior
+    fontSize: 18,
     fontWeight: '500',
   },
 });
