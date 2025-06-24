@@ -117,7 +117,7 @@ export default function RegisterSecondStepScreen() {
         <Image source={require('../../assets/icons/Voltar.png')} style={styles.backImage} />
       </TouchableOpacity>
 
-      <Text style={styles.title}>Segunda etapa do cadastro</Text>
+      <Text style={styles.title}>Crie a sua conta</Text>
 
       <ScrollView contentContainerStyle={styles.formContainer} showsVerticalScrollIndicator={false}>
         {/* Data de nascimento */}

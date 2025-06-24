@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Image, KeyboardAvoidingView, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import RNPickerSelect from 'react-native-picker-select';
 import { registerUser } from '../../services/auth';
 
@@ -55,10 +55,10 @@ export default function ContratanteRoleScreen() {
       behavior={Platform.OS === "ios" ? "padding" : "height"} 
       style={styles.container}>
       <TouchableOpacity style={styles.backButton} onPress={() => router.replace('/register/register_segunda_etapa')}>
-        <Text style={styles.backIcon}>{'<'}</Text>
+        <Image source={require('../../assets/icons/Voltar.png')} style={styles.backImage} />
       </TouchableOpacity>
       <View style={styles.innerContainer}>
-        <Text style={styles.title}>Criar ContaSS</Text>
+        <Text style={styles.title}>Crie a sua conta</Text>
 
         <RNPickerSelect
           onValueChange={(value) => setRole(value)}
@@ -87,12 +87,13 @@ export default function ContratanteRoleScreen() {
           style={pickerSelectStyles}
         />
 
-        <TouchableOpacity style={styles.radioOption} onPress={() => setIsFromRS(!isFromRS)}>
-          <Text style={styles.radioText}>{isFromRS ? '🔘' : '⚪'} Sou de Pelotas</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.radioOption} onPress={() => setIsFirstJob(!isFirstJob)}>
-          <Text style={styles.radioText}>{isFirstJob ? '🔘' : '⚪'} É meu primeiro emprego</Text>
+        <TouchableOpacity style={[styles.radioOption, { alignSelf: 'center' }]} onPress={() => setIsFirstJob(!isFirstJob)}>
+          <Image
+            source={isFirstJob ? require('../../assets/icons/Circuloativo.png') : require('../../assets/icons/Circulo.png')}
+            style={{ width: 22, height: 22, marginRight: 8 }}
+            resizeMode="contain"
+          />
+          <Text style={styles.radioText}>É meu primeiro emprego</Text>
         </TouchableOpacity>
       </View>
 
@@ -119,21 +120,23 @@ const styles = StyleSheet.create({
     left: 20,
     zIndex: 2,
   },
-  backIcon: {
-    fontSize: 32,
-    color: '#fff',
-    fontWeight: 'bold',
+  backImage: {
+    width: 30,
+    height: 25,
+    resizeMode: 'contain',
   },
   innerContainer: {
     flex: 1,
     justifyContent: 'flex-start',
   },
   title: {
-    fontSize: 28,
+    fontSize: 32,
     fontWeight: 'bold',
     color: '#fff',
     alignSelf: 'center',
-    marginBottom: 150,
+    marginTop: -10,
+    marginBottom: 40,
+    textAlign: 'center',
   },
   radioOption: {
     flexDirection: 'row',
@@ -146,43 +149,51 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   button: {
-    width: 300,
+    width: 280,
     height: 60,
-    backgroundColor: '#E76F51',
+    backgroundColor: '#fff',
     borderRadius: 10,
-    alignItems: 'center',
-    marginTop: 210,
-    marginBottom: 20,
     justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 40,
   },
   buttonText: {
-    color: '#fffefb',
+    color: '#000',
     fontSize: 18,
     fontWeight: 'bold',
   },
   bottomContainer: {
-    flex: 1,
-    justifyContent: 'center',
+    position: 'absolute',
+    bottom: 50,
+    left: 0,
+    right: 0,
     alignItems: 'center',
-    paddingBottom: 10,
   }
 });
 
 const pickerSelectStyles = StyleSheet.create({
   inputIOS: {
-    backgroundColor: '#F2EFE9',
-    padding: 12,
+    backgroundColor: '#232323',
     borderRadius: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
     marginBottom: 20,
     fontSize: 16,
-    color: '#2E2E2E',
+    color: '#F5F5F5',
+    fontWeight: '400',
   },
   inputAndroid: {
-    backgroundColor: '#F2EFE9',
-    padding: 12,
+    backgroundColor: '#232323',
     borderRadius: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
     marginBottom: 20,
     fontSize: 16,
-    color: '#2E2E2E',
+    color: '#F5F5F5',
+    fontWeight: '400',
+  },
+  placeholder: {
+    color: 'rgba(245, 245, 245, 0.5)',
+    fontSize: 16,
   },
 });
