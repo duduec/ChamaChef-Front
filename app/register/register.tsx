@@ -1,5 +1,6 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Image, Modal, ScrollView,
   StyleSheet,
@@ -26,7 +27,34 @@ export default function RegisterStartScreen() {
 
   const router = useRouter();
 
-  const validateFields = () => {
+  // Carregar dados salvos ao montar a tela
+  useEffect(() => {
+    const loadFormData = async () => {
+      try {
+        const savedData = await AsyncStorage.getItem('registerForm');
+        if (savedData) {
+          const { name, email, password, confirmPassword } = JSON.parse(savedData);
+          setName(name || '');
+          setEmail(email || '');
+          setPassword(password || '');
+          setConfirmPassword(confirmPassword || '');
+        }
+      } catch (e) {
+        // erro ao carregar dados
+      }
+    };
+    loadFormData();
+  }, []);
+
+  const saveFormData = async () => {
+    try {
+      await AsyncStorage.setItem('registerForm', JSON.stringify({ name, email, password, confirmPassword }));
+    } catch (e) {
+      // erro ao salvar dados
+    }
+  };
+
+  const validateFields = async () => {
     let hasError = false;
 
     if (!name) { setIsNameInvalid(true); hasError = true; } else { setIsNameInvalid(false); }
@@ -43,17 +71,28 @@ export default function RegisterStartScreen() {
     }
 
     if (hasError) return;
-
+    await saveFormData();
     // Passa os dados para a segunda etapa
     router.push({
-      pathname: '../register_segunda_etapa',
+      pathname: '/register/register_segunda_etapa',
       params: { name, email, password }
     });
   };
 
+  // Função para limpar os dados do cadastro ao sair
+  const clearRegisterData = async () => {
+    try {
+      await AsyncStorage.removeItem('registerForm');
+      await AsyncStorage.removeItem('registerSecondStep');
+    } catch (e) {}
+  };
+
   return (
     <View style={styles.container}>
-      <TouchableOpacity style={styles.backButton} onPress={() => router.replace('/login')}>
+      <TouchableOpacity style={styles.backButton} onPress={async () => {
+        await clearRegisterData();
+        router.replace('/login');
+      }}>
         <Image source={require('../../assets/icons/Voltar.png')} style={styles.backImage} />
       </TouchableOpacity>
       <Text style={styles.title}>Crie a sua conta</Text>

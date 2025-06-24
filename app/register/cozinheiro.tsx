@@ -1,7 +1,7 @@
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert, KeyboardAvoidingView, Platform } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import RNPickerSelect from 'react-native-picker-select';
-import { useRouter, useLocalSearchParams } from 'expo-router';
 import { registerUser } from '../../services/auth';
 
 export default function ContratanteRoleScreen() {
@@ -54,9 +54,11 @@ export default function ContratanteRoleScreen() {
     <KeyboardAvoidingView 
       behavior={Platform.OS === "ios" ? "padding" : "height"} 
       style={styles.container}>
-      
+      <TouchableOpacity style={styles.backButton} onPress={() => router.replace('/register/register_segunda_etapa')}>
+        <Text style={styles.backIcon}>{'<'}</Text>
+      </TouchableOpacity>
       <View style={styles.innerContainer}>
-        <Text style={styles.title}>Criar Conta</Text>
+        <Text style={styles.title}>Criar ContaSS</Text>
 
         <RNPickerSelect
           onValueChange={(value) => setRole(value)}
@@ -110,6 +112,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingTop: 95,
     justifyContent: 'flex-start',
+  },
+  backButton: {
+    position: 'absolute',
+    top: 40,
+    left: 20,
+    zIndex: 2,
+  },
+  backIcon: {
+    fontSize: 32,
+    color: '#fff',
+    fontWeight: 'bold',
   },
   innerContainer: {
     flex: 1,
