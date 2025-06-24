@@ -183,8 +183,8 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#F5F5F5',
     textAlign: 'center',
-    marginTop: 10,
-    marginBottom: 30,
+    marginTop: 5,
+    marginBottom: 80,
   },
   formContainer: {
     paddingBottom: 120,
@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
     position: 'relative',
     width: '100%',
     alignItems: 'center',
-    marginBottom: 25,
+    marginBottom: 15, 
   },
   input: {
     width: '90%',
@@ -210,16 +210,6 @@ const styles = StyleSheet.create({
   },
   errorBorder: {
     borderColor: 'rgb(255, 65, 65)',
-  },
-  errorIcon: {
-    position: 'absolute',
-    right: 15,
-    top: '50%',
-    transform: [{ translateY: -12 }],
-    width: 24,
-    height: 24,
-    resizeMode: 'contain',
-    tintColor: 'rgb(255, 65, 65)',
   },
   passwordsWrapper: {
     width: '100%',
@@ -241,16 +231,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'transparent',
     paddingRight: 110,
-  },
-  passwordErrorIcon: {
-    position: 'absolute',
-    right: 85,
-    top: '50%',
-    transform: [{ translateY: -12 }],
-    width: 24,
-    height: 24,
-    resizeMode: 'contain',
-    tintColor: 'rgb(255, 65, 65)',
   },
   eyeIcon: {
     position: 'absolute',
@@ -290,7 +270,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 10,
+    marginBottom: 40,
   },
   buttonText: {
     color: '#000',
