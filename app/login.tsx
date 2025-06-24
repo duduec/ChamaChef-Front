@@ -83,9 +83,6 @@ export default function LoginScreen() {
             keyboardType="email-address"
             onBlur={() => setIsEmailInvalid(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))}
           />
-          {isEmailInvalid && (
-            <Image source={require('../assets/icons/Erro.png')} style={[styles.errorIcon, { top: '50%', transform: [{ translateY: -12.5 }] }]} />
-          )}
         </View>
         {/* Campo Senha */}
         <View style={[styles.passwordWrapper, { position: 'relative', justifyContent: 'center' }]}> 
@@ -107,9 +104,6 @@ export default function LoginScreen() {
             onBlur={() => setIsPasswordInvalid(!password)}
           />
           <View style={{ position: 'absolute', right: 15, top: '50%', flexDirection: 'row', alignItems: 'center', transform: [{ translateY: -12 }] }}>
-            {isPasswordInvalid && (
-              <Image source={require('../assets/icons/Erro.png')} style={{ width: 24, height: 24, resizeMode: 'contain', tintColor: 'rgb(255, 65, 65)', marginRight: 16 }} />
-            )}
             <TouchableOpacity
               onPress={() => setShowPassword(prev => !prev)}
               activeOpacity={0.7}
@@ -154,7 +148,7 @@ const styles = StyleSheet.create({
   },
   backButton: {
     position: 'absolute',
-    top: 70,
+    top: 40,
     left: 20,
     zIndex: 1,
   },
@@ -168,7 +162,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#F5F5F5',
     textAlign: 'center',
-    marginTop: 75,
+    marginTop: 30,
     marginBottom: 40,
   },
   formContainer: {
@@ -267,15 +261,5 @@ const styles = StyleSheet.create({
   errorBorder: {
     borderColor: 'rgb(255, 65, 65)',
     borderWidth: 1,
-  },
-  errorIcon: {
-    position: 'absolute',
-    right: 15,
-    top: '50%',
-    transform: [{ translateY: -12 }],
-    width: 24,
-    height: 24,
-    resizeMode: 'contain',
-    tintColor: 'rgb(255, 65, 65)',
   },
 });

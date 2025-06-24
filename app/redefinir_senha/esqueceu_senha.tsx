@@ -48,9 +48,6 @@ export default function ForgotPasswordScreen() {
             keyboardType="email-address"
             onBlur={() => setIsEmailInvalid(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))}
           />
-          {isEmailInvalid && (
-            <Image source={require('../../assets/icons/Erro.png')} style={[styles.errorIcon, { top: '50%', transform: [{ translateY: -12.5 }] }]} />
-          )}
         </View>
       </View>
 
@@ -74,7 +71,7 @@ const styles = StyleSheet.create({
 
   backButton: {
     position: 'absolute',
-    top: 70,
+    top: 40,
     left: 20,
     zIndex: 1,
   },
@@ -90,7 +87,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#F5F5F5',
     textAlign: 'center',
-    marginTop: 80,
+    marginTop: 40,
   },
 
   formContainer: {
@@ -107,14 +104,14 @@ const styles = StyleSheet.create({
   },
 
   input: {
-    width: '100%', // Corrigido para ocupar toda a largura do wrapper
+    width: '100%',
     backgroundColor: '#2A2A2A',
     paddingVertical: 20,
     paddingHorizontal: 16,
     borderRadius: 10,
     fontSize: 16,
     color: '#F5F5F5',
-    marginBottom: 0, // Remover marginBottom para evitar deslocamento
+    marginBottom: 0,
   },
 
   button: {
@@ -143,13 +140,5 @@ const styles = StyleSheet.create({
   errorBorder: {
     borderColor: 'rgb(255, 65, 65)',
     borderWidth: 1,
-  },
-  errorIcon: {
-    position: 'absolute',
-    right: 15,
-    width: 24,
-    height: 24,
-    resizeMode: 'contain',
-    tintColor: 'rgb(255, 65, 65)',
   },
 });

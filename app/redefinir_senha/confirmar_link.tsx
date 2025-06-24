@@ -57,7 +57,7 @@ const styles = StyleSheet.create({
 
   backButton: {
     position: 'absolute',
-    top: 70,
+    top: 40,
     left: 20,
     zIndex: 1,
   },
@@ -73,8 +73,8 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#F5F5F5',
     textAlign: 'center',
-    marginTop: 120,
-    paddingHorizontal: 16,
+    marginTop: 50,
+    paddingHorizontal: 18,
   },
 
   imagePlaceholder: {

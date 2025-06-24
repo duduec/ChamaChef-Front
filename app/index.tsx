@@ -40,11 +40,11 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingBottom: 80,
+    paddingBottom: 130,
   },
   image: {
     width: 400,
-    height: 400,
+    height: 500,
   },
   button: {
     position: 'absolute',
