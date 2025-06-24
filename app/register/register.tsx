@@ -2,7 +2,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
-  Image, Modal, ScrollView,
+  Image,
+  Modal,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -11,16 +13,19 @@ import {
 } from 'react-native';
 
 export default function RegisterStartScreen() {
+  // Estados dos campos
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
+  // Estados de validação
   const [isNameInvalid, setIsNameInvalid] = useState(false);
   const [isEmailInvalid, setIsEmailInvalid] = useState(false);
   const [isPasswordInvalid, setIsPasswordInvalid] = useState(false);
   const [isConfirmPasswordInvalid, setIsConfirmPasswordInvalid] = useState(false);
 
+  // Estados de visibilidade e modal
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [isConfirmPasswordVisible, setIsConfirmPasswordVisible] = useState(false);
   const [showPasswordInfo, setShowPasswordInfo] = useState(false);
@@ -39,24 +44,21 @@ export default function RegisterStartScreen() {
           setPassword(password || '');
           setConfirmPassword(confirmPassword || '');
         }
-      } catch (e) {
-        // erro ao carregar dados
-      }
+      } catch (e) {}
     };
     loadFormData();
   }, []);
 
+  // Salvar dados do formulário
   const saveFormData = async () => {
     try {
       await AsyncStorage.setItem('registerForm', JSON.stringify({ name, email, password, confirmPassword }));
-    } catch (e) {
-      // erro ao salvar dados
-    }
+    } catch (e) {}
   };
 
+  // Validação dos campos e navegação
   const validateFields = async () => {
     let hasError = false;
-
     if (!name) { setIsNameInvalid(true); hasError = true; } else { setIsNameInvalid(false); }
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setIsEmailInvalid(true); hasError = true; } else { setIsEmailInvalid(false); }
     if (!password || !/\d/.test(password) || !/[A-Z]/.test(password) || !/[!@#$%^&*()_+]/.test(password) || password.length < 8) {
@@ -69,17 +71,12 @@ export default function RegisterStartScreen() {
     } else {
       setIsConfirmPasswordInvalid(false);
     }
-
     if (hasError) return;
     await saveFormData();
-    // Passa os dados para a segunda etapa
-    router.push({
-      pathname: '/register/register_segunda_etapa',
-      params: { name, email, password }
-    });
+    router.push({ pathname: '/register/register_segunda_etapa', params: { name, email, password } });
   };
 
-  // Função para limpar os dados do cadastro ao sair
+  // Limpar dados ao sair
   const clearRegisterData = async () => {
     try {
       await AsyncStorage.removeItem('registerForm');
@@ -89,12 +86,14 @@ export default function RegisterStartScreen() {
 
   return (
     <View style={styles.container}>
+      {/* Botão de voltar */}
       <TouchableOpacity style={styles.backButton} onPress={async () => {
         await clearRegisterData();
         router.replace('/login');
       }}>
         <Image source={require('../../assets/icons/Voltar.png')} style={styles.backImage} />
       </TouchableOpacity>
+
       <Text style={styles.title}>Crie a sua conta</Text>
 
       <ScrollView contentContainerStyle={styles.formContainer} showsVerticalScrollIndicator={false}>
@@ -104,7 +103,7 @@ export default function RegisterStartScreen() {
             style={[styles.input, isNameInvalid && styles.errorBorder]}
             placeholder="nome completo:"
             value={name}
-            onChangeText={(text) => setName(text)}
+            onChangeText={setName}
             placeholderTextColor="rgba(245, 245, 245, 0.5)"
             autoCorrect={false}
           />
@@ -116,7 +115,7 @@ export default function RegisterStartScreen() {
             style={[styles.input, isEmailInvalid && styles.errorBorder]}
             placeholder="email:"
             value={email}
-            onChangeText={(text) => setEmail(text)}
+            onChangeText={setEmail}
             placeholderTextColor="rgba(245, 245, 245, 0.5)"
             keyboardType="email-address"
             autoCapitalize="none"
@@ -132,7 +131,7 @@ export default function RegisterStartScreen() {
               placeholder="senha:"
               secureTextEntry={!isPasswordVisible}
               value={password}
-              onChangeText={(text) => setPassword(text)}
+              onChangeText={setPassword}
               placeholderTextColor="rgba(245, 245, 245, 0.5)"
               autoCorrect={false}
             />
@@ -156,7 +155,7 @@ export default function RegisterStartScreen() {
               placeholder="confirmar senha:"
               secureTextEntry={!isConfirmPasswordVisible}
               value={confirmPassword}
-              onChangeText={(text) => setConfirmPassword(text)}
+              onChangeText={setConfirmPassword}
               placeholderTextColor="rgba(245, 245, 245, 0.5)"
               autoCorrect={false}
             />
@@ -173,12 +172,14 @@ export default function RegisterStartScreen() {
         </View>
       </ScrollView>
 
+      {/* Botão avançar */}
       <View style={styles.bottomContainer}>
         <TouchableOpacity style={styles.button} onPress={validateFields}>
           <Text style={styles.buttonText}>Avançar</Text>
         </TouchableOpacity>
       </View>
 
+      {/* Modal de requisitos de senha */}
       <Modal
         visible={showPasswordInfo}
         transparent
@@ -188,7 +189,13 @@ export default function RegisterStartScreen() {
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
             <Text style={styles.modalTitle}>Requisitos da senha</Text>
-            <Text style={styles.modalText}>• Mínimo de 8 caracteres{"\n"}• Pelo menos 1 letra maiúscula{"\n"}• Pelo menos 1 número{"\n"}• As senhas devem coincidir{"\n"}• Pelo menos 1 caractere especial (!@#$%^&*()_+)</Text>
+            <Text style={styles.modalText}>
+              • Mínimo de 8 caracteres{"\n"}
+              • Pelo menos 1 letra maiúscula{"\n"}
+              • Pelo menos 1 número{"\n"}
+              • As senhas devem coincidir{"\n"}
+              • Pelo menos 1 caractere especial (!@#$%^&*()_+)
+            </Text>
             <TouchableOpacity style={styles.closeModalButton} onPress={() => setShowPasswordInfo(false)}>
               <Text style={styles.closeModalButtonText}>Fechar</Text>
             </TouchableOpacity>
@@ -233,7 +240,7 @@ const styles = StyleSheet.create({
     position: 'relative',
     width: '100%',
     alignItems: 'center',
-    marginBottom: 15, 
+    marginBottom: 15,
   },
   input: {
     width: '90%',
@@ -323,10 +330,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   modalContent: {
-    backgroundColor: '#232323', 
-    borderRadius: 16, 
-    padding: 32, 
-    width: 340, 
+    backgroundColor: '#232323',
+    borderRadius: 16,
+    padding: 32,
+    width: 340,
     alignItems: 'center',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
