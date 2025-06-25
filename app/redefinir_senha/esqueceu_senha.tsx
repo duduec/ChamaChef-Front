@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
   Image,
+  Modal,
   StyleSheet,
   Text,
   TextInput,
@@ -13,13 +14,14 @@ export default function ForgotPasswordScreen() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [isEmailInvalid, setIsEmailInvalid] = useState(false);
+  const [modalVisible, setModalVisible] = useState(false);
 
   const handleAdvance = () => {
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setIsEmailInvalid(true);
       return;
     }
-    router.push('/redefinir_senha/confirmar_link');
+    setModalVisible(true);
   };
 
   return (
@@ -31,7 +33,7 @@ export default function ForgotPasswordScreen() {
         />
       </TouchableOpacity>
 
-      <Text style={styles.title}>Esqueceu a senha?</Text>
+      <Text style={styles.title}>Redefinir senha</Text>
 
       <View style={styles.formContainer}>
         <View style={styles.inputWrapper}>
@@ -56,6 +58,26 @@ export default function ForgotPasswordScreen() {
           <Text style={styles.buttonText}>Avançar</Text>
         </TouchableOpacity>
       </View>
+
+      <Modal
+        visible={modalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Link enviado!</Text>
+            <Text style={styles.modalText}>
+              O link de redefinição de senha foi enviado para:
+            </Text>
+            <Text style={styles.modalEmail}>{email}</Text>
+            <TouchableOpacity style={styles.modalButton} onPress={() => setModalVisible(false)}>
+              <Text style={styles.modalButtonText}>Fechar</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -87,31 +109,33 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#F5F5F5',
     textAlign: 'center',
-    marginTop: 40,
+    marginTop: 15,
   },
 
   formContainer: {
     width: '100%',
-    marginTop: 150,
+    marginTop: 140,
     alignItems: 'center',
   },
 
   inputWrapper: {
-    width: '90%',
+    width: '100%', // Igual ao login
+    alignItems: 'stretch',
     position: 'relative',
-    alignSelf: 'center',
-    marginBottom: 20,
+    marginBottom: 15,
   },
 
   input: {
-    width: '100%',
+    width: '100%', // Igual ao login
     backgroundColor: '#2A2A2A',
     paddingVertical: 20,
     paddingHorizontal: 16,
     borderRadius: 10,
     fontSize: 16,
     color: '#F5F5F5',
-    marginBottom: 0,
+    borderWidth: 1,
+    borderColor: 'transparent',
+    marginBottom: 1,
   },
 
   button: {
@@ -125,7 +149,7 @@ const styles = StyleSheet.create({
 
   bottomContainer: {
     position: 'absolute',
-    bottom: 95,
+    bottom: 78,
     left: 0,
     right: 0,
     alignItems: 'center',
@@ -140,5 +164,51 @@ const styles = StyleSheet.create({
   errorBorder: {
     borderColor: 'rgb(255, 65, 65)',
     borderWidth: 1,
+  },
+
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  modalContent: {
+    backgroundColor: '#232323',
+    borderRadius: 16,
+    padding: 28,
+    alignItems: 'center',
+    width: 320,
+  },
+  modalTitle: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: '#F5F5F5', // Cor padrão
+    marginBottom: 10,
+    textAlign: 'center',
+  },
+  modalText: {
+    color: '#F5F5F5',
+    fontSize: 16,
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  modalEmail: {
+    color: '#E76F51',
+    fontSize: 16,
+    fontWeight: 'bold',
+    marginBottom: 18,
+    textAlign: 'center',
+  },
+  modalButton: {
+    backgroundColor: '#fff', // Igual ao botão Avançar
+    borderRadius: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 32,
+    alignItems: 'center',
+  },
+  modalButtonText: {
+    color: '#000', // Igual ao botão Avançar
+    fontSize: 16,
+    fontWeight: 'bold',
   },
 });

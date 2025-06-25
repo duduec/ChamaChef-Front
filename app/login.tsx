@@ -120,9 +120,13 @@ export default function LoginScreen() {
           </View>
         </View>
       </View>
-      <TouchableOpacity style={{ width: '100%' }} onPress={() => router.push('/redefinir_senha/esqueceu_senha')}>
-        <Text style={styles.forgotPassword}>esqueceu a senha?</Text>
-      </TouchableOpacity>
+      {/* Bloco esqueceu a senha logo acima do botão */}
+      <View style={styles.forgotPasswordContainer}>
+        <Text style={styles.forgotPasswordText}>esqueceu a senha? </Text>
+        <TouchableOpacity onPress={() => router.push('/redefinir_senha/esqueceu_senha')}>
+          <Text style={styles.forgotPasswordLink}>Redefinir</Text>
+        </TouchableOpacity>
+      </View>
       <View style={styles.bottomContainer}>
         <TouchableOpacity style={styles.button} onPress={handleLogin}>
           <Text style={styles.buttonText}>Entrar</Text>
@@ -220,14 +224,24 @@ const styles = StyleSheet.create({
     resizeMode: 'contain',
     tintColor: '#F5F5F5',
   },
-  forgotPassword: {
-    color: '#F5F5F5',
-    fontSize: 17, // Igual ao Criar Conta
-    marginTop: 1,
+  forgotPasswordContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 10,
+    marginBottom: 10,
+    width: '100%',
+    justifyContent: 'flex-start',
     marginLeft: 24,
-    marginRight: 12,
-    alignSelf: 'flex-start',
-    textAlign: 'left',
+  },
+  forgotPasswordText: {
+    color: '#F5F5F5',
+    fontSize: 17,
+    fontWeight: 'normal',
+  },
+  forgotPasswordLink: {
+    color: '#E76F51',
+    fontSize: 17,
+    fontWeight: 'bold',
   },
   bottomContainer: {
     position: 'absolute',
@@ -267,11 +281,13 @@ const styles = StyleSheet.create({
     color: '#F5F5F5',
     fontSize: 17, // Aumentado
     textAlign: 'center',
+    fontWeight: 'normal',
   },
   registerLink: {
     color: '#E76F51',
     fontSize: 17, // Aumentado
     marginLeft: 6, // Espaço entre os textos
+    fontWeight: 'bold',
   },
   errorBorder: {
     borderColor: 'rgb(255, 65, 65)',
