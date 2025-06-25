@@ -15,6 +15,8 @@ export default function ForgotPasswordScreen() {
   const [email, setEmail] = useState('');
   const [isEmailInvalid, setIsEmailInvalid] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
+  const [showResend, setShowResend] = useState(false);
+  const [resendModalVisible, setResendModalVisible] = useState(false);
 
   const handleAdvance = () => {
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -22,6 +24,7 @@ export default function ForgotPasswordScreen() {
       return;
     }
     setModalVisible(true);
+    setShowResend(true);
   };
 
   return (
@@ -73,6 +76,33 @@ export default function ForgotPasswordScreen() {
             </Text>
             <Text style={styles.modalEmail}>{email}</Text>
             <TouchableOpacity style={styles.modalButton} onPress={() => setModalVisible(false)}>
+              <Text style={styles.modalButtonText}>Fechar</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {showResend && (
+        <TouchableOpacity style={styles.resendButton} onPress={() => setResendModalVisible(true)}>
+          <Text style={styles.resendButtonText}>não recebeu o email?</Text>
+        </TouchableOpacity>
+      )}
+
+      <Modal
+        visible={resendModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setResendModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>Atenção</Text>
+            <View style={{ marginBottom: 24 }}>
+              <Text style={styles.modalText}>{'• Verifique se o seu email está correto.'}</Text>
+              <Text style={styles.modalText}>{'• Espere alguns minutos, às vezes o link pode demorar para chegar.'}</Text>
+              <Text style={styles.modalText}>{'• Olhe na caixa de spam ou lixo eletrônico.'}</Text>
+            </View>
+            <TouchableOpacity style={styles.modalButton} onPress={() => setResendModalVisible(false)}>
               <Text style={styles.modalButtonText}>Fechar</Text>
             </TouchableOpacity>
           </View>
@@ -189,7 +219,7 @@ const styles = StyleSheet.create({
   modalText: {
     color: '#F5F5F5',
     fontSize: 16,
-    textAlign: 'center',
+    textAlign: 'center', // Centralizado novamente
     marginBottom: 8,
   },
   modalEmail: {
@@ -210,5 +240,15 @@ const styles = StyleSheet.create({
     color: '#000', // Igual ao botão Avançar
     fontSize: 16,
     fontWeight: 'bold',
+  },
+  resendButton: {
+    marginTop: 18,
+    alignSelf: 'center',
+  },
+  resendButtonText: {
+    color: '#E76F51',
+    fontSize: 16,
+    fontWeight: 'bold',
+    textAlign: 'center',
   },
 });

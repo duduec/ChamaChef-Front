@@ -235,12 +235,12 @@ const styles = StyleSheet.create({
   },
   forgotPasswordText: {
     color: '#F5F5F5',
-    fontSize: 17,
+    fontSize: 15,
     fontWeight: 'normal',
   },
   forgotPasswordLink: {
     color: '#E76F51',
-    fontSize: 17,
+    fontSize: 15,
     fontWeight: 'bold',
   },
   bottomContainer: {
@@ -279,14 +279,14 @@ const styles = StyleSheet.create({
   },
   registerText: {
     color: '#F5F5F5',
-    fontSize: 17, // Aumentado
+    fontSize: 15,
     textAlign: 'center',
     fontWeight: 'normal',
   },
   registerLink: {
     color: '#E76F51',
-    fontSize: 17, // Aumentado
-    marginLeft: 6, // Espaço entre os textos
+    fontSize: 15,
+    marginLeft: 6,
     fontWeight: 'bold',
   },
   errorBorder: {
