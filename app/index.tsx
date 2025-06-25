@@ -1,5 +1,5 @@
-import { View, Text, Image, StyleSheet, TouchableOpacity } from 'react-native';
 import { Link } from 'expo-router';
+import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 export const navigationOptions = {
   headerShown: false,
@@ -12,14 +12,13 @@ export const screenOptions = {
 export default function IndexScreen() {
   return (
     <View style={styles.container}>
-      <View style={styles.middle}>
+      <View style={styles.centerContent}>
         <Image
           source={require('../assets/images/logo_chamachef.png')}
           style={styles.image}
           resizeMode="contain"
         />
       </View>
-
       <Link href="../login" asChild>
         <TouchableOpacity style={styles.button}>
           <Text style={styles.buttonText}>Mão na massa!</Text>
@@ -36,19 +35,22 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  middle: {
+  centerContent: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingBottom: 130,
+    width: '100%',
   },
   image: {
     width: 400,
-    height: 500,
+    height: 400,
+    marginBottom: 32,
+    marginTop: -40, // Sobe a imagem
   },
   button: {
     position: 'absolute',
-    bottom: 80,
+    bottom: 78, // Sobe o botão
+    alignSelf: 'center',
     width: 280,
     height: 60,
     backgroundColor: '#fff',

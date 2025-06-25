@@ -77,7 +77,7 @@ export default function LoginScreen() {
             value={email}
             onChangeText={text => {
               setEmail(text);
-              setIsEmailInvalid(false);
+              if (isEmailInvalid) setIsEmailInvalid(false);
             }}
             autoCapitalize="none"
             keyboardType="email-address"
@@ -93,7 +93,7 @@ export default function LoginScreen() {
             value={password}
             onChangeText={text => {
               setPassword(text);
-              setIsPasswordInvalid(false);
+              if (isPasswordInvalid) setIsPasswordInvalid(false);
             }}
             secureTextEntry={!showPassword}
             autoCapitalize="none"
@@ -120,15 +120,18 @@ export default function LoginScreen() {
           </View>
         </View>
       </View>
-      <TouchableOpacity onPress={() => router.push('/redefinir_senha/esqueceu_senha')}>
+      <TouchableOpacity style={{ width: '100%' }} onPress={() => router.push('/redefinir_senha/esqueceu_senha')}>
         <Text style={styles.forgotPassword}>esqueceu a senha?</Text>
       </TouchableOpacity>
       <View style={styles.bottomContainer}>
         <TouchableOpacity style={styles.button} onPress={handleLogin}>
           <Text style={styles.buttonText}>Entrar</Text>
         </TouchableOpacity>
+      </View>
+      {/* Bloco de registro posicionado mais abaixo */}
+      <View style={styles.registerAbsoluteContainer}>
         <View style={styles.registerContainer}>
-          <Text style={styles.registerText}>Não tem uma conta? </Text>
+          <Text style={styles.registerText}>não tem uma conta? </Text>
           <TouchableOpacity onPress={() => router.push('/register/register')}>
             <Text style={styles.registerLink}>Criar Conta</Text>
           </TouchableOpacity>
@@ -162,22 +165,22 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#F5F5F5',
     textAlign: 'center',
-    marginTop: 30,
-    marginBottom: 40,
+    marginTop: 15,
+    marginBottom: 20,
   },
   formContainer: {
     width: '100%',
     marginTop: 120,
-    alignItems: 'center',
+    alignItems: 'stretch', // Inputs ocupam toda a largura
   },
   inputWrapper: {
-    width: '90%',
-    alignItems: 'center',
+    width: '100%', // Wrapper ocupa toda a largura
+    alignItems: 'stretch',
     position: 'relative',
     marginBottom: 15,
   },
   input: {
-    width: '100%',
+    width: '100%', // Input ocupa toda a largura do wrapper
     backgroundColor: '#2A2A2A',
     paddingVertical: 20,
     paddingHorizontal: 16,
@@ -189,12 +192,12 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
   },
   passwordWrapper: {
-    width: '90%',
+    width: '100%', // Wrapper ocupa toda a largura
     position: 'relative',
     marginBottom: 15,
   },
   passwordInput: {
-    width: '100%',
+    width: '100%', // Input ocupa toda a largura do wrapper
     backgroundColor: '#2A2A2A',
     paddingVertical: 20,
     paddingHorizontal: 16,
@@ -219,15 +222,25 @@ const styles = StyleSheet.create({
   },
   forgotPassword: {
     color: '#F5F5F5',
-    fontSize: 14,
+    fontSize: 17, // Igual ao Criar Conta
     marginTop: 1,
-    marginRight: 180,
+    marginLeft: 24,
+    marginRight: 12,
+    alignSelf: 'flex-start',
+    textAlign: 'left',
   },
   bottomContainer: {
     position: 'absolute',
-    bottom: 60,
+    bottom: 40, // Botão de entrar fixo no rodapé
     left: 0,
     right: 0,
+    alignItems: 'center',
+  },
+  registerAbsoluteContainer: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 35, // Bloco de registro bem mais abaixo
     alignItems: 'center',
   },
   button: {
@@ -237,7 +250,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 15,
+    marginBottom: 38, // Espaço maior abaixo do botão para descer o texto de criar conta
   },
   buttonText: {
     color: '#000',
@@ -248,15 +261,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
+    marginTop: 0,
   },
   registerText: {
     color: '#F5F5F5',
-    fontSize: 14,
+    fontSize: 17, // Aumentado
     textAlign: 'center',
   },
   registerLink: {
     color: '#E76F51',
-    fontSize: 14,
+    fontSize: 17, // Aumentado
+    marginLeft: 6, // Espaço entre os textos
   },
   errorBorder: {
     borderColor: 'rgb(255, 65, 65)',

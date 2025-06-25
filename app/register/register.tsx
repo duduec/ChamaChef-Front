@@ -103,7 +103,10 @@ export default function RegisterStartScreen() {
             style={[styles.input, isNameInvalid && styles.errorBorder]}
             placeholder="nome completo:"
             value={name}
-            onChangeText={setName}
+            onChangeText={text => {
+              setName(text.replace(/[^A-Za-zÀ-ÿ\s]/g, ''));
+              if (isNameInvalid) setIsNameInvalid(false);
+            }}
             placeholderTextColor="rgba(245, 245, 245, 0.5)"
             autoCorrect={false}
           />
@@ -115,7 +118,10 @@ export default function RegisterStartScreen() {
             style={[styles.input, isEmailInvalid && styles.errorBorder]}
             placeholder="email:"
             value={email}
-            onChangeText={setEmail}
+            onChangeText={text => {
+              setEmail(text);
+              if (isEmailInvalid) setIsEmailInvalid(false);
+            }}
             placeholderTextColor="rgba(245, 245, 245, 0.5)"
             keyboardType="email-address"
             autoCapitalize="none"
@@ -131,7 +137,10 @@ export default function RegisterStartScreen() {
               placeholder="senha:"
               secureTextEntry={!isPasswordVisible}
               value={password}
-              onChangeText={setPassword}
+              onChangeText={text => {
+                setPassword(text);
+                if (isPasswordInvalid) setIsPasswordInvalid(false);
+              }}
               placeholderTextColor="rgba(245, 245, 245, 0.5)"
               autoCorrect={false}
             />
@@ -155,7 +164,10 @@ export default function RegisterStartScreen() {
               placeholder="confirmar senha:"
               secureTextEntry={!isConfirmPasswordVisible}
               value={confirmPassword}
-              onChangeText={setConfirmPassword}
+              onChangeText={text => {
+                setConfirmPassword(text);
+                if (isConfirmPasswordInvalid) setIsConfirmPasswordInvalid(false);
+              }}
               placeholderTextColor="rgba(245, 245, 245, 0.5)"
               autoCorrect={false}
             />
@@ -188,7 +200,10 @@ export default function RegisterStartScreen() {
       >
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Requisitos da senha</Text>
+            <Text style={styles.modalTitle}>
+              Requisitos para{"\n"}
+              <Text style={{ color: '#E76F51' }}>Senha</Text>
+            </Text>
             <Text style={styles.modalText}>
               • Mínimo de 8 caracteres{"\n"}
               • Pelo menos 1 letra maiúscula{"\n"}
@@ -229,21 +244,21 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#F5F5F5',
     textAlign: 'center',
-    marginTop: 5,
-    marginBottom: 80,
+    marginTop: -15,
+    marginBottom: 65,
   },
   formContainer: {
     paddingBottom: 120,
-    alignItems: 'center',
+    alignItems: 'stretch', // Deixa os inputs ocuparem toda a largura
   },
   inputWrapper: {
     position: 'relative',
     width: '100%',
-    alignItems: 'center',
+    alignItems: 'stretch', // Deixa os inputs ocuparem toda a largura
     marginBottom: 15,
   },
   input: {
-    width: '90%',
+    width: '100%', // Ocupa toda a largura do wrapper
     backgroundColor: '#2A2A2A',
     paddingVertical: 20,
     paddingHorizontal: 16,
@@ -264,10 +279,10 @@ const styles = StyleSheet.create({
   },
   passwordContainer: {
     position: 'relative',
-    width: '90%',
+    width: '100%', // Ocupa toda a largura do wrapper
   },
   passwordInput: {
-    width: '100%',
+    width: '100%', // Ocupa toda a largura do container
     backgroundColor: '#2A2A2A',
     paddingVertical: 20,
     paddingHorizontal: 16,
@@ -316,7 +331,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 40,
+    marginBottom: -3,
   },
   buttonText: {
     color: '#000',

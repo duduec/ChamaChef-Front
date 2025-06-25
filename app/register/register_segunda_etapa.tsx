@@ -96,12 +96,23 @@ export default function RegisterSecondStepScreen() {
     let hasError = false;
     setBirthDateError('');
     setPhoneError('');
-    if (!city) { setIsCityInvalid(true); hasError = true; } else { setIsCityInvalid(false); }
+    // Validação dos campos obrigatórios
+    const cityValid = !!city;
     const birthError = isValidBirthDate(birthDate);
-    if (birthError) { setIsBirthDateInvalid(true); setBirthDateError(birthError); hasError = true; } else { setIsBirthDateInvalid(false); setBirthDateError(''); }
+    const birthValid = !birthError;
     const phoneErr = isValidPhone(phone);
-    if (phoneErr) { setIsPhoneInvalid(true); setPhoneError(phoneErr); hasError = true; } else { setIsPhoneInvalid(false); setPhoneError(''); }
-    if (!selectedRole) { setShowRoleModal(true); hasError = true; }
+    const phoneValid = !phoneErr;
+
+    if (!cityValid) { setIsCityInvalid(true); hasError = true; } else { setIsCityInvalid(false); }
+    if (!birthValid) { setIsBirthDateInvalid(true); setBirthDateError(birthError!); hasError = true; } else { setIsBirthDateInvalid(false); setBirthDateError(''); }
+    if (!phoneValid) { setIsPhoneInvalid(true); setPhoneError(phoneErr!); hasError = true; } else { setIsPhoneInvalid(false); setPhoneError(''); }
+
+    // Só mostra o modal se todos os campos obrigatórios estiverem válidos e o perfil não estiver selecionado
+    if (cityValid && birthValid && phoneValid && !selectedRole) {
+      setShowRoleModal(true);
+      return;
+    }
+    // Se houver qualquer erro, não faz nada além de mostrar as bordas vermelhas
     if (hasError) return;
     await saveSecondStepData();
     goToRolePage();
@@ -129,7 +140,11 @@ export default function RegisterSecondStepScreen() {
               style={[styles.input, isBirthDateInvalid && styles.errorBorder]}
               placeholder="data de nascimento:"
               value={birthDate}
-              onChangeText={setBirthDate}
+              onChangeText={text => {
+                setBirthDate(text);
+                if (isBirthDateInvalid) setIsBirthDateInvalid(false);
+                if (birthDateError) setBirthDateError('');
+              }}
               placeholderTextColor="rgba(245, 245, 245, 0.5)"
               autoCorrect={false}
               keyboardType="numeric"
@@ -149,7 +164,11 @@ export default function RegisterSecondStepScreen() {
               style={[styles.input, isPhoneInvalid && styles.errorBorder]}
               placeholder="telefone:"
               value={phone}
-              onChangeText={setPhone}
+              onChangeText={text => {
+                setPhone(text);
+                if (isPhoneInvalid) setIsPhoneInvalid(false);
+                if (phoneError) setPhoneError('');
+              }}
               placeholderTextColor="rgba(245, 245, 245, 0.5)"
               keyboardType="phone-pad"
               autoCorrect={false}
@@ -167,7 +186,10 @@ export default function RegisterSecondStepScreen() {
               style={[styles.input, isCityInvalid && styles.errorBorder]}
               placeholder="cidade:"
               value={city}
-              onChangeText={setCity}
+              onChangeText={text => {
+                setCity(text);
+                if (isCityInvalid) setIsCityInvalid(false);
+              }}
               placeholderTextColor="rgba(245, 245, 245, 0.5)"
               autoCorrect={false}
             />
@@ -175,18 +197,25 @@ export default function RegisterSecondStepScreen() {
         </View>
 
         {/* Seleção de perfil */}
+        <Text style={styles.profileTitle}>Escolha um tipo de perfil:</Text>
         <View style={styles.roleContainer}>
           <TouchableOpacity style={styles.roleButton} onPress={() => handleRolePress('chef')}>
             <Image source={selectedRole === 'chef' ? require('../../assets/icons/Circuloativo.png') : require('../../assets/icons/Circulo.png')} style={styles.roleIcon} />
-            <Text style={styles.roleText}>Sou um chef</Text>
+            <Text style={styles.roleText}>
+              Sou um <Text style={{ color: '#E76F51', fontWeight: 'bold' }}>Chef</Text>
+            </Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.roleButton} onPress={() => handleRolePress('contratante')}>
             <Image source={selectedRole === 'contratante' ? require('../../assets/icons/Circuloativo.png') : require('../../assets/icons/Circulo.png')} style={styles.roleIcon} />
-            <Text style={styles.roleText}>Sou um contratante</Text>
+            <Text style={styles.roleText}>
+              Sou um <Text style={{ color: '#E76F51', fontWeight: 'bold' }}>Contratante</Text>
+            </Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.roleButton} onPress={() => handleRolePress('estabelecimento')}>
             <Image source={selectedRole === 'estabelecimento' ? require('../../assets/icons/Circuloativo.png') : require('../../assets/icons/Circulo.png')} style={styles.roleIcon} />
-            <Text style={styles.roleText}>Sou um estabelecimento</Text>
+            <Text style={styles.roleText}>
+              Sou um <Text style={{ color: '#E76F51', fontWeight: 'bold' }}>Estabelecimento</Text>
+            </Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
@@ -207,11 +236,13 @@ export default function RegisterSecondStepScreen() {
       >
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Requisitos para data de nascimento</Text>
+            <Text style={styles.modalTitle}>
+              Requisitos para{"\n"}
+              <Text style={{ color: '#E76F51' }}>Data de nascimento</Text>
+            </Text>
             <Text style={styles.modalText}>
-              • Ter 18 anos ou mais{"\n"}
-              • Data no formato DD/MM/AAAA{"\n"}
-              • Não pode ser uma data futura
+              • Ter no mínimo 18 anos{"\n"}
+              • Data no formato DD/MM/AAAA
             </Text>
             <TouchableOpacity style={styles.closeModalButton} onPress={() => setShowBirthInfo(false)}>
               <Text style={styles.closeModalButtonText}>Fechar</Text>
@@ -229,7 +260,10 @@ export default function RegisterSecondStepScreen() {
       >
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Requisitos para telefone</Text>
+            <Text style={styles.modalTitle}>
+              Requisitos para{"\n"}
+              <Text style={{ color: '#E76F51' }}>Telefone</Text>
+            </Text>
             <Text style={styles.modalText}>• Informar DDD e número</Text>
             <TouchableOpacity style={styles.closeModalButton} onPress={() => setShowPhoneInfo(false)}>
               <Text style={styles.closeModalButtonText}>Fechar</Text>
@@ -282,17 +316,17 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#F5F5F5',
     textAlign: 'center',
-    marginTop: 5,
-    marginBottom: 80,
+    marginTop: -15,
+    marginBottom: 65,
   },
   formContainer: {
     paddingBottom: 120,
-    alignItems: 'center',
+    alignItems: 'stretch', // Deixa os inputs ocuparem toda a largura
   },
   inputWrapper: {
     position: 'relative',
     width: '100%',
-    alignItems: 'center',
+    alignItems: 'stretch', // Deixa os inputs ocuparem toda a largura
     marginBottom: 15,
   },
   input: {
@@ -324,7 +358,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 40,
+    marginBottom: -3, // Removido marginBottom extra para fixar o botão no rodapé
   },
   buttonText: {
     color: '#000',
@@ -332,7 +366,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   inputInfoContainer: {
-    width: '90%',
+    width: '100%', // Deixa o input ocupar toda a largura
     flexDirection: 'row',
     alignItems: 'center',
     position: 'relative',
@@ -406,15 +440,15 @@ const styles = StyleSheet.create({
   },
   roleContainer: {
     width: '100%',
-    alignItems: 'center',
+    alignItems: 'flex-start', // Alinha os botões à esquerda
     marginTop: 25,
     marginBottom: 30,
   },
   roleButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    width: '90%',
+    justifyContent: 'flex-start', // Alinha conteúdo à esquerda
+    width: '100%', // Ocupa toda a largura
     paddingVertical: 10,
     borderRadius: 8,
     marginBottom: 1,
@@ -427,7 +461,17 @@ const styles = StyleSheet.create({
   },
   roleText: {
     color: '#F5F5F5',
-    fontSize: 18,
+    fontSize: 17, // Igual ao 'esqueceu a senha?' da tela de login
     fontWeight: '500',
+    textAlign: 'left', // Texto alinhado à esquerda
+  },
+  profileTitle: {
+    fontSize: 17,
+    color: '#F5F5F5',
+    fontWeight: 'bold',
+    marginBottom: 10,
+    marginLeft: 2,
+    textAlign: 'center', // Centraliza o texto
+    marginTop: 24, // Espaço extra acima
   },
 });

@@ -1,35 +1,18 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { Alert, Image, KeyboardAvoidingView, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import RNPickerSelect from 'react-native-picker-select';
+import {
+  Alert,
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import CustomSelect from '../../components/CustomSelect';
 import { registerUser } from '../../services/auth';
-
-const pickerSelectStyles = StyleSheet.create({
-  inputIOS: {
-    backgroundColor: '#232323',
-    borderRadius: 10,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    marginBottom: 20,
-    fontSize: 16,
-    color: '#F5F5F5',
-    fontWeight: '400',
-  },
-  inputAndroid: {
-    backgroundColor: '#232323',
-    borderRadius: 10,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    marginBottom: 20,
-    fontSize: 16,
-    color: '#F5F5F5',
-    fontWeight: '400',
-  },
-  placeholder: {
-    color: 'rgba(245, 245, 245, 0.5)',
-    fontSize: 16,
-  },
-});
 
 export default function ContratanteRoleScreen() {
   const [role, setRole] = useState('');
@@ -38,6 +21,8 @@ export default function ContratanteRoleScreen() {
   const [isFirstJob, setIsFirstJob] = useState(false);
   const [roleOpen, setRoleOpen] = useState(false);
   const [interestOpen, setInterestOpen] = useState(false);
+  const [isRoleInvalid, setIsRoleInvalid] = useState(false);
+  const [isInterestInvalid, setIsInterestInvalid] = useState(false);
 
   const router = useRouter();
   const {
@@ -50,12 +35,32 @@ export default function ContratanteRoleScreen() {
     city
   } = useLocalSearchParams();
 
-  const handleAdvance = async () => {
-    if (!role || !interest) {
-      Alert.alert('Erro', 'Preencha todos os campos');
-      return;
-    }
+  React.useEffect(() => {
+    // Carrega dados salvos ao entrar na tela
+    (async () => {
+      const saved = await AsyncStorage.getItem('register_cozinheiro');
+      if (saved) {
+        const data = JSON.parse(saved);
+        setRole(data.role || '');
+        setInterest(data.interest || '');
+        setIsFromRS(!!data.isFromRS);
+        setIsFirstJob(!!data.isFirstJob);
+      }
+    })();
+  }, []);
 
+  React.useEffect(() => {
+    // Salva sempre que mudar
+    AsyncStorage.setItem('register_cozinheiro', JSON.stringify({
+      role, interest, isFromRS, isFirstJob
+    }));
+  }, [role, interest, isFromRS, isFirstJob]);
+
+  const handleAdvance = async () => {
+    let hasError = false;
+    if (!role) { setIsRoleInvalid(true); hasError = true; } else { setIsRoleInvalid(false); }
+    if (!interest) { setIsInterestInvalid(true); hasError = true; } else { setIsInterestInvalid(false); }
+    if (hasError) return;
     try {
       await registerUser({
         name: String(name),
@@ -70,7 +75,6 @@ export default function ContratanteRoleScreen() {
         isFromRS,
         isFirstJob
       });
-
       Alert.alert('Sucesso', 'Conta criada com sucesso!');
       router.replace('/home');
     } catch (err) {
@@ -83,75 +87,97 @@ export default function ContratanteRoleScreen() {
     <KeyboardAvoidingView 
       behavior={Platform.OS === "ios" ? "padding" : "height"} 
       style={styles.container}>
-      <TouchableOpacity style={styles.backButton} onPress={() => router.replace('/register/register_segunda_etapa')}>
+      <TouchableOpacity style={styles.backButton} onPress={async () => {
+        setRole('');
+        setInterest('');
+        await AsyncStorage.setItem('register_cozinheiro', JSON.stringify({
+          role: '',
+          interest: '',
+          isFromRS,
+          isFirstJob
+        }));
+        router.replace('/register/register_segunda_etapa');
+      }}>
         <Image source={require('../../assets/icons/Voltar.png')} style={styles.backImage} />
       </TouchableOpacity>
       <View style={styles.innerContainer}>
         <Text style={styles.title}>Crie a sua conta</Text>
         <View style={styles.formContent}>
-          <Text style={styles.inputLabel}>Qual profissional você procura?</Text>
-          <View style={styles.pickerWrapper}>
-            <RNPickerSelect
-              onValueChange={(value) => setRole(value)}
-              value={role}
-              placeholder={{ label: '', value: null }}
-              items={[
-                { label: 'Cozinheiro', value: 'cook' },
-                { label: 'Auxiliar', value: 'assistant' },
-                { label: 'Chef', value: 'chef' },
-                { label: 'Garçom', value: 'garcom' },
-                { label: 'Confeiteiro', value: 'confeiteiro' },
-                { label: 'Outros', value: 'outros' },
-              ]}
-              style={pickerSelectStyles}
-              useNativeAndroidPickerStyle={false}
-              Icon={() => null}
-              onOpen={() => setRoleOpen(true)}
-              onClose={() => setRoleOpen(false)}
-            />
-            <View style={styles.dropIconWrapper} pointerEvents="none">
+          <Text style={styles.inputLabel}>Qual é o seu cargo?</Text>
+          <TouchableOpacity
+            style={[styles.pickerWrapper, isRoleInvalid && styles.errorBorder]}
+            onPress={() => setRoleOpen(true)}
+            activeOpacity={0.8}
+          >
+            <View style={styles.customInputBox}>
+              <Text style={[styles.customInputText, !role && styles.customInputPlaceholder]}>
+                {role ?
+                  {
+                    cook: 'Cozinheiro',
+                    assistant: 'Auxiliar',
+                    chef: 'Chef',
+                    garcom: 'Garçom',
+                    confeiteiro: 'Confeiteiro',
+                    outros: 'Outros',
+                  }[role] : 'Selecione...'}
+              </Text>
               <Image
                 source={roleOpen ? require('../../assets/icons/fechardrop.png') : require('../../assets/icons/abrirdrop.png')}
                 style={styles.dropIcon}
                 resizeMode="contain"
               />
             </View>
-          </View>
+          </TouchableOpacity>
+          <CustomSelect
+            visible={roleOpen}
+            onClose={() => setRoleOpen(false)}
+            options={[
+              { label: 'Cozinheiro', value: 'cook' },
+              { label: 'Auxiliar', value: 'assistant' },
+              { label: 'Chef', value: 'chef' },
+              { label: 'Garçom', value: 'garcom' },
+              { label: 'Confeiteiro', value: 'confeiteiro' },
+              { label: 'Outros', value: 'outros' },
+            ]}
+            value={role}
+            onSelect={v => { setRole(v); setIsRoleInvalid(false); }}
+            title="Qual é o seu cargo?"
+          />
 
-          <Text style={styles.inputLabel}>Qual emprego você oferece?</Text>
-          <View style={styles.pickerWrapper}>
-            <RNPickerSelect
-              onValueChange={(value) => setInterest(value)}
-              value={interest}
-              placeholder={{ label: '', value: null }}
-              items={[
-                { label: 'Freelance', value: 'freela' },
-                { label: 'Emprego fixo', value: 'fixo' },
-                { label: 'Ambos', value: 'ambos' },
-              ]}
-              style={pickerSelectStyles}
-              useNativeAndroidPickerStyle={false}
-              Icon={() => null}
-              onOpen={() => setInterestOpen(true)}
-              onClose={() => setInterestOpen(false)}
-            />
-            <View style={styles.dropIconWrapper} pointerEvents="none">
+          <Text style={styles.inputLabel}>O que você busca?</Text>
+          <TouchableOpacity
+            style={[styles.pickerWrapper, isInterestInvalid && styles.errorBorder]}
+            onPress={() => setInterestOpen(true)}
+            activeOpacity={0.8}
+          >
+            <View style={styles.customInputBox}>
+              <Text style={[styles.customInputText, !interest && styles.customInputPlaceholder]}>
+                {interest ?
+                  {
+                    freela: 'Freelance',
+                    fixo: 'Emprego fixo',
+                    ambos: 'Ambos',
+                  }[interest] : 'Selecione...'}
+              </Text>
               <Image
                 source={interestOpen ? require('../../assets/icons/fechardrop.png') : require('../../assets/icons/abrirdrop.png')}
                 style={styles.dropIcon}
                 resizeMode="contain"
               />
             </View>
-          </View>
-
-          <TouchableOpacity style={[styles.radioOption, { alignSelf: 'center' }]} onPress={() => setIsFirstJob(!isFirstJob)}>
-            <Image
-              source={isFirstJob ? require('../../assets/icons/Circuloativo.png') : require('../../assets/icons/Circulo.png')}
-              style={{ width: 22, height: 22, marginRight: 8 }}
-              resizeMode="contain"
-            />
-            <Text style={styles.radioText}>É o meu primeiro emprego</Text>
           </TouchableOpacity>
+          <CustomSelect
+            visible={interestOpen}
+            onClose={() => setInterestOpen(false)}
+            options={[
+              { label: 'Freelance', value: 'freela' },
+              { label: 'Emprego fixo', value: 'fixo' },
+              { label: 'Ambos', value: 'ambos' },
+            ]}
+            value={interest}
+            onSelect={v => { setInterest(v); setIsInterestInvalid(false); }}
+            title="O que você busca?"
+          />
         </View>
       </View>
 
@@ -193,7 +219,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#fff',
     alignSelf: 'center',
-    marginTop: -10,
+    marginTop: -30,
     marginBottom: 40,
     textAlign: 'center',
   },
@@ -221,7 +247,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 40,
+    marginBottom: -3,
   },
   buttonText: {
     color: '#000',
@@ -241,40 +267,92 @@ const styles = StyleSheet.create({
     marginBottom: 20,
     overflow: 'hidden',
     width: '100%',
-    maxWidth: 400,
+    maxWidth: '100%', // garante 100% igual ao register
     alignSelf: 'center',
+    borderWidth: 1.5, // sempre igual, só muda a cor
+    borderColor: 'transparent',
   },
-  picker: {
-    color: Platform.OS === 'ios' ? '#2E2E2E' : '#F5F5F5',
-    fontSize: 16,
-    height: 50,
+  customInputBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#2A2A2A', // igual ao register
+    borderRadius: 10,
     paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingVertical: 20, // igual ao register
+    minHeight: 60, // igual ao register
     width: '100%',
+    justifyContent: 'space-between',
+  },
+  customInputText: {
+    color: '#F5F5F5',
+    fontSize: 16,
+    fontWeight: '400',
+  },
+  customInputPlaceholder: {
+    color: 'rgba(245,245,245,0.5)',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+  },
+  modalContainer: {
+    position: 'absolute',
+    top: '30%',
+    left: '8%',
+    right: '8%',
+    backgroundColor: '#232323',
+    borderRadius: 16,
+    padding: 24,
+    zIndex: 10,
+    maxHeight: '50%',
+  },
+  modalTitle: {
+    color: '#fff',
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 16,
+    textAlign: 'center',
+  },
+  modalSeparator: {
+    width: '100%',
+    height: 1,
+    backgroundColor: 'rgba(245,245,245,0.15)',
+    marginBottom: 12,
+  },
+  modalOption: {
+    paddingVertical: 14,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    marginBottom: 6,
     backgroundColor: 'transparent',
   },
-  inputLabel: {
-    color: '#F5F5F5',
-    fontSize: 15,
-    marginBottom: 4,
-    marginLeft: 2,
-    fontWeight: '500',
-    alignSelf: 'flex-start', // Mantém label à esquerda
+  modalOptionSelected: {
+    backgroundColor: '#444',
   },
-  dropIconWrapper: {
-    position: 'absolute',
-    right: 12,
-    top: '50%',
-    transform: [{ translateY: -22 }],
-    justifyContent: 'center',
-    alignItems: 'center',
-    width: 36,
-    height: 28,
-    pointerEvents: 'none',
+  modalOptionText: {
+    color: '#fff',
+    fontSize: 16,
+    textAlign: 'center',
+  },
+  modalOptionTextSelected: {
+    color: '#E76F51',
+    fontWeight: 'bold',
+  },
+  inputLabel: {
+    color: 'rgba(245,245,245,0.7)',
+    fontSize: 15,
+    fontWeight: '400',
+    marginBottom: 8,
+    marginLeft: 4,
+    alignSelf: 'flex-start',
   },
   dropIcon: {
-    width: 28,
-    height: 28,
-    marginTop: 0,
+    width: 26,
+    height: 26,
+    marginLeft: 8,
+    tintColor: '#F5F5F5',
+  },
+  errorBorder: {
+    borderColor: 'rgb(255, 65, 65)',
   },
 });
