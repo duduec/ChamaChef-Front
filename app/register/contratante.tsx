@@ -1,15 +1,16 @@
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  TouchableOpacity, 
-  Alert, 
-  KeyboardAvoidingView, 
-  Platform 
+import {
+  Alert,
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
-import RNPickerSelect from 'react-native-picker-select';
-import { useRouter, useLocalSearchParams } from 'expo-router';
+import CustomSelect from '../../components/CustomSelect';
 import { registerUser } from '../../services/auth';
 
 export default function ContratanteRoleScreen() {
@@ -17,6 +18,10 @@ export default function ContratanteRoleScreen() {
   const [interest, setInterest] = useState('');
   const [isFromRS, setIsFromRS] = useState(false);
   const [isFirstJob, setIsFirstJob] = useState(false);
+  const [roleOpen, setRoleOpen] = useState(false);
+  const [interestOpen, setInterestOpen] = useState(false);
+  const [isRoleInvalid, setIsRoleInvalid] = useState(false);
+  const [isInterestInvalid, setIsInterestInvalid] = useState(false);
 
   const router = useRouter();
   const {
@@ -30,27 +35,25 @@ export default function ContratanteRoleScreen() {
   } = useLocalSearchParams();
 
   const handleAdvance = async () => {
-    if (!role || !interest) {
-      Alert.alert('Erro', 'Preencha todos os campos');
-      return;
-    }
-
-     try {
-          await registerUser({
-            name: String(name),
-            email: String(email),
-            phone: String(phone),
-            birthDate: String(birthDate),
-            city: String(city), 
-            password: String(password),
-            userType: String(userType),
-            role,
-            interest,
-            isFromRS,
-            isFirstJob
-          });
-      Alert.alert('Sucesso', 'Conta criada com sucesso!');
-      router.replace('/home');
+    let hasError = false;
+    if (!role) { setIsRoleInvalid(true); hasError = true; } else { setIsRoleInvalid(false); }
+    if (!interest) { setIsInterestInvalid(true); hasError = true; } else { setIsInterestInvalid(false); }
+    if (hasError) return;
+    try {
+      await registerUser({
+        name: String(name),
+        email: String(email),
+        phone: String(phone),
+        birthDate: String(birthDate),
+        city: String(city),
+        password: String(password),
+        userType: String(userType),
+        role,
+        interest,
+        isFromRS: false,
+        isFirstJob: false,
+      });
+      router.replace('/home'); // rota padrão, ajuste se necessário
     } catch (err) {
       console.error(err);
       Alert.alert('Erro', 'Não foi possível criar a conta.');
@@ -58,49 +61,92 @@ export default function ContratanteRoleScreen() {
   };
 
   return (
-    <KeyboardAvoidingView 
-      behavior={Platform.OS === "ios" ? "padding" : "height"} 
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
       style={styles.container}>
-      
+      <TouchableOpacity style={styles.backButton} onPress={() => router.replace('/register/register_segunda_etapa')}>
+        <Image source={require('../../assets/icons/Voltar.png')} style={styles.backImage} />
+      </TouchableOpacity>
       <View style={styles.innerContainer}>
-        <Text style={styles.title}>Criar Conta</Text>
+        <Text style={styles.title}>Crie a sua conta</Text>
+        <View style={styles.formContent}>
+          <Text style={styles.inputLabel}>Qual profissional você procura?</Text>
+          <TouchableOpacity
+            style={[styles.pickerWrapper, isRoleInvalid && styles.errorBorder]}
+            onPress={() => setRoleOpen(true)}
+            activeOpacity={0.8}
+          >
+            <View style={styles.customInputBox}>
+              <Text style={[styles.customInputText, !role && styles.customInputPlaceholder]}>
+                {role ?
+                  {
+                    cook: 'Cozinheiro',
+                    assistant: 'Auxiliar',
+                    chef: 'Chef',
+                    garcom: 'Garçom',
+                    confeiteiro: 'Confeiteiro',
+                    outros: 'Outros',
+                  }[role] : 'Selecione...'}
+              </Text>
+              <Image
+                source={roleOpen ? require('../../assets/icons/fechardrop.png') : require('../../assets/icons/abrirdrop.png')}
+                style={styles.dropIcon}
+                resizeMode="contain"
+              />
+            </View>
+          </TouchableOpacity>
+          <CustomSelect
+            visible={roleOpen}
+            onClose={() => setRoleOpen(false)}
+            options={[
+              { label: 'Cozinheiro', value: 'cook' },
+              { label: 'Auxiliar', value: 'assistant' },
+              { label: 'Chef', value: 'chef' },
+              { label: 'Garçom', value: 'garcom' },
+              { label: 'Confeiteiro', value: 'confeiteiro' },
+              { label: 'Outros', value: 'outros' },
+            ]}
+            value={role}
+            onSelect={v => { setRole(v); setIsRoleInvalid(false); }}
+            title="Qual profissional você procura?"
+          />
 
-        <RNPickerSelect
-          onValueChange={(value) => setRole(value)}
-          value={role}
-          placeholder={{ label: 'Qual profissional você procura?', value: null }}
-          items={[
-            { label: 'Cozinheiro', value: 'cook' },
-            { label: 'Auxiliar', value: 'assistant' },
-            { label: 'Chef', value: 'chef' },
-            { label: 'Garçom', value: 'garcom' },
-            { label: 'Confeiteiro', value: 'confeiteiro' },
-            { label: 'Outros', value: 'outros' },
-          ]}
-          style={pickerSelectStyles}
-        />
-
-        <RNPickerSelect
-          onValueChange={(value) => setInterest(value)}
-          value={interest}
-          placeholder={{ label: 'Qual emprego você oferece?', value: null }}
-          items={[
-            { label: 'Freelance', value: 'freela' },
-            { label: 'Emprego fixo', value: 'fixo' },
-            { label: 'Ambos', value: 'ambos' },
-          ]}
-          style={pickerSelectStyles}
-        />
-
-        <TouchableOpacity style={styles.radioOption} onPress={() => setIsFromRS(!isFromRS)}>
-          <Text style={styles.radioText}>{isFromRS ? '🔘' : '⚪'} Sou de Pelotas</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity style={styles.radioOption} onPress={() => setIsFirstJob(!isFirstJob)}>
-          <Text style={styles.radioText}>{isFirstJob ? '🔘' : '⚪'} É meu primeiro emprego</Text>
-        </TouchableOpacity>
+          <Text style={styles.inputLabel}>Qual emprego você oferece?</Text>
+          <TouchableOpacity
+            style={[styles.pickerWrapper, isInterestInvalid && styles.errorBorder]}
+            onPress={() => setInterestOpen(true)}
+            activeOpacity={0.8}
+          >
+            <View style={styles.customInputBox}>
+              <Text style={[styles.customInputText, !interest && styles.customInputPlaceholder]}>
+                {interest ?
+                  {
+                    freela: 'Freelance',
+                    fixo: 'Emprego fixo',
+                    ambos: 'Ambos',
+                  }[interest] : 'Selecione...'}
+              </Text>
+              <Image
+                source={interestOpen ? require('../../assets/icons/fechardrop.png') : require('../../assets/icons/abrirdrop.png')}
+                style={styles.dropIcon}
+                resizeMode="contain"
+              />
+            </View>
+          </TouchableOpacity>
+          <CustomSelect
+            visible={interestOpen}
+            onClose={() => setInterestOpen(false)}
+            options={[
+              { label: 'Freelance', value: 'freela' },
+              { label: 'Emprego fixo', value: 'fixo' },
+              { label: 'Ambos', value: 'ambos' },
+            ]}
+            value={interest}
+            onSelect={v => { setInterest(v); setIsInterestInvalid(false); }}
+            title="Qual emprego você oferece?"
+          />
+        </View>
       </View>
-
       <View style={styles.bottomContainer}>
         <TouchableOpacity style={styles.button} onPress={handleAdvance}>
           <Text style={styles.buttonText}>Criar Conta</Text>
@@ -118,16 +164,37 @@ const styles = StyleSheet.create({
     paddingTop: 95,
     justifyContent: 'flex-start',
   },
+  backButton: {
+    position: 'absolute',
+    top: 40,
+    left: 20,
+    zIndex: 2,
+  },
+  backImage: {
+    width: 30,
+    height: 25,
+    resizeMode: 'contain',
+  },
   innerContainer: {
     flex: 1,
     justifyContent: 'flex-start',
+    alignItems: 'stretch',
   },
   title: {
-    fontSize: 28,
+    fontSize: 32,
     fontWeight: 'bold',
     color: '#fff',
     alignSelf: 'center',
-    marginBottom: 150,
+    marginTop: -30,
+    marginBottom: 40,
+    textAlign: 'center',
+  },
+  formContent: {
+    flex: 1,
+    justifyContent: 'flex-start',
+    alignItems: 'center',
+    width: '100%',
+    marginTop: 60,
   },
   radioOption: {
     flexDirection: 'row',
@@ -140,43 +207,71 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   button: {
-    width: 300,
+    width: 280,
     height: 60,
-    backgroundColor: '#E76F51',
+    backgroundColor: '#fff',
     borderRadius: 10,
-    alignItems: 'center',
-    marginTop: 210,
-    marginBottom: 20,
     justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: -3,
   },
   buttonText: {
-    color: '#fffefb',
+    color: '#000',
     fontSize: 18,
     fontWeight: 'bold',
   },
   bottomContainer: {
-    flex: 1,
-    justifyContent: 'center',
+    position: 'absolute',
+    bottom: 50,
+    left: 0,
+    right: 0,
     alignItems: 'center',
-    paddingBottom: 10,
-  }
-});
-
-const pickerSelectStyles = StyleSheet.create({
-  inputIOS: {
-    backgroundColor: '#F2EFE9',
-    padding: 12,
-    borderRadius: 10,
-    marginBottom: 20,
-    fontSize: 16,
-    color: '#2E2E2E',
   },
-  inputAndroid: {
-    backgroundColor: '#F2EFE9',
-    padding: 12,
+  pickerWrapper: {
+    backgroundColor: 'transparent',
     borderRadius: 10,
     marginBottom: 20,
+    overflow: 'hidden',
+    width: '100%',
+    maxWidth: '100%',
+    alignSelf: 'center',
+    borderWidth: 1.5,
+    borderColor: 'transparent',
+  },
+  customInputBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#2A2A2A',
+    borderRadius: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 20,
+    minHeight: 60,
+    width: '100%',
+    justifyContent: 'space-between',
+  },
+  customInputText: {
+    color: '#F5F5F5',
     fontSize: 16,
-    color: '#2E2E2E',
+    fontWeight: '400',
+  },
+  customInputPlaceholder: {
+    color: 'rgba(245,245,245,0.5)',
+  },
+  dropIcon: {
+    width: 26,
+    height: 26,
+    marginLeft: 8,
+    tintColor: '#F5F5F5',
+  },
+  errorBorder: {
+    borderColor: 'rgb(255, 65, 65)',
+  },
+  inputLabel: {
+    color: 'rgba(245,245,245,0.7)',
+    fontSize: 15,
+    fontWeight: '400',
+    marginBottom: 8,
+    marginLeft: 4,
+    alignSelf: 'flex-start',
   },
 });
