@@ -1,15 +1,16 @@
+import AntDesign from '@expo/vector-icons/AntDesign';
+import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
-    Image,
-    Modal,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View
+  Modal,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View
 } from 'react-native';
 import { TextInputMask } from 'react-native-masked-text';
 
@@ -68,6 +69,11 @@ export default function RegisterSecondStepScreen() {
     else if (selectedRole === 'estabelecimento') router.push('/register/estabelecimento');
   };
 
+  const handleBack = async () => {
+    await saveSecondStepData();
+    router.replace('/register/register');
+  };
+
   // Persistência dos dados
   useEffect(() => {
     const loadSecondStepData = async () => {
@@ -121,11 +127,8 @@ export default function RegisterSecondStepScreen() {
   return (
     <View style={styles.container}>
       {/* Botão de voltar */}
-      <TouchableOpacity style={styles.backButton} onPress={async () => {
-        await saveSecondStepData();
-        router.replace('/register/register');
-      }}>
-        <Image source={require('../../assets/icons/Voltar.png')} style={styles.backImage} />
+      <TouchableOpacity style={styles.backButton} onPress={handleBack}>
+        <AntDesign name="left" size={30} color="#fff" />
       </TouchableOpacity>
 
       <Text style={styles.title}>Crie a sua conta</Text>
@@ -150,7 +153,7 @@ export default function RegisterSecondStepScreen() {
               keyboardType="numeric"
             />
             <TouchableOpacity style={styles.infoIcon} onPress={() => setShowBirthInfo(true)}>
-              <Image source={require('../../assets/icons/Info.png')} style={styles.infoIconImage} />
+              <AntDesign name="infocirlceo" size={20} color="#F5F5F5" />
             </TouchableOpacity>
           </View>
         </View>
@@ -174,7 +177,7 @@ export default function RegisterSecondStepScreen() {
               autoCorrect={false}
             />
             <TouchableOpacity style={styles.infoIcon} onPress={() => setShowPhoneInfo(true)}>
-              <Image source={require('../../assets/icons/Info.png')} style={styles.infoIconImage} />
+              <AntDesign name="infocirlceo" size={20} color="#F5F5F5" />
             </TouchableOpacity>
           </View>
         </View>
@@ -200,19 +203,19 @@ export default function RegisterSecondStepScreen() {
         <Text style={styles.profileTitle}>Escolha um tipo de perfil:</Text>
         <View style={styles.roleContainer}>
           <TouchableOpacity style={styles.roleButton} onPress={() => handleRolePress('chef')}>
-            <Image source={selectedRole === 'chef' ? require('../../assets/icons/Circuloativo.png') : require('../../assets/icons/Circulo.png')} style={styles.roleIcon} />
+            <FontAwesome6 name="circle" size={24} color="#F5F5F5" solid={selectedRole === 'chef'} style={{marginRight: 16}} />
             <Text style={styles.roleText}>
               Sou um <Text style={{ color: '#E76F51', fontWeight: 'bold' }}>Chef</Text>
             </Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.roleButton} onPress={() => handleRolePress('contratante')}>
-            <Image source={selectedRole === 'contratante' ? require('../../assets/icons/Circuloativo.png') : require('../../assets/icons/Circulo.png')} style={styles.roleIcon} />
+            <FontAwesome6 name="circle" size={24} color="#F5F5F5" solid={selectedRole === 'contratante'} style={{marginRight: 16}} />
             <Text style={styles.roleText}>
               Sou um <Text style={{ color: '#E76F51', fontWeight: 'bold' }}>Contratante</Text>
             </Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.roleButton} onPress={() => handleRolePress('estabelecimento')}>
-            <Image source={selectedRole === 'estabelecimento' ? require('../../assets/icons/Circuloativo.png') : require('../../assets/icons/Circulo.png')} style={styles.roleIcon} />
+            <FontAwesome6 name="circle" size={24} color="#F5F5F5" solid={selectedRole === 'estabelecimento'} style={{marginRight: 16}} />
             <Text style={styles.roleText}>
               Sou um <Text style={{ color: '#E76F51', fontWeight: 'bold' }}>Estabelecimento</Text>
             </Text>

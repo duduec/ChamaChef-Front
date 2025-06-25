@@ -1,13 +1,13 @@
+import AntDesign from '@expo/vector-icons/AntDesign';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
-  Image,
   Modal,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
-  View,
+  View
 } from 'react-native';
 
 export default function ForgotPasswordScreen() {
@@ -30,10 +30,7 @@ export default function ForgotPasswordScreen() {
   return (
     <View style={styles.container}>
       <TouchableOpacity style={styles.backButton} onPress={() => router.replace('/login')}>
-        <Image
-          source={require('../../assets/icons/Voltar.png')}
-          style={styles.backImage}
-        />
+        <AntDesign name="left" size={30} color="#fff" />
       </TouchableOpacity>
 
       <Text style={styles.title}>Redefinir senha</Text>

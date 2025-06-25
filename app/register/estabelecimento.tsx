@@ -1,15 +1,16 @@
+import AntDesign from '@expo/vector-icons/AntDesign';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
   Alert,
-  Image,
   KeyboardAvoidingView,
   Platform,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
-  View,
+  View
 } from 'react-native';
 import CustomSelect from '../../components/CustomSelect';
 import { registerUser } from '../../services/auth';
@@ -61,7 +62,7 @@ export default function EstabelecimentoScreen() {
       style={styles.container}
     >
       <TouchableOpacity style={styles.backButton} onPress={() => router.replace('/register/register_segunda_etapa')}>
-        <Image source={require('../../assets/icons/Voltar.png')} style={styles.backImage} />
+        <AntDesign name="left" size={30} color="#fff" />
       </TouchableOpacity>
       <View style={styles.innerContainer}>
         <Text style={styles.title}>Crie a sua conta</Text>
@@ -92,11 +93,11 @@ export default function EstabelecimentoScreen() {
                     outros: 'Outros',
                   }[role] : 'Selecione...'}
               </Text>
-              <Image
-                source={roleOpen ? require('../../assets/icons/fechardrop.png') : require('../../assets/icons/abrirdrop.png')}
-                style={styles.dropIcon}
-                resizeMode="contain"
-              />
+              {roleOpen ? (
+                <MaterialIcons name="keyboard-arrow-up" size={24} color="#F5F5F5" />
+              ) : (
+                <MaterialIcons name="keyboard-arrow-down" size={24} color="#F5F5F5" />
+              )}
             </View>
           </TouchableOpacity>
           <CustomSelect
@@ -129,11 +130,11 @@ export default function EstabelecimentoScreen() {
                     ambos: 'Ambos',
                   }[interest] : 'Selecione...'}
               </Text>
-              <Image
-                source={interestOpen ? require('../../assets/icons/fechardrop.png') : require('../../assets/icons/abrirdrop.png')}
-                style={styles.dropIcon}
-                resizeMode="contain"
-              />
+              {interestOpen ? (
+                <MaterialIcons name="keyboard-arrow-up" size={24} color="#F5F5F5" />
+              ) : (
+                <MaterialIcons name="keyboard-arrow-down" size={24} color="#F5F5F5" />
+              )}
             </View>
           </TouchableOpacity>
           <CustomSelect

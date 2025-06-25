@@ -1,8 +1,9 @@
+import AntDesign from '@expo/vector-icons/AntDesign';
+import Octicons from '@expo/vector-icons/Octicons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
-  Image,
   Modal,
   ScrollView,
   StyleSheet,
@@ -91,7 +92,7 @@ export default function RegisterStartScreen() {
         await clearRegisterData();
         router.replace('/login');
       }}>
-        <Image source={require('../../assets/icons/Voltar.png')} style={styles.backImage} />
+        <AntDesign name="left" size={30} color="#fff" />
       </TouchableOpacity>
 
       <Text style={styles.title}>Crie a sua conta</Text>
@@ -145,13 +146,14 @@ export default function RegisterStartScreen() {
               autoCorrect={false}
             />
             <TouchableOpacity style={styles.eyeIcon} onPress={() => setIsPasswordVisible(!isPasswordVisible)}>
-              <Image
-                source={isPasswordVisible ? require('../../assets/icons/Olhoaberto.png') : require('../../assets/icons/Olhofechado.png')}
-                style={styles.eyeIconImage}
-              />
+              {isPasswordVisible ? (
+                <Octicons name="eye" size={20} color="#F5F5F5" />
+              ) : (
+                <Octicons name="eye-closed" size={20} color="#F5F5F5" />
+              )}
             </TouchableOpacity>
             <TouchableOpacity style={styles.infoIcon} onPress={() => setShowPasswordInfo(true)}>
-              <Image source={require('../../assets/icons/Info.png')} style={styles.infoIconImage} />
+              <AntDesign name="infocirlceo" size={20} color="#F5F5F5" />
             </TouchableOpacity>
           </View>
         </View>
@@ -172,13 +174,14 @@ export default function RegisterStartScreen() {
               autoCorrect={false}
             />
             <TouchableOpacity style={styles.eyeIcon} onPress={() => setIsConfirmPasswordVisible(!isConfirmPasswordVisible)}>
-              <Image
-                source={isConfirmPasswordVisible ? require('../../assets/icons/Olhoaberto.png') : require('../../assets/icons/Olhofechado.png')}
-                style={styles.eyeIconImage}
-              />
+              {isConfirmPasswordVisible ? (
+                <Octicons name="eye" size={20} color="#F5F5F5" />
+              ) : (
+                <Octicons name="eye-closed" size={20} color="#F5F5F5" />
+              )}
             </TouchableOpacity>
             <TouchableOpacity style={styles.infoIcon} onPress={() => setShowPasswordInfo(true)}>
-              <Image source={require('../../assets/icons/Info.png')} style={styles.infoIconImage} />
+              <AntDesign name="infocirlceo" size={20} color="#F5F5F5" />
             </TouchableOpacity>
           </View>
         </View>
