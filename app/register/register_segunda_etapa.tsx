@@ -321,12 +321,12 @@ const styles = StyleSheet.create({
   },
   formContainer: {
     paddingBottom: 120,
-    alignItems: 'stretch', // Deixa os inputs ocuparem toda a largura
+    alignItems: 'stretch',
   },
   inputWrapper: {
     position: 'relative',
     width: '100%',
-    alignItems: 'stretch', // Deixa os inputs ocuparem toda a largura
+    alignItems: 'stretch',
     marginBottom: 15,
   },
   input: {
@@ -358,7 +358,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: -3, // Removido marginBottom extra para fixar o botão no rodapé
+    marginBottom: -3,
   },
   buttonText: {
     color: '#000',
@@ -366,7 +366,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   inputInfoContainer: {
-    width: '100%', // Deixa o input ocupar toda a largura
+    width: '100%', 
     flexDirection: 'row',
     alignItems: 'center',
     position: 'relative',
@@ -440,15 +440,15 @@ const styles = StyleSheet.create({
   },
   roleContainer: {
     width: '100%',
-    alignItems: 'flex-start', // Alinha os botões à esquerda
+    alignItems: 'flex-start',
     marginTop: 25,
     marginBottom: 30,
   },
   roleButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'flex-start', // Alinha conteúdo à esquerda
-    width: '100%', // Ocupa toda a largura
+    justifyContent: 'flex-start',
+    width: '100%',
     paddingVertical: 10,
     borderRadius: 8,
     marginBottom: 1,
@@ -461,9 +461,9 @@ const styles = StyleSheet.create({
   },
   roleText: {
     color: '#F5F5F5',
-    fontSize: 17, // Igual ao 'esqueceu a senha?' da tela de login
+    fontSize: 17, 
     fontWeight: '500',
-    textAlign: 'left', // Texto alinhado à esquerda
+    textAlign: 'left', 
   },
   profileTitle: {
     fontSize: 17,
@@ -471,7 +471,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     marginBottom: 10,
     marginLeft: 2,
-    textAlign: 'center', // Centraliza o texto
-    marginTop: 24, // Espaço extra acima
+    textAlign: 'center', 
+    marginTop: 24, 
   },
 });

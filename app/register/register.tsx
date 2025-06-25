@@ -249,16 +249,16 @@ const styles = StyleSheet.create({
   },
   formContainer: {
     paddingBottom: 120,
-    alignItems: 'stretch', // Deixa os inputs ocuparem toda a largura
+    alignItems: 'stretch',
   },
   inputWrapper: {
     position: 'relative',
     width: '100%',
-    alignItems: 'stretch', // Deixa os inputs ocuparem toda a largura
+    alignItems: 'stretch',
     marginBottom: 15,
   },
   input: {
-    width: '100%', // Ocupa toda a largura do wrapper
+    width: '100%', 
     backgroundColor: '#2A2A2A',
     paddingVertical: 20,
     paddingHorizontal: 16,
@@ -279,10 +279,10 @@ const styles = StyleSheet.create({
   },
   passwordContainer: {
     position: 'relative',
-    width: '100%', // Ocupa toda a largura do wrapper
+    width: '100%', 
   },
   passwordInput: {
-    width: '100%', // Ocupa toda a largura do container
+    width: '100%', 
     backgroundColor: '#2A2A2A',
     paddingVertical: 20,
     paddingHorizontal: 16,

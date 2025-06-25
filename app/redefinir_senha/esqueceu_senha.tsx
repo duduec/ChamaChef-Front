@@ -149,14 +149,14 @@ const styles = StyleSheet.create({
   },
 
   inputWrapper: {
-    width: '100%', // Igual ao login
+    width: '100%',
     alignItems: 'stretch',
     position: 'relative',
     marginBottom: 15,
   },
 
   input: {
-    width: '100%', // Igual ao login
+    width: '100%', 
     backgroundColor: '#2A2A2A',
     paddingVertical: 20,
     paddingHorizontal: 16,
@@ -212,14 +212,14 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 22,
     fontWeight: 'bold',
-    color: '#F5F5F5', // Cor padrão
+    color: '#F5F5F5', 
     marginBottom: 10,
     textAlign: 'center',
   },
   modalText: {
     color: '#F5F5F5',
     fontSize: 16,
-    textAlign: 'center', // Centralizado novamente
+    textAlign: 'center', 
     marginBottom: 8,
   },
   modalEmail: {
@@ -230,14 +230,14 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   modalButton: {
-    backgroundColor: '#fff', // Igual ao botão Avançar
+    backgroundColor: '#fff', 
     borderRadius: 8,
     paddingVertical: 10,
     paddingHorizontal: 32,
     alignItems: 'center',
   },
   modalButtonText: {
-    color: '#000', // Igual ao botão Avançar
+    color: '#000',
     fontSize: 16,
     fontWeight: 'bold',
   },

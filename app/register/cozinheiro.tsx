@@ -211,8 +211,8 @@ const styles = StyleSheet.create({
   },
   innerContainer: {
     flex: 1,
-    justifyContent: 'flex-start', // Mantém o texto no topo
-    alignItems: 'stretch',        // Inputs ocupam toda a largura
+    justifyContent: 'flex-start', 
+    alignItems: 'stretch',
   },
   title: {
     fontSize: 32,
@@ -225,10 +225,10 @@ const styles = StyleSheet.create({
   },
   formContent: {
     flex: 1,
-    justifyContent: 'flex-start', // Inputs ficam no topo da área central
+    justifyContent: 'flex-start',
     alignItems: 'center',
     width: '100%',
-    marginTop: 60, // Ajuste conforme desejar para subir mais
+    marginTop: 60, 
   },
   radioOption: {
     flexDirection: 'row',
@@ -267,19 +267,19 @@ const styles = StyleSheet.create({
     marginBottom: 20,
     overflow: 'hidden',
     width: '100%',
-    maxWidth: '100%', // garante 100% igual ao register
+    maxWidth: '100%',
     alignSelf: 'center',
-    borderWidth: 1.5, // sempre igual, só muda a cor
+    borderWidth: 1.5,
     borderColor: 'transparent',
   },
   customInputBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#2A2A2A', // igual ao register
+    backgroundColor: '#2A2A2A',
     borderRadius: 10,
     paddingHorizontal: 16,
-    paddingVertical: 20, // igual ao register
-    minHeight: 60, // igual ao register
+    paddingVertical: 20,
+    minHeight: 60,
     width: '100%',
     justifyContent: 'space-between',
   },

@@ -45,11 +45,11 @@ const styles = StyleSheet.create({
     width: 400,
     height: 400,
     marginBottom: 32,
-    marginTop: -40, // Sobe a imagem
+    marginTop: -40, 
   },
   button: {
     position: 'absolute',
-    bottom: 78, // Sobe o botão
+    bottom: 78, 
     alignSelf: 'center',
     width: 280,
     height: 60,

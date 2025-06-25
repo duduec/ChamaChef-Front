@@ -175,16 +175,16 @@ const styles = StyleSheet.create({
   formContainer: {
     width: '100%',
     marginTop: 120,
-    alignItems: 'stretch', // Inputs ocupam toda a largura
+    alignItems: 'stretch', 
   },
   inputWrapper: {
-    width: '100%', // Wrapper ocupa toda a largura
+    width: '100%',
     alignItems: 'stretch',
     position: 'relative',
     marginBottom: 15,
   },
   input: {
-    width: '100%', // Input ocupa toda a largura do wrapper
+    width: '100%', 
     backgroundColor: '#2A2A2A',
     paddingVertical: 20,
     paddingHorizontal: 16,
@@ -196,12 +196,12 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
   },
   passwordWrapper: {
-    width: '100%', // Wrapper ocupa toda a largura
+    width: '100%', 
     position: 'relative',
     marginBottom: 15,
   },
   passwordInput: {
-    width: '100%', // Input ocupa toda a largura do wrapper
+    width: '100%', 
     backgroundColor: '#2A2A2A',
     paddingVertical: 20,
     paddingHorizontal: 16,
@@ -245,7 +245,7 @@ const styles = StyleSheet.create({
   },
   bottomContainer: {
     position: 'absolute',
-    bottom: 40, // Botão de entrar fixo no rodapé
+    bottom: 40, 
     left: 0,
     right: 0,
     alignItems: 'center',
@@ -254,7 +254,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
-    bottom: 35, // Bloco de registro bem mais abaixo
+    bottom: 35, 
     alignItems: 'center',
   },
   button: {
@@ -264,7 +264,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 38, // Espaço maior abaixo do botão para descer o texto de criar conta
+    marginBottom: 38, 
   },
   buttonText: {
     color: '#000',
