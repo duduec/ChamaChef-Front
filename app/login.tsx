@@ -110,9 +110,9 @@ export default function LoginScreen() {
               activeOpacity={0.7}
             >
               {showPassword ? (
-                <Octicons name="eye" size={24} color="#F5F5F5" />
+                <Octicons name="eye" size={20} color="#F5F5F5" />
               ) : (
-                <Octicons name="eye-closed" size={24} color="#F5F5F5" />
+                <Octicons name="eye-closed" size={20} color="#F5F5F5" />
               )}
             </TouchableOpacity>
           </View>
@@ -120,7 +120,7 @@ export default function LoginScreen() {
       </View>
       {/* Bloco esqueceu a senha logo acima do botão */}
       <View style={styles.forgotPasswordContainer}>
-        <Text style={styles.forgotPasswordText}>esqueceu a senha? </Text>
+        <Text style={[styles.forgotPasswordText, { color: 'rgba(245,245,245,0.7)' }]}>esqueceu a senha? </Text>
         <TouchableOpacity onPress={() => router.push('/redefinir_senha/esqueceu_senha')}>
           <Text style={styles.forgotPasswordLink}>Redefinir</Text>
         </TouchableOpacity>
@@ -133,7 +133,7 @@ export default function LoginScreen() {
       {/* Bloco de registro posicionado mais abaixo */}
       <View style={styles.registerAbsoluteContainer}>
         <View style={styles.registerContainer}>
-          <Text style={styles.registerText}>não tem uma conta? </Text>
+          <Text style={[styles.registerText, { color: 'rgba(245,245,245,0.7)' }]}>não tem uma conta? </Text>
           <TouchableOpacity onPress={() => router.push('/register/register')}>
             <Text style={styles.registerLink}>Criar Conta</Text>
           </TouchableOpacity>
