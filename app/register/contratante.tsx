@@ -53,7 +53,7 @@ export default function ContratanteRoleScreen() {
         isFromRS: false,
         isFirstJob: false,
       });
-      router.replace('/home'); // rota padrão, ajuste se necessário
+      router.replace('../../home'); // rota padrão, ajuste se necessário
     } catch (err) {
       console.error(err);
       Alert.alert('Erro', 'Não foi possível criar a conta.');
