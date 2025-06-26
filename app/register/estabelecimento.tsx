@@ -46,8 +46,6 @@ export default function EstabelecimentoScreen() {
         role,
         interest,
         establishmentName,
-        isFirstJob: false,
-        isFromRS: false,
       });
       router.replace('/home'); // rota padrão, pode ser ajustada depois
     } catch (err) {
