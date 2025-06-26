@@ -1,21 +1,24 @@
 // app/home.tsx
+import { useRouter } from 'expo-router';
 import React from 'react';
 
 import {
-  View,
-  Text,
   Image,
-  StyleSheet,
   ScrollView,
+  StyleSheet,
+  Text,
   TouchableOpacity,
+  View,
 } from 'react-native';
 
 export default function HomeScreen() {
+  const router = useRouter();
+
   return (
     <View style={styles.container}>
       {/* Top Header */}
       <View style={styles.header}>
-       <TouchableOpacity>
+        <TouchableOpacity>
           <Image source={require('../../assets/icons/Menu.png')} style={styles.icon} />
         </TouchableOpacity>
         <TouchableOpacity>

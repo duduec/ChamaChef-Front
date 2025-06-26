@@ -30,6 +30,7 @@ export default function LoginScreen() {
 
   // Handler de login
   const handleLogin = async () => {
+    console.log('Tentando logar...');
     let hasError = false;
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setIsEmailInvalid(true);
@@ -45,12 +46,13 @@ export default function LoginScreen() {
     }
     if (hasError) return;
     try {
-      const response = await fetch('http://192.168.3.4:3333/api/login', {
+      const response = await fetch('http://192.168.0.142:3333/api/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
       });
       const data = await response.json();
+      console.log('Resposta da API:', data);
       if (!response.ok) {
         Alert.alert('Erro', data.error || 'Falha ao fazer login');
         return;
@@ -58,6 +60,7 @@ export default function LoginScreen() {
       Alert.alert('Sucesso', 'Login realizado!');
       router.replace('/home');
     } catch (err) {
+      console.error('Erro ao tentar logar:', err);
       Alert.alert('Erro', 'Erro de conexão com o servidor');
     }
   };
