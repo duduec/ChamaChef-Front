@@ -1,8 +1,9 @@
 import AntDesign from '@expo/vector-icons/AntDesign';
 import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Modal,
+  TextInput as RNTextInput,
   StyleSheet,
   Text,
   TextInput,
@@ -17,47 +18,178 @@ export default function ForgotPasswordScreen() {
   const [modalVisible, setModalVisible] = useState(false);
   const [showResend, setShowResend] = useState(false);
   const [resendModalVisible, setResendModalVisible] = useState(false);
+  const [code, setCode] = useState('');
+  const [codeError, setCodeError] = useState('');
+  const [isVerifying, setIsVerifying] = useState(false);
+  // Estado para mostrar o aviso de reenvio só após fechar o modal de código
+  const [showResendHint, setShowResendHint] = useState(false);
+  // Estado para contagem regressiva e controle do botão de reenvio
+  const [timer, setTimer] = useState(60);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const handleAdvance = () => {
+  useEffect(() => {
+    if (modalVisible) {
+      setTimer(60);
+    }
+  }, [modalVisible]);
+
+  useEffect(() => {
+    if (modalVisible && timer > 0) {
+      timerRef.current = setTimeout(() => setTimer(timer - 1), 1000);
+    }
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, [timer, modalVisible]);
+
+  // Envia o código para o email
+  const handleAdvance = async () => {
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setIsEmailInvalid(true);
       return;
     }
-    setModalVisible(true);
+    setModalVisible(true); // Mostra o modal imediatamente
     setShowResend(true);
+    try {
+      await fetch('http://192.168.0.142:3333/api/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+    } catch (err) {
+      setModalVisible(false);
+      setShowResend(false);
+      alert('Erro ao enviar código. Tente novamente.');
+    }
+  };
+
+  // Verifica o código digitado
+  const handleVerifyCode = async (inputCode?: string) => {
+    setIsVerifying(true);
+    setCodeError('');
+    try {
+      const res = await fetch('http://192.168.0.142:3333/api/verify-reset-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, code: inputCode || code }),
+      });
+      const data = await res.json();
+      if (data.valid) {
+        setModalVisible(false);
+        router.push({ pathname: '/redefinir_senha/redefinir', params: { email, code: inputCode || code } });
+      } else {
+        setCodeError('Código incorreto.');
+      }
+    } catch (err) {
+      setCodeError('Erro ao verificar código.');
+    }
+    setIsVerifying(false);
+  };
+
+  // Substitui o campo de código por quadradinhos
+  const renderCodeInputs = () => {
+    const boxes = [];
+    for (let i = 0; i < 6; i++) {
+      boxes.push(
+        <View
+          key={i}
+          style={[
+            styles.codeBoxLarge,
+            codeError && styles.errorBorder,
+            code.length === i && !codeError && styles.codeBoxActive,
+          ]}
+        >
+          <Text style={styles.codeDigit}>{code[i] || ''}</Text>
+        </View>
+      );
+    }
+    return (
+      <TouchableOpacity
+        activeOpacity={1}
+        style={styles.codeBoxesContainer}
+        onPress={() => codeInputRef.current && codeInputRef.current.focus()}
+      >
+        {boxes}
+        <RNTextInput
+          ref={codeInputRef}
+          value={code}
+          onChangeText={t => {
+            const newCode = t.replace(/[^0-9]/g, '').slice(0, 6);
+            setCode(newCode);
+            if (codeError) setCodeError('');
+            if (newCode.length === 6) handleVerifyCode(newCode);
+          }}
+          keyboardType="number-pad"
+          maxLength={6}
+          style={styles.hiddenInput}
+          autoFocus
+          caretHidden
+        />
+      </TouchableOpacity>
+    );
+  };
+
+  const codeInputRef = React.useRef<RNTextInput>(null);
+
+  // Função para mascarar o e-mail: mostra sempre 3 caracteres e até 7 asteriscos, nunca mais que 10 caracteres antes do @
+  function maskEmail(email: string) {
+    if (!email) return '';
+    const [user, domain] = email.split('@');
+    if (!user || !domain) return email;
+    const visible = user.slice(0, 3);
+    const maxMasked = 10 - visible.length;
+    const masked = '*'.repeat(Math.min(Math.max(user.length - 3, 1), maxMasked));
+    return `${visible}${masked}@${domain}`;
+  }
+
+  const handleResendCode = async () => {
+    setTimer(60);
+    try {
+      await fetch('http://192.168.0.142:3333/api/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+    } catch (err) {
+      alert('Erro ao reenviar código. Tente novamente.');
+    }
   };
 
   return (
     <View style={styles.container}>
-      <TouchableOpacity style={styles.backButton} onPress={() => router.replace('/login')}>
-        <AntDesign name="left" size={30} color="#fff" />
-      </TouchableOpacity>
+      {!modalVisible && (
+        <>
+          <TouchableOpacity style={styles.backButton} onPress={() => router.replace('/login')}>
+            <AntDesign name="left" size={30} color="#fff" />
+          </TouchableOpacity>
 
-      <Text style={styles.title}>Redefinir senha</Text>
+          <Text style={styles.title}>Redefinir senha</Text>
 
-      <View style={styles.formContainer}>
-        <View style={styles.inputWrapper}>
-          <TextInput
-            placeholder="email:"
-            placeholderTextColor="rgba(245, 245, 245, 0.5)"
-            style={[styles.input, isEmailInvalid && styles.errorBorder]}
-            value={email}
-            onChangeText={text => {
-              setEmail(text);
-              setIsEmailInvalid(false);
-            }}
-            autoCapitalize="none"
-            keyboardType="email-address"
-            onBlur={() => setIsEmailInvalid(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))}
-          />
-        </View>
-      </View>
+          <View style={styles.formContainer}>
+            <View style={styles.inputWrapper}>
+              <TextInput
+                placeholder="email:"
+                placeholderTextColor="rgba(245, 245, 245, 0.5)"
+                style={[styles.input, isEmailInvalid && styles.errorBorder]}
+                value={email}
+                onChangeText={text => {
+                  setEmail(text);
+                  setIsEmailInvalid(false);
+                }}
+                autoCapitalize="none"
+                keyboardType="email-address"
+                onBlur={() => setIsEmailInvalid(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))}
+              />
+            </View>
+          </View>
 
-      <View style={styles.bottomContainer}>
-        <TouchableOpacity style={styles.button} onPress={handleAdvance}>
-          <Text style={styles.buttonText}>Avançar</Text>
-        </TouchableOpacity>
-      </View>
+          <View style={styles.bottomContainer}>
+            <TouchableOpacity style={styles.button} onPress={handleAdvance}>
+              <Text style={styles.buttonText}>Avançar</Text>
+            </TouchableOpacity>
+          </View>
+        </>
+      )}
 
       <Modal
         visible={modalVisible}
@@ -67,19 +199,46 @@ export default function ForgotPasswordScreen() {
       >
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Link enviado!</Text>
-            <Text style={styles.modalText}>
-              O link de redefinição de senha foi enviado para:
-            </Text>
-            <Text style={styles.modalEmail}>{email}</Text>
-            <TouchableOpacity style={styles.modalButton} onPress={() => setModalVisible(false)}>
-              <Text style={styles.modalButtonText}>Fechar</Text>
+            <TouchableOpacity
+              style={{ position: 'absolute', top: 12, left: 12, zIndex: 2 }}
+              onPress={() => {
+                setModalVisible(false);
+                setShowResendHint(true);
+              }}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+            >
+              <AntDesign name="close" size={24} color="#F5F5F5" />
             </TouchableOpacity>
+            <Text style={{ color: 'rgba(245,245,245,0.7)', fontSize: 15, fontWeight: 'normal', textAlign: 'center', marginBottom: 2, marginTop: 8 }}>
+              Digite o código enviado para:
+            </Text>
+            <Text
+              style={{ color: '#F5F5F5', fontSize: 16, fontWeight: 'bold', textAlign: 'center', marginBottom: 18 }}
+              numberOfLines={1}
+              ellipsizeMode="tail"
+            >
+              {maskEmail(email)}
+            </Text>
+            {renderCodeInputs()}
+            <View style={{ alignItems: 'center', width: '100%' }}>
+              {timer > 0 ? (
+                <Text style={{ color: 'rgba(245,245,245,0.7)', fontSize: 14, marginTop: 8 }}>
+                  Não recebeu o código? Espere {String(Math.floor(timer / 60)).padStart(2, '0')}:{String(timer % 60).padStart(2, '0')}
+                </Text>
+              ) : (
+                <TouchableOpacity
+                  style={{ backgroundColor: '#363636', borderRadius: 8, paddingVertical: 10, paddingHorizontal: 32, marginTop: 32 }}
+                  onPress={handleResendCode}
+                >
+                  <Text style={{ color: '#bbb', fontWeight: '500', fontSize: 16 }}>Reenviar código</Text>
+                </TouchableOpacity>
+              )}
+            </View>
           </View>
         </View>
       </Modal>
 
-      {showResend && (
+      {!modalVisible && showResendHint && (
         <TouchableOpacity style={styles.resendButton} onPress={() => setResendModalVisible(true)}>
           <Text style={styles.resendButtonText}>não recebeu o email?</Text>
         </TouchableOpacity>
@@ -204,7 +363,10 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 28,
     alignItems: 'center',
-    width: 320,
+    width: 340, // menor
+    minHeight: 220, // reduzido
+    maxWidth: '98%',
+    overflow: 'hidden',
   },
   modalTitle: {
     fontSize: 22,
@@ -247,5 +409,61 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: 'bold',
     textAlign: 'center',
+  },
+  codeBoxesContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginVertical: 18,
+    marginBottom: 10,
+    maxWidth: 320,
+    alignSelf: 'center',
+    width: '100%', // garante centralização
+  },
+  codeBox: {
+    width: 38,
+    height: 48,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: 'transparent', // sem borda branca
+    backgroundColor: '#292929', // fundo levemente destacado
+    marginHorizontal: 5,
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOpacity: 0.08,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  codeBoxLarge: {
+    width: 44, // reduzido para caber 6 quadrados em 320px
+    height: 62,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: 'transparent',
+    backgroundColor: '#292929',
+    marginHorizontal: 4,
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOpacity: 0.08,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  codeBoxActive: {
+    borderColor: '#E76F51', // só o quadrado atual fica laranja
+    backgroundColor: '#35312e', // destaque sutil no ativo
+  },
+  codeDigit: {
+    fontSize: 28,
+    color: '#F5F5F5',
+    fontWeight: 'bold',
+    textAlign: 'center',
+  },
+  hiddenInput: {
+    position: 'absolute',
+    opacity: 0,
+    width: 1,
+    height: 1,
   },
 });

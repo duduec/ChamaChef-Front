@@ -16,6 +16,10 @@ export default function HomeScreen() {
 
   return (
     <View style={styles.container}>
+      {/* Botão X para voltar à tela inicial */}
+      <TouchableOpacity style={styles.closeButton} onPress={() => router.replace('/') }>
+        <Text style={styles.closeButtonText}>×</Text>
+      </TouchableOpacity>
       {/* Top Header */}
       <View style={styles.header}>
         <TouchableOpacity>
@@ -145,6 +149,25 @@ const styles = StyleSheet.create({
   likeCount: {
     color: '#fff',
     marginLeft: 6,
+  },
+  closeButton: {
+    position: 'absolute',
+    top: 20,
+    left: 0,
+    right: 0,
+    zIndex: 10,
+    alignItems: 'center',
+  },
+  closeButtonText: {
+    color: '#fff',
+    fontSize: 36,
+    fontWeight: 'bold',
+    backgroundColor: 'rgba(0,0,0,0.3)',
+    borderRadius: 20,
+    width: 44,
+    height: 44,
+    textAlign: 'center',
+    lineHeight: 44,
   },
 });
 
