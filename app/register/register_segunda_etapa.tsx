@@ -64,9 +64,32 @@ export default function RegisterSecondStepScreen() {
   };
 
   const goToRolePage = () => {
-    if (selectedRole === 'chef') router.push('/register/cozinheiro');
-    else if (selectedRole === 'contratante') router.push('/register/contratante');
-    else if (selectedRole === 'estabelecimento') router.push('/register/estabelecimento');
+    // Garante que name, email e password estão presentes
+    const { name, email, password } = params;
+    const allParams = {
+      name,
+      email,
+      password,
+      city,
+      birthDate,
+      phone,
+    };
+    if (selectedRole === 'chef') {
+      router.push({
+        pathname: '/register/cozinheiro',
+        params: { ...allParams, userType: 'chef' }
+      });
+    } else if (selectedRole === 'contratante') {
+      router.push({
+        pathname: '/register/contratante',
+        params: { ...allParams, userType: 'contratante' }
+      });
+    } else if (selectedRole === 'estabelecimento') {
+      router.push({
+        pathname: '/register/estabelecimento',
+        params: { ...allParams, userType: 'estabelecimento' }
+      });
+    }
   };
 
   const handleBack = async () => {

@@ -18,8 +18,6 @@ import { registerUser } from '../../services/auth';
 export default function ContratanteRoleScreen() {
   const [role, setRole] = useState('');
   const [interest, setInterest] = useState('');
-  const [isFromRS, setIsFromRS] = useState(false);
-  const [isFirstJob, setIsFirstJob] = useState(false);
   const [roleOpen, setRoleOpen] = useState(false);
   const [interestOpen, setInterestOpen] = useState(false);
   const [isRoleInvalid, setIsRoleInvalid] = useState(false);
@@ -44,8 +42,6 @@ export default function ContratanteRoleScreen() {
         const data = JSON.parse(saved);
         setRole(data.role || '');
         setInterest(data.interest || '');
-        setIsFromRS(!!data.isFromRS);
-        setIsFirstJob(!!data.isFirstJob);
       }
     })();
   }, []);
@@ -53,34 +49,36 @@ export default function ContratanteRoleScreen() {
   React.useEffect(() => {
     // Salva sempre que mudar
     AsyncStorage.setItem('register_cozinheiro', JSON.stringify({
-      role, interest, isFromRS, isFirstJob
+      role, interest
     }));
-  }, [role, interest, isFromRS, isFirstJob]);
+  }, [role, interest]);
 
   const handleAdvance = async () => {
     let hasError = false;
     if (!role) { setIsRoleInvalid(true); hasError = true; } else { setIsRoleInvalid(false); }
     if (!interest) { setIsInterestInvalid(true); hasError = true; } else { setIsInterestInvalid(false); }
     if (hasError) return;
+    const dadosCadastro = {
+      name: String(name),
+      email: String(email),
+      phone: String(phone),
+      birthDate: String(birthDate),
+      city: String(city),
+      password: String(password),
+      userType: String(userType),
+      role,
+      interest
+    };
+    // Debug: confira se não há campos extras
+    console.log('Dados enviados para API:', dadosCadastro);
     try {
-      await registerUser({
-        name: String(name),
-        email: String(email),
-        phone: String(phone),
-        birthDate: String(birthDate),
-        city: String(city), 
-        password: String(password),
-        userType: String(userType),
-        role,
-        interest,
-        isFromRS,
-        isFirstJob
-      });
+      const result = await registerUser(dadosCadastro);
+      console.log('Resposta do registerUser:', result);
       Alert.alert('Sucesso', 'Conta criada com sucesso!');
       router.replace('/home');
     } catch (err) {
-      console.error(err);
-      Alert.alert('Erro', 'Não foi possível criar a conta.');
+      console.error('Erro ao registrar usuário:', err);
+      Alert.alert('Erro', 'Não foi possível criar a conta. ' + (err && err.message ? err.message : ''));
     }
   };
 
@@ -94,8 +92,6 @@ export default function ContratanteRoleScreen() {
         await AsyncStorage.setItem('register_cozinheiro', JSON.stringify({
           role: '',
           interest: '',
-          isFromRS,
-          isFirstJob
         }));
         router.replace('/register/register_segunda_etapa');
       }}>
