@@ -15,7 +15,7 @@ import {
 import CustomSelect from '../../components/CustomSelect';
 import { registerUser } from '../../services/auth';
 
-export default function ContratanteRoleScreen() {
+export default function CozinheiroRoleScreen() {
   const [role, setRole] = useState('');
   const [interest, setInterest] = useState('');
   const [roleOpen, setRoleOpen] = useState(false);
@@ -76,25 +76,38 @@ export default function ContratanteRoleScreen() {
       console.log('Resposta do registerUser:', result);
       Alert.alert('Sucesso', 'Conta criada com sucesso!');
       router.replace('/home');
-    } catch (err) {
+    } catch (err: any) {
       console.error('Erro ao registrar usuário:', err);
-      Alert.alert('Erro', 'Não foi possível criar a conta. ' + (err && err.message ? err.message : ''));
+      let msg = 'Não foi possível criar a conta.';
+      if (err && typeof err === 'object') {
+        if (err.message) msg += ' ' + err.message;
+        else if (err.response && err.response.data && typeof err.response.data === 'string') msg += ' ' + err.response.data;
+        else if (err.response && err.response.data && err.response.data.message) msg += ' ' + err.response.data.message;
+      }
+      Alert.alert('Erro', msg);
     }
+  };
+
+  // Função para voltar e limpar dados
+  const handleBack = async () => {
+    setRole('');
+    setInterest('');
+    try {
+      await AsyncStorage.setItem('register_cozinheiro', JSON.stringify({
+        role: '',
+        interest: '',
+      }));
+    } catch (e) {
+      console.error('Erro ao limpar AsyncStorage:', e);
+    }
+    router.replace('/register/register_segunda_etapa');
   };
 
   return (
     <KeyboardAvoidingView 
       behavior={Platform.OS === "ios" ? "padding" : "height"} 
       style={styles.container}>
-      <TouchableOpacity style={styles.backButton} onPress={async () => {
-        setRole('');
-        setInterest('');
-        await AsyncStorage.setItem('register_cozinheiro', JSON.stringify({
-          role: '',
-          interest: '',
-        }));
-        router.replace('/register/register_segunda_etapa');
-      }}>
+      <TouchableOpacity style={styles.backButton} onPress={handleBack}>
         <AntDesign name="left" size={30} color="#fff" />
       </TouchableOpacity>
       <View style={styles.innerContainer}>
