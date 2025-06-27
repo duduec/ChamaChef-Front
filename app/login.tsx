@@ -122,10 +122,9 @@ export default function LoginScreen() {
         </View>
       </View>
       {/* Bloco esqueceu a senha logo acima do botão */}
-      <View style={styles.forgotPasswordContainer}>
-        <Text style={[styles.forgotPasswordText, { color: 'rgba(245,245,245,0.7)' }]}>esqueceu a senha? </Text>
+      <View style={styles.forgotPasswordContainerRight}>
         <TouchableOpacity onPress={() => router.push('/redefinir_senha/esqueceu_senha')}>
-          <Text style={styles.forgotPasswordLink}>Redefinir</Text>
+          <Text style={[styles.forgotPasswordText, { color: 'rgba(245,245,245,0.7)', textDecorationLine: 'underline', fontWeight: 'normal' }]}>esqueceu a senha?</Text>
         </TouchableOpacity>
       </View>
       <View style={styles.bottomContainer}>
@@ -225,14 +224,14 @@ const styles = StyleSheet.create({
     resizeMode: 'contain',
     tintColor: '#F5F5F5',
   },
-  forgotPasswordContainer: {
+  forgotPasswordContainerRight: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 10,
+    marginTop: 0, // reduz o espaço acima
     marginBottom: 10,
     width: '100%',
-    justifyContent: 'flex-start',
-    marginLeft: 24,
+    justifyContent: 'flex-end',
+    marginRight: 24,
   },
   forgotPasswordText: {
     color: '#F5F5F5',
