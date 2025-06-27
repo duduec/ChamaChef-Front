@@ -1,5 +1,6 @@
-import { Link } from 'expo-router';
-import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { router } from 'expo-router';
+import { useRef, useState } from 'react';
+import { Animated, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 export const navigationOptions = {
   headerShown: false,
@@ -10,12 +11,96 @@ export const screenOptions = {
 };
 
 export default function IndexScreen() {
+  const scaleAnim1 = useRef(new Animated.Value(1)).current;
+  const scaleAnim2 = useRef(new Animated.Value(1)).current;
+  const scaleAnim3 = useRef(new Animated.Value(1)).current;
+  const translateXAnim1 = useRef(new Animated.Value(0)).current;
+  const translateXAnim2 = useRef(new Animated.Value(0)).current;
+  const translateXAnim3 = useRef(new Animated.Value(0)).current;
+  const [isAnimating, setIsAnimating] = useState(false);
+
+  const handleButtonPress = () => {
+    if (isAnimating) return;
+    
+    setIsAnimating(true);
+    
+    Animated.parallel([
+      // Elemento 1 (superior direito) - sai para a direita
+      Animated.timing(scaleAnim1, {
+        toValue: 0,
+        duration: 600,
+        useNativeDriver: true,
+      }),
+      Animated.timing(translateXAnim1, {
+        toValue: 300,
+        duration: 600,
+        useNativeDriver: true,
+      }),
+      // Elemento 2 (inferior esquerdo) - sai para a esquerda
+      Animated.timing(scaleAnim2, {
+        toValue: 0,
+        duration: 700,
+        useNativeDriver: true,
+      }),
+      Animated.timing(translateXAnim2, {
+        toValue: -300,
+        duration: 700,
+        useNativeDriver: true,
+      }),
+      // Elemento 3 (esquerdo) - sai para a esquerda
+      Animated.timing(scaleAnim3, {
+        toValue: 0,
+        duration: 800,
+        useNativeDriver: true,
+      }),
+      Animated.timing(translateXAnim3, {
+        toValue: -300,
+        duration: 800,
+        useNativeDriver: true,
+      }),
+    ]).start(() => {
+      // Navegar para a próxima página após a animação terminar
+      router.push('../login');
+    });
+  };
+
   return (
     <View style={styles.container}>
       {/* Elementos abstratos de fundo */}
-      <View style={styles.backgroundElement1} />
-      <View style={styles.backgroundElement2} />
-      <View style={styles.backgroundElement3} />
+      <Animated.View 
+        style={[
+          styles.backgroundElement1,
+          { 
+            transform: [
+              { scale: scaleAnim1 },
+              { translateX: translateXAnim1 }
+            ] 
+          }
+        ]} 
+      />
+      <Animated.View 
+        style={[
+          styles.backgroundElement2,
+          { 
+            transform: [
+              { scale: scaleAnim2 },
+              { translateX: translateXAnim2 }
+            ] 
+          }
+        ]} 
+      />
+      <Animated.View 
+        style={[
+          styles.backgroundElement3,
+          { 
+            transform: [
+              { scale: scaleAnim3 },
+              { translateX: translateXAnim3 },
+              { rotate: '30deg' }
+            ] 
+          }
+        ]} 
+      />
       
       <View style={styles.centerContent}>
         <View style={styles.titleSection}>
@@ -46,11 +131,9 @@ export default function IndexScreen() {
         </View>
       </View>
       
-      <Link href="../login" asChild>
-        <TouchableOpacity style={styles.button}>
-          <Text style={styles.buttonText}>Mão na massa!</Text>
-        </TouchableOpacity>
-      </Link>
+      <TouchableOpacity style={styles.button} onPress={handleButtonPress}>
+        <Text style={styles.buttonText}>Mão na massa!</Text>
+      </TouchableOpacity>
     </View>
   );
 }
@@ -89,7 +172,6 @@ const styles = StyleSheet.create({
     height: 400,
     backgroundColor: 'rgba(245, 245, 245, 0.025)',
     borderRadius: 75,
-    transform: [{ rotate: '30deg' }],
   },
   centerContent: {
     flex: 1,
