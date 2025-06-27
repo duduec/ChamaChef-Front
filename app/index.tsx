@@ -17,6 +17,11 @@ export default function IndexScreen() {
   const translateXAnim1 = useRef(new Animated.Value(0)).current;
   const translateXAnim2 = useRef(new Animated.Value(0)).current;
   const translateXAnim3 = useRef(new Animated.Value(0)).current;
+  
+  // Animações para os elementos de conteúdo
+  const opacityContent = useRef(new Animated.Value(1)).current;
+  const scaleContent = useRef(new Animated.Value(1)).current;
+  
   const [isAnimating, setIsAnimating] = useState(false);
 
   const handleButtonPress = () => {
@@ -56,6 +61,12 @@ export default function IndexScreen() {
       Animated.timing(translateXAnim3, {
         toValue: -300,
         duration: 800,
+        useNativeDriver: true,
+      }),
+      // Animações do conteúdo principal
+      Animated.timing(opacityContent, {
+        toValue: 0,
+        duration: 600,
         useNativeDriver: true,
       }),
     ]).start(() => {
@@ -103,16 +114,37 @@ export default function IndexScreen() {
       />
       
       <View style={styles.centerContent}>
-        <View style={styles.titleSection}>
-          <Text style={styles.mainTitle}>Bem-vindo ao</Text>
-          <Image
-            source={require('../assets/images/ChamaChefCh.png')}
-            style={styles.brandImage}
-            resizeMode="contain"
-          />
-        </View>
+        <Animated.View 
+          style={[
+            styles.titleLogoContainer,
+            {
+              opacity: opacityContent
+            }
+          ]}
+        >
+          <View style={styles.headerSection}>
+            <Text style={styles.mainTitle}>Bem-vindo ao</Text>
+          </View>
+          
+          <View style={styles.logoSection}>
+            <Image
+              source={require('../assets/images/ChamaChefCh.png')}
+              style={styles.brandImage}
+              resizeMode="contain"
+            />
+          </View>
+        </Animated.View>
+
+        <View style={styles.flexSpacerSmall} />
         
-        <View style={styles.descriptionCard}>
+        <Animated.View 
+          style={[
+            styles.descriptionCard,
+            {
+              opacity: opacityContent
+            }
+          ]}
+        >
           <Text style={styles.descriptionTitle}>Sua rede gastronômica completa</Text>
           <View style={styles.featuresList}>
             <View style={styles.featureItem}>
@@ -128,12 +160,16 @@ export default function IndexScreen() {
               <Text style={styles.featureText}>Descubra oportunidades únicas</Text>
             </View>
           </View>
-        </View>
+        </Animated.View>
+
+        <View style={styles.flexSpacerLarge} />
       </View>
       
-      <TouchableOpacity style={styles.button} onPress={handleButtonPress}>
-        <Text style={styles.buttonText}>Mão na massa!</Text>
-      </TouchableOpacity>
+      <View style={styles.buttonContainer}>
+        <TouchableOpacity style={styles.button} onPress={handleButtonPress}>
+          <Text style={styles.buttonText}>Mão na massa!</Text>
+        </TouchableOpacity>
+      </View>
     </View>
   );
 }
@@ -179,7 +215,31 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-start',
     width: '100%',
     paddingHorizontal: 20,
-    paddingTop: 80,
+    paddingTop: 60,
+    paddingBottom: 120, // Espaço para o botão fixo
+  },
+  headerSection: {
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  titleLogoContainer: {
+    alignItems: 'center',
+    marginTop: 20,
+  },
+  logoSection: {
+    alignItems: 'center',
+  },
+  flexSpacer: {
+    flex: 1,
+    minHeight: 30,
+  },
+  flexSpacerSmall: {
+    flex: 0.7,
+    minHeight: 20,
+  },
+  flexSpacerLarge: {
+    flex: 1.3,
+    minHeight: 40,
   },
   titleSection: {
     alignItems: 'center',
@@ -189,33 +249,33 @@ const styles = StyleSheet.create({
     fontSize: 24,
     color: 'rgba(245, 245, 245, 0.9)',
     textAlign: 'center',
-    marginBottom: 20,
     fontWeight: '300',
     letterSpacing: 1,
   },
   brandImage: {
-    width: 340,
-    height: 170,
+    width: 320,
+    height: 160,
+    resizeMode: 'contain',
   },
   descriptionCard: {
     backgroundColor: 'rgba(42, 42, 42, 0.6)',
     borderRadius: 20,
-    padding: 30,
-    width: '85%',
-    maxWidth: 340,
+    padding: 20,
+    width: '90%',
+    maxWidth: 350,
     borderWidth: 1,
     borderColor: 'rgba(245, 245, 245, 0.1)',
     alignItems: 'center',
   },
   descriptionTitle: {
-    fontSize: 20,
+    fontSize: 18,
     color: '#F5F5F5',
     textAlign: 'center',
-    marginBottom: 25,
+    marginBottom: 20,
     fontWeight: '600',
   },
   featuresList: {
-    gap: 18,
+    gap: 15,
     width: '100%',
   },
   featureItem: {
@@ -236,10 +296,14 @@ const styles = StyleSheet.create({
     flex: 1,
     lineHeight: 22,
   },
-  button: {
+  buttonContainer: {
     position: 'absolute',
-    bottom: 78,
-    alignSelf: 'center',
+    bottom: 40,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+  },
+  button: {
     width: 280,
     height: 60,
     backgroundColor: '#FFF',
@@ -251,6 +315,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 8,
     elevation: 8,
+    marginBottom: 38,
   },
   buttonText: {
     color: '#1E1E1E',
