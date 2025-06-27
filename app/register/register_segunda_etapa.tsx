@@ -1,5 +1,5 @@
 import AntDesign from '@expo/vector-icons/AntDesign';
-import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
@@ -13,6 +13,7 @@ import {
   View
 } from 'react-native';
 import { TextInputMask } from 'react-native-masked-text';
+import CustomSelect from '../../components/CustomSelect';
 
 export default function RegisterSecondStepScreen() {
   const router = useRouter();
@@ -28,13 +29,20 @@ export default function RegisterSecondStepScreen() {
   const [isCityInvalid, setIsCityInvalid] = useState(false);
   const [isBirthDateInvalid, setIsBirthDateInvalid] = useState(false);
   const [isPhoneInvalid, setIsPhoneInvalid] = useState(false);
+  const [isRoleInvalid, setIsRoleInvalid] = useState(false);
   const [birthDateError, setBirthDateError] = useState('');
   const [phoneError, setPhoneError] = useState('');
+
+  // Estados de foco
+  const [cityFocused, setCityFocused] = useState(false);
+  const [birthDateFocused, setBirthDateFocused] = useState(false);
+  const [phoneFocused, setPhoneFocused] = useState(false);
 
   // Estados de modais
   const [showBirthInfo, setShowBirthInfo] = useState(false);
   const [showPhoneInfo, setShowPhoneInfo] = useState(false);
-  const [showRoleModal, setShowRoleModal] = useState(false);
+  const [showProfileInfo, setShowProfileInfo] = useState(false);
+  const [roleSelectOpen, setRoleSelectOpen] = useState(false);
 
   // Funções de validação
   function isValidBirthDate(dateStr: string): string | null {
@@ -59,8 +67,9 @@ export default function RegisterSecondStepScreen() {
   }
 
   // Handlers
-  const handleRolePress = (role: string) => {
-    setSelectedRole(prev => (prev === role ? null : role));
+  const handleRoleSelect = (role: string) => {
+    setSelectedRole(role);
+    setIsRoleInvalid(false);
   };
 
   const goToRolePage = () => {
@@ -131,16 +140,13 @@ export default function RegisterSecondStepScreen() {
     const birthValid = !birthError;
     const phoneErr = isValidPhone(phone);
     const phoneValid = !phoneErr;
+    const roleValid = !!selectedRole;
 
     if (!cityValid) { setIsCityInvalid(true); hasError = true; } else { setIsCityInvalid(false); }
     if (!birthValid) { setIsBirthDateInvalid(true); setBirthDateError(birthError!); hasError = true; } else { setIsBirthDateInvalid(false); setBirthDateError(''); }
     if (!phoneValid) { setIsPhoneInvalid(true); setPhoneError(phoneErr!); hasError = true; } else { setIsPhoneInvalid(false); setPhoneError(''); }
+    if (!roleValid) { setIsRoleInvalid(true); hasError = true; } else { setIsRoleInvalid(false); }
 
-    // Só mostra o modal se todos os campos obrigatórios estiverem válidos e o perfil não estiver selecionado
-    if (cityValid && birthValid && phoneValid && !selectedRole) {
-      setShowRoleModal(true);
-      return;
-    }
     // Se houver qualquer erro, não faz nada além de mostrar as bordas vermelhas
     if (hasError) return;
     await saveSecondStepData();
@@ -163,7 +169,11 @@ export default function RegisterSecondStepScreen() {
             <TextInputMask
               type={'datetime'}
               options={{ format: 'DD/MM/YYYY' }}
-              style={[styles.input, isBirthDateInvalid && styles.errorBorder]}
+              style={[
+                styles.input,
+                isBirthDateInvalid && styles.errorBorder,
+                birthDateFocused && !isBirthDateInvalid && styles.focusedBorder
+              ]}
               placeholder="data de nascimento:"
               value={birthDate}
               onChangeText={text => {
@@ -171,6 +181,8 @@ export default function RegisterSecondStepScreen() {
                 if (isBirthDateInvalid) setIsBirthDateInvalid(false);
                 if (birthDateError) setBirthDateError('');
               }}
+              onFocus={() => setBirthDateFocused(true)}
+              onBlur={() => setBirthDateFocused(false)}
               placeholderTextColor="rgba(245, 245, 245, 0.5)"
               autoCorrect={false}
               keyboardType="numeric"
@@ -187,7 +199,11 @@ export default function RegisterSecondStepScreen() {
             <TextInputMask
               type={'cel-phone'}
               options={{ maskType: 'BRL', withDDD: true, dddMask: '(99) ' }}
-              style={[styles.input, isPhoneInvalid && styles.errorBorder]}
+              style={[
+                styles.input,
+                isPhoneInvalid && styles.errorBorder,
+                phoneFocused && !isPhoneInvalid && styles.focusedBorder
+              ]}
               placeholder="telefone:"
               value={phone}
               onChangeText={text => {
@@ -195,6 +211,8 @@ export default function RegisterSecondStepScreen() {
                 if (isPhoneInvalid) setIsPhoneInvalid(false);
                 if (phoneError) setPhoneError('');
               }}
+              onFocus={() => setPhoneFocused(true)}
+              onBlur={() => setPhoneFocused(false)}
               placeholderTextColor="rgba(245, 245, 245, 0.5)"
               keyboardType="phone-pad"
               autoCorrect={false}
@@ -209,13 +227,19 @@ export default function RegisterSecondStepScreen() {
         <View style={styles.inputWrapper}>
           <View style={styles.inputInfoContainer}>
             <TextInput
-              style={[styles.input, isCityInvalid && styles.errorBorder]}
+              style={[
+                styles.input,
+                isCityInvalid && styles.errorBorder,
+                cityFocused && !isCityInvalid && styles.focusedBorder
+              ]}
               placeholder="cidade:"
               value={city}
               onChangeText={text => {
                 setCity(text);
                 if (isCityInvalid) setIsCityInvalid(false);
               }}
+              onFocus={() => setCityFocused(true)}
+              onBlur={() => setCityFocused(false)}
               placeholderTextColor="rgba(245, 245, 245, 0.5)"
               autoCorrect={false}
             />
@@ -223,26 +247,49 @@ export default function RegisterSecondStepScreen() {
         </View>
 
         {/* Seleção de perfil */}
-        <Text style={styles.profileTitle}>Escolha um tipo de perfil:</Text>
-        <View style={styles.roleContainer}>
-          <TouchableOpacity style={styles.roleButton} onPress={() => handleRolePress('chef')}>
-            <FontAwesome6 name="circle" size={24} color="#F5F5F5" solid={selectedRole === 'chef'} style={{marginRight: 16}} />
-            <Text style={styles.roleText}>
-              Sou um <Text style={{ color: '#E76F51', fontWeight: 'bold' }}>Chef</Text>
-            </Text>
+        <View style={[styles.inputWrapper, { marginTop: 10 }]}>
+          <Text style={styles.inputLabel}>Tipo de perfil:</Text>
+          <TouchableOpacity
+            style={[styles.pickerWrapper, isRoleInvalid && styles.errorBorder]}
+            onPress={() => setRoleSelectOpen(true)}
+            activeOpacity={0.8}
+          >
+            <View style={styles.customInputBox}>
+              <Text style={[styles.customInputText, !selectedRole && styles.customInputPlaceholder]}>
+                {selectedRole ?
+                  {
+                    chef: 'Sou um Chef',
+                    contratante: 'Sou um Contratante',
+                    estabelecimento: 'Sou um Estabelecimento',
+                  }[selectedRole] : 'Selecione...'}
+              </Text>
+              <View style={styles.inputIconsContainer}>
+                <TouchableOpacity 
+                  style={styles.profileInfoIcon} 
+                  onPress={() => setShowProfileInfo(true)}
+                >
+                  <AntDesign name="infocirlceo" size={20} color="#F5F5F5" />
+                </TouchableOpacity>
+                {roleSelectOpen ? (
+                  <MaterialIcons name="keyboard-arrow-up" size={24} color="#F5F5F5" />
+                ) : (
+                  <MaterialIcons name="keyboard-arrow-down" size={24} color="#F5F5F5" />
+                )}
+              </View>
+            </View>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.roleButton} onPress={() => handleRolePress('contratante')}>
-            <FontAwesome6 name="circle" size={24} color="#F5F5F5" solid={selectedRole === 'contratante'} style={{marginRight: 16}} />
-            <Text style={styles.roleText}>
-              Sou um <Text style={{ color: '#E76F51', fontWeight: 'bold' }}>Contratante</Text>
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.roleButton} onPress={() => handleRolePress('estabelecimento')}>
-            <FontAwesome6 name="circle" size={24} color="#F5F5F5" solid={selectedRole === 'estabelecimento'} style={{marginRight: 16}} />
-            <Text style={styles.roleText}>
-              Sou um <Text style={{ color: '#E76F51', fontWeight: 'bold' }}>Estabelecimento</Text>
-            </Text>
-          </TouchableOpacity>
+          <CustomSelect
+            visible={roleSelectOpen}
+            onClose={() => setRoleSelectOpen(false)}
+            options={[
+              { label: 'Chef', value: 'chef' },
+              { label: 'Contratante', value: 'contratante' },
+              { label: 'Estabelecimento', value: 'estabelecimento' },
+            ]}
+            value={selectedRole || ''}
+            onSelect={handleRoleSelect}
+            title="Escolha um tipo de perfil"
+          />
         </View>
       </ScrollView>
 
@@ -298,18 +345,51 @@ export default function RegisterSecondStepScreen() {
         </View>
       </Modal>
 
-      {/* Modal de seleção de perfil obrigatório */}
+      {/* Modal Info Tipos de Perfil */}
       <Modal
-        visible={showRoleModal}
+        visible={showProfileInfo}
         transparent
         animationType="fade"
-        onRequestClose={() => setShowRoleModal(false)}
+        onRequestClose={() => setShowProfileInfo(false)}
       >
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Selecione um perfil</Text>
-            <Text style={styles.modalText}>É necessário escolher uma das três opções de perfil para continuar (Chef, Contratante ou Estabelecimento)</Text>
-            <TouchableOpacity style={styles.closeModalButton} onPress={() => setShowRoleModal(false)}>
+            <Text style={styles.modalTitle}>
+              Tipos de Perfil
+            </Text>
+            <View style={styles.profileInfoContainer}>
+              <View style={styles.profileSection}>
+                <Text style={styles.profileSubtitle}>Chef</Text>
+                <Text style={styles.profileDescription}>
+                  Para cozinheiros, garçons, confeiteiros e profissionais da culinária
+                </Text>
+              </View>
+              
+              <View style={styles.profileDivider} />
+              
+              <View style={styles.profileSection}>
+                <Text style={styles.profileSubtitle}>Contratante</Text>
+                <Text style={styles.profileDescription}>
+                  Para pessoas que querem encontrar seu chef para festas, eventos e ocasiões especiais
+                </Text>
+              </View>
+              
+              <View style={styles.profileDivider} />
+              
+              <View style={styles.profileSection}>
+                <Text style={styles.profileSubtitle}>Estabelecimento</Text>
+                <Text style={styles.profileDescription}>
+                  Para restaurantes, lanchonetes, padarias e outros negócios gastronômicos
+                </Text>
+              </View>
+              
+              <View style={styles.profileObservation}>
+                <Text style={styles.profileObservationText}>
+                  <Text style={styles.profileObservationBold}>Obs:</Text> Não será possível alterar o tipo de perfil após a criação da conta.
+                </Text>
+              </View>
+            </View>
+            <TouchableOpacity style={styles.closeModalButton} onPress={() => setShowProfileInfo(false)}>
               <Text style={styles.closeModalButtonText}>Fechar</Text>
             </TouchableOpacity>
           </View>
@@ -370,6 +450,10 @@ const styles = StyleSheet.create({
   errorBorder: {
     borderColor: 'rgb(255, 65, 65)',
   },
+  focusedBorder: {
+    borderColor: '#F5F5F5',
+    borderWidth: 1,
+  },
   bottomContainer: {
     position: 'absolute',
     bottom: 50,
@@ -401,8 +485,11 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: 10,
     top: '50%',
-    transform: [{ translateY: -12 }],
+    transform: [{ translateY: -10 }],
     zIndex: 2,
+    justifyContent: 'center',
+    alignItems: 'center',
+    height: 20,
   },
   infoIconImage: {
     width: 22,
@@ -464,40 +551,92 @@ const styles = StyleSheet.create({
     marginLeft: 8,
     alignSelf: 'flex-start',
   },
-  roleContainer: {
-    width: '100%',
-    alignItems: 'flex-start',
-    marginTop: 25,
-    marginBottom: 30,
+  inputLabel: {
+    color: 'rgba(245,245,245,0.7)',
+    fontSize: 15,
+    fontWeight: '400',
+    marginBottom: 8,
+    marginLeft: 4,
+    alignSelf: 'flex-start',
   },
-  roleButton: {
+  pickerWrapper: {
+    backgroundColor: 'transparent',
+    borderRadius: 10,
+    marginBottom: 20,
+    overflow: 'hidden',
+    width: '100%',
+    maxWidth: '100%',
+    alignSelf: 'center',
+    borderWidth: 1.5,
+    borderColor: 'transparent',
+  },
+  customInputBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'flex-start',
+    backgroundColor: '#2A2A2A',
+    borderRadius: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 20,
+    minHeight: 60,
     width: '100%',
-    paddingVertical: 10,
-    borderRadius: 8,
-    marginBottom: 1,
+    justifyContent: 'space-between',
   },
-  roleIcon: {
-    width: 28,
-    height: 28,
-    marginRight: 16,
-    resizeMode: 'contain',
-  },
-  roleText: {
+  customInputText: {
     color: '#F5F5F5',
-    fontSize: 17, 
-    fontWeight: '500',
-    textAlign: 'left', 
+    fontSize: 16,
+    fontWeight: '400',
   },
-  profileTitle: {
-    fontSize: 17,
-    color: '#F5F5F5',
+  customInputPlaceholder: {
+    color: 'rgba(245,245,245,0.5)',
+  },
+  inputIconsContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  profileInfoIcon: {
+    padding: 2,
+  },
+  profileInfoContainer: {
+    width: '100%',
+    marginBottom: 24,
+  },
+  profileSection: {
+    paddingVertical: 12,
+  },
+  profileSubtitle: {
+    fontSize: 18,
     fontWeight: 'bold',
-    marginBottom: 10,
-    marginLeft: 2,
-    textAlign: 'center', 
-    marginTop: 24, 
+    color: '#E76F51',
+    marginBottom: 8,
+    textAlign: 'center',
+  },
+  profileDescription: {
+    fontSize: 16,
+    color: '#F5F5F5',
+    lineHeight: 22,
+    textAlign: 'center',
+  },
+  profileDivider: {
+    height: 1,
+    backgroundColor: 'rgba(245, 245, 245, 0.2)',
+    marginVertical: 8,
+    width: '100%',
+  },
+  profileObservation: {
+    marginTop: 16,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(245, 245, 245, 0.1)',
+  },
+  profileObservationText: {
+    fontSize: 14,
+    color: 'rgba(245, 245, 245, 0.8)',
+    textAlign: 'center',
+    lineHeight: 20,
+  },
+  profileObservationBold: {
+    fontWeight: 'bold',
+    color: '#E76F51',
   },
 });

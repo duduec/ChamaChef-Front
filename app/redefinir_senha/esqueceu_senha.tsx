@@ -15,6 +15,7 @@ export default function ForgotPasswordScreen() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [isEmailInvalid, setIsEmailInvalid] = useState(false);
+  const [emailFocused, setEmailFocused] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
   const [showResend, setShowResend] = useState(false);
   const [resendModalVisible, setResendModalVisible] = useState(false);
@@ -48,6 +49,7 @@ export default function ForgotPasswordScreen() {
       setIsEmailInvalid(true);
       return;
     }
+    setIsEmailInvalid(false); // Limpa o erro se o email for válido
     setModalVisible(true); // Mostra o modal imediatamente
     setShowResend(true);
     try {
@@ -170,15 +172,20 @@ export default function ForgotPasswordScreen() {
               <TextInput
                 placeholder="email:"
                 placeholderTextColor="rgba(245, 245, 245, 0.5)"
-                style={[styles.input, isEmailInvalid && styles.errorBorder]}
+                style={[
+                  styles.input,
+                  isEmailInvalid && styles.errorBorder,
+                  emailFocused && !isEmailInvalid && styles.focusedBorder
+                ]}
                 value={email}
                 onChangeText={text => {
                   setEmail(text);
                   setIsEmailInvalid(false);
                 }}
+                onFocus={() => setEmailFocused(true)}
+                onBlur={() => setEmailFocused(false)}
                 autoCapitalize="none"
                 keyboardType="email-address"
-                onBlur={() => setIsEmailInvalid(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))}
               />
             </View>
           </View>
@@ -349,6 +356,11 @@ const styles = StyleSheet.create({
 
   errorBorder: {
     borderColor: 'rgb(255, 65, 65)',
+    borderWidth: 1,
+  },
+
+  focusedBorder: {
+    borderColor: '#F5F5F5',
     borderWidth: 1,
   },
 

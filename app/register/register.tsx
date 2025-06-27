@@ -26,6 +26,12 @@ export default function RegisterStartScreen() {
   const [isPasswordInvalid, setIsPasswordInvalid] = useState(false);
   const [isConfirmPasswordInvalid, setIsConfirmPasswordInvalid] = useState(false);
 
+  // Estados de foco
+  const [nameFocused, setNameFocused] = useState(false);
+  const [emailFocused, setEmailFocused] = useState(false);
+  const [passwordFocused, setPasswordFocused] = useState(false);
+  const [confirmPasswordFocused, setConfirmPasswordFocused] = useState(false);
+
   // Estados de visibilidade e modal
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [isConfirmPasswordVisible, setIsConfirmPasswordVisible] = useState(false);
@@ -101,13 +107,22 @@ export default function RegisterStartScreen() {
         {/* Nome */}
         <View style={styles.inputWrapper}>
           <TextInput
-            style={[styles.input, isNameInvalid && styles.errorBorder]}
+            style={[
+              styles.input,
+              isNameInvalid && styles.errorBorder,
+              nameFocused && !isNameInvalid && styles.focusedBorder
+            ]}
             placeholder="nome completo:"
             value={name}
             onChangeText={text => {
-              setName(text.replace(/[^A-Za-zÀ-ÿ\s]/g, ''));
+              // Remove caracteres não permitidos e capitaliza a primeira letra de cada palavra
+              const cleanText = text.replace(/[^A-Za-zÀ-ÿ\s]/g, '');
+              const capitalizedText = cleanText.replace(/\b\w/g, char => char.toUpperCase());
+              setName(capitalizedText);
               if (isNameInvalid) setIsNameInvalid(false);
             }}
+            onFocus={() => setNameFocused(true)}
+            onBlur={() => setNameFocused(false)}
             placeholderTextColor="rgba(245, 245, 245, 0.5)"
             autoCorrect={false}
           />
@@ -116,13 +131,19 @@ export default function RegisterStartScreen() {
         {/* Email */}
         <View style={styles.inputWrapper}>
           <TextInput
-            style={[styles.input, isEmailInvalid && styles.errorBorder]}
+            style={[
+              styles.input,
+              isEmailInvalid && styles.errorBorder,
+              emailFocused && !isEmailInvalid && styles.focusedBorder
+            ]}
             placeholder="email:"
             value={email}
             onChangeText={text => {
               setEmail(text);
               if (isEmailInvalid) setIsEmailInvalid(false);
             }}
+            onFocus={() => setEmailFocused(true)}
+            onBlur={() => setEmailFocused(false)}
             placeholderTextColor="rgba(245, 245, 245, 0.5)"
             keyboardType="email-address"
             autoCapitalize="none"
@@ -134,7 +155,11 @@ export default function RegisterStartScreen() {
         <View style={styles.inputWrapper}>
           <View style={styles.passwordContainer}>
             <TextInput
-              style={[styles.passwordInput, isPasswordInvalid && styles.errorBorder]}
+              style={[
+                styles.passwordInput,
+                isPasswordInvalid && styles.errorBorder,
+                passwordFocused && !isPasswordInvalid && styles.focusedBorder
+              ]}
               placeholder="senha:"
               secureTextEntry={!isPasswordVisible}
               value={password}
@@ -142,6 +167,8 @@ export default function RegisterStartScreen() {
                 setPassword(text);
                 if (isPasswordInvalid) setIsPasswordInvalid(false);
               }}
+              onFocus={() => setPasswordFocused(true)}
+              onBlur={() => setPasswordFocused(false)}
               placeholderTextColor="rgba(245, 245, 245, 0.5)"
               autoCorrect={false}
             />
@@ -162,7 +189,11 @@ export default function RegisterStartScreen() {
         <View style={styles.inputWrapper}>
           <View style={styles.passwordContainer}>
             <TextInput
-              style={[styles.passwordInput, isConfirmPasswordInvalid && styles.errorBorder]}
+              style={[
+                styles.passwordInput,
+                isConfirmPasswordInvalid && styles.errorBorder,
+                confirmPasswordFocused && !isConfirmPasswordInvalid && styles.focusedBorder
+              ]}
               placeholder="confirmar senha:"
               secureTextEntry={!isConfirmPasswordVisible}
               value={confirmPassword}
@@ -170,6 +201,8 @@ export default function RegisterStartScreen() {
                 setConfirmPassword(text);
                 if (isConfirmPasswordInvalid) setIsConfirmPasswordInvalid(false);
               }}
+              onFocus={() => setConfirmPasswordFocused(true)}
+              onBlur={() => setConfirmPasswordFocused(false)}
               placeholderTextColor="rgba(245, 245, 245, 0.5)"
               autoCorrect={false}
             />
@@ -274,6 +307,10 @@ const styles = StyleSheet.create({
   },
   errorBorder: {
     borderColor: 'rgb(255, 65, 65)',
+  },
+  focusedBorder: {
+    borderColor: '#F5F5F5',
+    borderWidth: 1,
   },
   passwordsWrapper: {
     width: '100%',
