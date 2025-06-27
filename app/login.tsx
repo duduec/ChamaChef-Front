@@ -19,6 +19,8 @@ export default function LoginScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [isEmailInvalid, setIsEmailInvalid] = useState(false);
   const [isPasswordInvalid, setIsPasswordInvalid] = useState(false);
+  const [emailFocused, setEmailFocused] = useState(false);
+  const [passwordFocused, setPasswordFocused] = useState(false);
 
   // Limpa os erros ao focar na tela
   useFocusEffect(
@@ -76,22 +78,31 @@ export default function LoginScreen() {
         <View style={styles.inputWrapper}>
           <TextInput
             placeholder="email:"
-            style={[styles.input, isEmailInvalid && styles.errorBorder]}
+            style={[
+              styles.input,
+              isEmailInvalid && !emailFocused && styles.errorBorder,
+              emailFocused && styles.focusedBorder
+            ]}
             placeholderTextColor="rgba(245, 245, 245, 0.5)"
             value={email}
             onChangeText={text => {
               setEmail(text);
               if (isEmailInvalid) setIsEmailInvalid(false);
             }}
+            onFocus={() => setEmailFocused(true)}
+            onBlur={() => setEmailFocused(false)}
             autoCapitalize="none"
             keyboardType="email-address"
-            onBlur={() => setIsEmailInvalid(!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))}
           />
         </View>
         {/* Campo Senha */}
         <View style={[styles.passwordWrapper, { position: 'relative', justifyContent: 'center' }]}> 
           <TextInput
-            style={[styles.passwordInput, isPasswordInvalid && styles.errorBorder]}
+            style={[
+              styles.passwordInput,
+              isPasswordInvalid && !passwordFocused && styles.errorBorder,
+              passwordFocused && styles.focusedBorder
+            ]}
             placeholder="senha:"
             placeholderTextColor="rgba(245, 245, 245, 0.5)"
             value={password}
@@ -99,13 +110,14 @@ export default function LoginScreen() {
               setPassword(text);
               if (isPasswordInvalid) setIsPasswordInvalid(false);
             }}
+            onFocus={() => setPasswordFocused(true)}
+            onBlur={() => setPasswordFocused(false)}
             secureTextEntry={!showPassword}
             autoCapitalize="none"
             selectionColor="#F5F5F5"
             importantForAutofill="yes"
             autoCorrect={false}
             autoComplete="off"
-            onBlur={() => setIsPasswordInvalid(!password)}
           />
           <View style={{ position: 'absolute', right: 15, top: '50%', flexDirection: 'row', alignItems: 'center', transform: [{ translateY: -12 }] }}>
             <TouchableOpacity
@@ -291,6 +303,10 @@ const styles = StyleSheet.create({
   },
   errorBorder: {
     borderColor: 'rgb(255, 65, 65)',
+    borderWidth: 1,
+  },
+  focusedBorder: {
+    borderColor: '#F5F5F5',
     borderWidth: 1,
   },
 });
