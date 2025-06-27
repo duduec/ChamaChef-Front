@@ -24,6 +24,7 @@ export default function EstabelecimentoScreen() {
   const [isRoleInvalid, setIsRoleInvalid] = useState(false);
   const [isInterestInvalid, setIsInterestInvalid] = useState(false);
   const [isNameInvalid, setIsNameInvalid] = useState(false);
+  const [establishmentNameFocused, setEstablishmentNameFocused] = useState(false);
 
   const router = useRouter();
   const { name, email, phone, birthDate, password, userType, city } = useLocalSearchParams();
@@ -67,11 +68,17 @@ export default function EstabelecimentoScreen() {
         <View style={styles.formContent}>
           <Text style={styles.inputLabel}>Nome do estabelecimento</Text>
           <TextInput
-            style={[styles.input, isNameInvalid && styles.errorBorder]}
+            style={[
+              styles.input, 
+              isNameInvalid && styles.errorBorder,
+              establishmentNameFocused && !isNameInvalid && styles.focusedBorder
+            ]}
             placeholder="Digite o nome do seu estabelecimento"
             placeholderTextColor="#999"
             value={establishmentName}
             onChangeText={t => { setEstablishmentName(t); setIsNameInvalid(false); }}
+            onFocus={() => setEstablishmentNameFocused(true)}
+            onBlur={() => setEstablishmentNameFocused(false)}
           />
           <Text style={styles.inputLabel}>Qual profissional você procura?</Text>
           <TouchableOpacity
@@ -277,5 +284,9 @@ const styles = StyleSheet.create({
   },
   errorBorder: {
     borderColor: 'rgb(255, 65, 65)',
+  },
+  focusedBorder: {
+    borderColor: '#F5F5F5',
+    borderWidth: 1.5,
   },
 });
