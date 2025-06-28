@@ -18,6 +18,8 @@ export default function RedefinirSenhaScreen() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isPasswordInvalid, setIsPasswordInvalid] = useState(false);
   const [isConfirmInvalid, setIsConfirmInvalid] = useState(false);
+  const [isPasswordValid, setIsPasswordValid] = useState(false);
+  const [isConfirmPasswordValid, setIsConfirmPasswordValid] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [showPasswordInfo, setShowPasswordInfo] = useState(false);
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
@@ -31,18 +33,39 @@ export default function RedefinirSenhaScreen() {
   const [showErrorModal, setShowErrorModal] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
+  const validatePassword = (password: string) => {
+    // Mínimo de 8 caracteres
+    if (password.length < 8) return false;
+    
+    // Pelo menos 1 letra maiúscula
+    if (!/[A-Z]/.test(password)) return false;
+    
+    // Pelo menos 1 número
+    if (!/[0-9]/.test(password)) return false;
+    
+    // Pelo menos 1 caractere especial
+    if (!/[!@#$%^&*()_+]/.test(password)) return false;
+    
+    return true;
+  };
+
   const handleReset = async () => {
     setIsPasswordInvalid(false);
     setIsConfirmInvalid(false);
     let hasError = false;
-    if (!password || password.length < 6) {
+    
+    // Validação completa da senha
+    if (!password || !validatePassword(password)) {
       setIsPasswordInvalid(true);
       hasError = true;
     }
+    
+    // Validação de confirmação da senha
     if (!confirmPassword || password !== confirmPassword) {
       setIsConfirmInvalid(true);
       hasError = true;
     }
+    
     if (hasError) return;
     
     // Mostra modal de loading
@@ -97,14 +120,30 @@ export default function RedefinirSenhaScreen() {
               placeholderTextColor="rgba(245, 245, 245, 0.5)"
               style={[
                 styles.input, 
-                passwordFocused && !isPasswordInvalid && styles.focusedBorder,
+                passwordFocused && !isPasswordInvalid && !isPasswordValid && styles.focusedBorder,
                 isPasswordInvalid && styles.errorBorder, // Erro sempre sobrepõe
+                isPasswordValid && styles.validBorder, // Verde quando válido
                 { paddingRight: 110 }
               ]}
               value={password}
               onChangeText={text => {
                 setPassword(text);
-                if (isPasswordInvalid) setIsPasswordInvalid(false);
+                const isValid = validatePassword(text);
+                setIsPasswordValid(isValid);
+                
+                // Remove erro apenas se a senha atender a todos os requisitos
+                if (isPasswordInvalid && isValid) {
+                  setIsPasswordInvalid(false);
+                }
+                
+                // Atualiza também a validação da confirmação se ela já foi preenchida
+                if (confirmPassword) {
+                  const isConfirmValid = text === confirmPassword && isValid;
+                  setIsConfirmPasswordValid(isConfirmValid);
+                  if (isConfirmInvalid && isConfirmValid) {
+                    setIsConfirmInvalid(false);
+                  }
+                }
               }}
               onFocus={() => setPasswordFocused(true)}
               onBlur={() => setPasswordFocused(false)}
@@ -130,14 +169,22 @@ export default function RedefinirSenhaScreen() {
               placeholderTextColor="rgba(245, 245, 245, 0.5)"
               style={[
                 styles.input, 
-                confirmPasswordFocused && !isConfirmInvalid && styles.focusedBorder,
+                confirmPasswordFocused && !isConfirmInvalid && !isConfirmPasswordValid && styles.focusedBorder,
                 isConfirmInvalid && styles.errorBorder, // Erro sempre sobrepõe
+                isConfirmPasswordValid && styles.validBorder, // Verde quando válido
                 { paddingRight: 110 }
               ]}
               value={confirmPassword}
               onChangeText={text => {
                 setConfirmPassword(text);
-                if (isConfirmInvalid) setIsConfirmInvalid(false);
+                const isPasswordValidated = validatePassword(password);
+                const isConfirmValid = text === password && isPasswordValidated;
+                setIsConfirmPasswordValid(isConfirmValid);
+                
+                // Remove erro apenas se as senhas coincidirem e a senha principal for válida
+                if (isConfirmInvalid && isConfirmValid) {
+                  setIsConfirmInvalid(false);
+                }
               }}
               onFocus={() => setConfirmPasswordFocused(true)}
               onBlur={() => setConfirmPasswordFocused(false)}
@@ -300,6 +347,10 @@ const styles = StyleSheet.create({
   },
   focusedBorder: {
     borderColor: '#F5F5F5',
+    borderWidth: 1,
+  },
+  validBorder: {
+    borderColor: '#22c55e', // Verde quando válido
     borderWidth: 1,
   },
   // Adicione os estilos do modal idênticos ao do input senha da tela de registro:
