@@ -26,6 +26,12 @@ export default function RegisterStartScreen() {
   const [isPasswordInvalid, setIsPasswordInvalid] = useState(false);
   const [isConfirmPasswordInvalid, setIsConfirmPasswordInvalid] = useState(false);
 
+  // Estados de validação positiva (bordas verdes)
+  const [isNameValid, setIsNameValid] = useState(false);
+  const [isEmailValid, setIsEmailValid] = useState(false);
+  const [isPasswordValid, setIsPasswordValid] = useState(false);
+  const [isConfirmPasswordValid, setIsConfirmPasswordValid] = useState(false);
+
   // Estados de foco
   const [nameFocused, setNameFocused] = useState(false);
   const [emailFocused, setEmailFocused] = useState(false);
@@ -39,6 +45,33 @@ export default function RegisterStartScreen() {
 
   const router = useRouter();
 
+  // Função de validação de senha
+  const validatePassword = (password: string) => {
+    // Mínimo de 8 caracteres
+    if (password.length < 8) return false;
+    
+    // Pelo menos 1 letra maiúscula
+    if (!/[A-Z]/.test(password)) return false;
+    
+    // Pelo menos 1 número
+    if (!/[0-9]/.test(password)) return false;
+    
+    // Pelo menos 1 caractere especial
+    if (!/[!@#$%^&*()_+]/.test(password)) return false;
+    
+    return true;
+  };
+
+  // Função de validação de email
+  const validateEmail = (email: string) => {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  };
+
+  // Função de validação de nome
+  const validateName = (name: string) => {
+    return name.trim().length >= 2;
+  };
+
   // Carregar dados salvos ao montar a tela
   useEffect(() => {
     const loadFormData = async () => {
@@ -50,6 +83,14 @@ export default function RegisterStartScreen() {
           setEmail(email || '');
           setPassword(password || '');
           setConfirmPassword(confirmPassword || '');
+          
+          // Atualizar estados de validação
+          if (name) setIsNameValid(validateName(name));
+          if (email) setIsEmailValid(validateEmail(email));
+          if (password) setIsPasswordValid(validatePassword(password));
+          if (confirmPassword && password) {
+            setIsConfirmPasswordValid(confirmPassword === password && validatePassword(password));
+          }
         }
       } catch (e) {}
     };
@@ -66,18 +107,39 @@ export default function RegisterStartScreen() {
   // Validação dos campos e navegação
   const validateFields = async () => {
     let hasError = false;
-    if (!name) { setIsNameInvalid(true); hasError = true; } else { setIsNameInvalid(false); }
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setIsEmailInvalid(true); hasError = true; } else { setIsEmailInvalid(false); }
-    if (!password || !/\d/.test(password) || !/[A-Z]/.test(password) || !/[!@#$%^&*()_+]/.test(password) || password.length < 8) {
-      setIsPasswordInvalid(true); hasError = true;
+    
+    // Validação do nome
+    if (!name || !validateName(name)) { 
+      setIsNameInvalid(true); 
+      hasError = true; 
+    } else { 
+      setIsNameInvalid(false); 
+    }
+    
+    // Validação do email
+    if (!email || !validateEmail(email)) { 
+      setIsEmailInvalid(true); 
+      hasError = true; 
+    } else { 
+      setIsEmailInvalid(false); 
+    }
+    
+    // Validação da senha
+    if (!password || !validatePassword(password)) {
+      setIsPasswordInvalid(true); 
+      hasError = true;
     } else {
       setIsPasswordInvalid(false);
     }
-    if (!confirmPassword || confirmPassword !== password) {
-      setIsConfirmPasswordInvalid(true); hasError = true;
+    
+    // Validação da confirmação da senha
+    if (!confirmPassword || confirmPassword !== password || !validatePassword(password)) {
+      setIsConfirmPasswordInvalid(true); 
+      hasError = true;
     } else {
       setIsConfirmPasswordInvalid(false);
     }
+    
     if (hasError) return;
     await saveFormData();
     router.push({ pathname: '/register/register_segunda_etapa', params: { name, email, password } });
@@ -110,7 +172,8 @@ export default function RegisterStartScreen() {
             style={[
               styles.input,
               isNameInvalid && styles.errorBorder,
-              nameFocused && !isNameInvalid && styles.focusedBorder
+              nameFocused && !isNameInvalid && !isNameValid && styles.focusedBorder,
+              isNameValid && styles.validBorder
             ]}
             placeholder="nome completo:"
             value={name}
@@ -119,7 +182,11 @@ export default function RegisterStartScreen() {
               const cleanText = text.replace(/[^A-Za-zÀ-ÿ\s]/g, '');
               const capitalizedText = cleanText.replace(/\b\w/g, char => char.toUpperCase());
               setName(capitalizedText);
-              if (isNameInvalid) setIsNameInvalid(false);
+              
+              const isValid = validateName(capitalizedText);
+              setIsNameValid(isValid);
+              
+              if (isNameInvalid && isValid) setIsNameInvalid(false);
             }}
             onFocus={() => setNameFocused(true)}
             onBlur={() => setNameFocused(false)}
@@ -134,13 +201,18 @@ export default function RegisterStartScreen() {
             style={[
               styles.input,
               isEmailInvalid && styles.errorBorder,
-              emailFocused && !isEmailInvalid && styles.focusedBorder
+              emailFocused && !isEmailInvalid && !isEmailValid && styles.focusedBorder,
+              isEmailValid && styles.validBorder
             ]}
             placeholder="email:"
             value={email}
             onChangeText={text => {
               setEmail(text);
-              if (isEmailInvalid) setIsEmailInvalid(false);
+              
+              const isValid = validateEmail(text);
+              setIsEmailValid(isValid);
+              
+              if (isEmailInvalid && isValid) setIsEmailInvalid(false);
             }}
             onFocus={() => setEmailFocused(true)}
             onBlur={() => setEmailFocused(false)}
@@ -158,14 +230,28 @@ export default function RegisterStartScreen() {
               style={[
                 styles.passwordInput,
                 isPasswordInvalid && styles.errorBorder,
-                passwordFocused && !isPasswordInvalid && styles.focusedBorder
+                passwordFocused && !isPasswordInvalid && !isPasswordValid && styles.focusedBorder,
+                isPasswordValid && styles.validBorder
               ]}
               placeholder="senha:"
               secureTextEntry={!isPasswordVisible}
               value={password}
               onChangeText={text => {
                 setPassword(text);
-                if (isPasswordInvalid) setIsPasswordInvalid(false);
+                
+                const isValid = validatePassword(text);
+                setIsPasswordValid(isValid);
+                
+                if (isPasswordInvalid && isValid) setIsPasswordInvalid(false);
+                
+                // Atualiza também a validação da confirmação se ela já foi preenchida
+                if (confirmPassword) {
+                  const isConfirmValid = text === confirmPassword && isValid;
+                  setIsConfirmPasswordValid(isConfirmValid);
+                  if (isConfirmPasswordInvalid && isConfirmValid) {
+                    setIsConfirmPasswordInvalid(false);
+                  }
+                }
               }}
               onFocus={() => setPasswordFocused(true)}
               onBlur={() => setPasswordFocused(false)}
@@ -192,14 +278,20 @@ export default function RegisterStartScreen() {
               style={[
                 styles.passwordInput,
                 isConfirmPasswordInvalid && styles.errorBorder,
-                confirmPasswordFocused && !isConfirmPasswordInvalid && styles.focusedBorder
+                confirmPasswordFocused && !isConfirmPasswordInvalid && !isConfirmPasswordValid && styles.focusedBorder,
+                isConfirmPasswordValid && styles.validBorder
               ]}
               placeholder="confirmar senha:"
               secureTextEntry={!isConfirmPasswordVisible}
               value={confirmPassword}
               onChangeText={text => {
                 setConfirmPassword(text);
-                if (isConfirmPasswordInvalid) setIsConfirmPasswordInvalid(false);
+                
+                const isPasswordValidated = validatePassword(password);
+                const isConfirmValid = text === password && isPasswordValidated;
+                setIsConfirmPasswordValid(isConfirmValid);
+                
+                if (isConfirmPasswordInvalid && isConfirmValid) setIsConfirmPasswordInvalid(false);
               }}
               onFocus={() => setConfirmPasswordFocused(true)}
               onBlur={() => setConfirmPasswordFocused(false)}
@@ -310,6 +402,10 @@ const styles = StyleSheet.create({
   },
   focusedBorder: {
     borderColor: '#F5F5F5',
+    borderWidth: 1,
+  },
+  validBorder: {
+    borderColor: '#22c55e', // Verde quando válido
     borderWidth: 1,
   },
   passwordsWrapper: {
