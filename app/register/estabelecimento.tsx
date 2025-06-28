@@ -13,6 +13,7 @@ import {
   View
 } from 'react-native';
 import CustomSelect from '../../components/CustomSelect';
+import SuccessModal from '../../components/SuccessModal';
 import { registerUser } from '../../services/auth';
 
 export default function EstabelecimentoScreen() {
@@ -25,6 +26,9 @@ export default function EstabelecimentoScreen() {
   const [isInterestInvalid, setIsInterestInvalid] = useState(false);
   const [isNameInvalid, setIsNameInvalid] = useState(false);
   const [establishmentNameFocused, setEstablishmentNameFocused] = useState(false);
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [isClosingModal, setIsClosingModal] = useState(false);
+  const [isRegistering, setIsRegistering] = useState(false);
 
   const router = useRouter();
   const { name, email, phone, birthDate, password, userType, city } = useLocalSearchParams();
@@ -35,6 +39,11 @@ export default function EstabelecimentoScreen() {
     if (!role) { setIsRoleInvalid(true); hasError = true; } else { setIsRoleInvalid(false); }
     if (!interest) { setIsInterestInvalid(true); hasError = true; } else { setIsInterestInvalid(false); }
     if (hasError) return;
+    
+    // Mostrar modal imediatamente
+    setIsRegistering(true);
+    setShowSuccessModal(true);
+    
     try {
       await registerUser({
         name: String(name),
@@ -48,11 +57,32 @@ export default function EstabelecimentoScreen() {
         interest,
         establishmentName,
       });
-      router.replace('/home'); // rota padrão, pode ser ajustada depois
+      // API deu sucesso - atualizar estado do modal
+      setIsRegistering(false);
     } catch (err) {
       console.error(err);
+      // Se deu erro, fechar modal e mostrar alerta
+      setShowSuccessModal(false);
+      setIsRegistering(false);
       Alert.alert('Erro', 'Não foi possível criar a conta.');
     }
+  };
+
+  // Função para lidar com o sucesso do cadastro
+  const handleSuccessModalClose = () => {
+    if (isClosingModal) return; // Previne múltiplos cliques
+    
+    setIsClosingModal(true);
+    
+    // Fechar modal primeiro
+    setShowSuccessModal(false);
+    setIsRegistering(false);
+    
+    // Usar setTimeout para garantir que o modal feche antes da navegação
+    setTimeout(() => {
+      setIsClosingModal(false); // Reset do estado
+      router.replace('/home');
+    }, 100);
   };
 
   return (
@@ -161,6 +191,17 @@ export default function EstabelecimentoScreen() {
           <Text style={styles.buttonText}>Criar Conta</Text>
         </TouchableOpacity>
       </View>
+
+      {showSuccessModal && !isClosingModal && (
+        <SuccessModal
+          visible={showSuccessModal}
+          onClose={isRegistering ? () => {} : handleSuccessModalClose}
+          title={isRegistering ? "Criando conta..." : "Sucesso!"}
+          message={isRegistering ? "Aguarde enquanto criamos sua conta..." : "Sua conta de estabelecimento foi criada com sucesso! Bem-vindo ao ChamaChef!"}
+          buttonText={isRegistering ? "Carregando..." : "Entrar no App"}
+          isLoading={isRegistering}
+        />
+      )}
     </KeyboardAvoidingView>
   );
 }

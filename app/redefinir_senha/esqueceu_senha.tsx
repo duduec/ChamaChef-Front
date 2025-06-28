@@ -27,6 +27,9 @@ export default function ForgotPasswordScreen() {
   // Estado para contagem regressiva e controle do botão de reenvio
   const [timer, setTimer] = useState(60);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Estados para melhorar o feedback visual
+  const [isEmailSending, setIsEmailSending] = useState(false);
+  const [emailSent, setEmailSent] = useState(false);
 
   useEffect(() => {
     if (modalVisible) {
@@ -52,17 +55,20 @@ export default function ForgotPasswordScreen() {
     setIsEmailInvalid(false); // Limpa o erro se o email for válido
     setModalVisible(true); // Mostra o modal imediatamente
     setShowResend(true);
+    setIsEmailSending(true);
     try {
       await fetch('http://192.168.0.142:3333/api/forgot-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email }),
       });
+      setEmailSent(true);
     } catch (err) {
       setModalVisible(false);
       setShowResend(false);
       alert('Erro ao enviar código. Tente novamente.');
     }
+    setIsEmailSending(false);
   };
 
   // Verifica o código digitado
@@ -191,8 +197,14 @@ export default function ForgotPasswordScreen() {
           </View>
 
           <View style={styles.bottomContainer}>
-            <TouchableOpacity style={styles.button} onPress={handleAdvance}>
-              <Text style={styles.buttonText}>Avançar</Text>
+            <TouchableOpacity 
+              style={[styles.button, isEmailSending && styles.buttonDisabled]} 
+              onPress={handleAdvance}
+              disabled={isEmailSending}
+            >
+              <Text style={styles.buttonText}>
+                {isEmailSending ? '📧 Enviando...' : 'Avançar'}
+              </Text>
             </TouchableOpacity>
           </View>
         </>
@@ -338,6 +350,10 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+
+  buttonDisabled: {
+    backgroundColor: 'rgba(255, 255, 255, 0.5)',
   },
 
   bottomContainer: {

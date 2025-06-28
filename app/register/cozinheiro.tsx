@@ -13,6 +13,7 @@ import {
   View
 } from 'react-native';
 import CustomSelect from '../../components/CustomSelect';
+import SuccessModal from '../../components/SuccessModal';
 import { registerUser } from '../../services/auth';
 
 export default function CozinheiroRoleScreen() {
@@ -22,6 +23,9 @@ export default function CozinheiroRoleScreen() {
   const [interestOpen, setInterestOpen] = useState(false);
   const [isRoleInvalid, setIsRoleInvalid] = useState(false);
   const [isInterestInvalid, setIsInterestInvalid] = useState(false);
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [isClosingModal, setIsClosingModal] = useState(false);
+  const [isRegistering, setIsRegistering] = useState(false);
 
   const router = useRouter();
   const {
@@ -58,6 +62,11 @@ export default function CozinheiroRoleScreen() {
     if (!role) { setIsRoleInvalid(true); hasError = true; } else { setIsRoleInvalid(false); }
     if (!interest) { setIsInterestInvalid(true); hasError = true; } else { setIsInterestInvalid(false); }
     if (hasError) return;
+    
+    // Mostrar modal imediatamente
+    setIsRegistering(true);
+    setShowSuccessModal(true);
+    
     const dadosCadastro = {
       name: String(name),
       email: String(email),
@@ -74,10 +83,13 @@ export default function CozinheiroRoleScreen() {
     try {
       const result = await registerUser(dadosCadastro);
       console.log('Resposta do registerUser:', result);
-      Alert.alert('Sucesso', 'Conta criada com sucesso!');
-      router.replace('/home');
+      // API deu sucesso - atualizar estado do modal
+      setIsRegistering(false);
     } catch (err: any) {
       console.error('Erro ao registrar usuário:', err);
+      // Se deu erro, fechar modal e mostrar alerta
+      setShowSuccessModal(false);
+      setIsRegistering(false);
       let msg = 'Não foi possível criar a conta.';
       if (err && typeof err === 'object') {
         if (err.message) msg += ' ' + err.message;
@@ -101,6 +113,23 @@ export default function CozinheiroRoleScreen() {
       console.error('Erro ao limpar AsyncStorage:', e);
     }
     router.replace('/register/register_segunda_etapa');
+  };
+
+  // Função para lidar com o sucesso do cadastro
+  const handleSuccessModalClose = () => {
+    if (isClosingModal) return; // Previne múltiplos cliques
+    
+    setIsClosingModal(true);
+    
+    // Fechar modal primeiro
+    setShowSuccessModal(false);
+    setIsRegistering(false);
+    
+    // Usar setTimeout para garantir que o modal feche antes da navegação
+    setTimeout(() => {
+      setIsClosingModal(false); // Reset do estado
+      router.replace('/home');
+    }, 100);
   };
 
   return (
@@ -196,6 +225,17 @@ export default function CozinheiroRoleScreen() {
           <Text style={styles.buttonText}>Criar Conta</Text>
         </TouchableOpacity>
       </View>
+
+      {showSuccessModal && !isClosingModal && (
+        <SuccessModal
+          visible={showSuccessModal}
+          onClose={isRegistering ? () => {} : handleSuccessModalClose}
+          title={isRegistering ? "Criando conta..." : "Sucesso!"}
+          message={isRegistering ? "Aguarde enquanto criamos sua conta..." : "Sua conta de cozinheiro foi criada com sucesso! Bem-vindo ao ChamaChef!"}
+          buttonText={isRegistering ? "Carregando..." : "Entrar no App"}
+          isLoading={isRegistering}
+        />
+      )}
     </KeyboardAvoidingView>
   );
 }

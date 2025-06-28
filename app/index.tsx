@@ -20,7 +20,6 @@ export default function IndexScreen() {
   
   // Animações para os elementos de conteúdo
   const opacityContent = useRef(new Animated.Value(1)).current;
-  const scaleContent = useRef(new Animated.Value(1)).current;
   
   const [isAnimating, setIsAnimating] = useState(false);
 
@@ -123,7 +122,7 @@ export default function IndexScreen() {
           ]}
         >
           <View style={styles.headerSection}>
-            <Text style={styles.mainTitle}>Bem-vindo ao</Text>
+            <Text style={styles.mainTitle}>Bem-vindo(a) ao</Text>
           </View>
           
           <View style={styles.logoSection}>
