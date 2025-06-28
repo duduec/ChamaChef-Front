@@ -97,8 +97,8 @@ export default function RedefinirSenhaScreen() {
               placeholderTextColor="rgba(245, 245, 245, 0.5)"
               style={[
                 styles.input, 
-                isPasswordInvalid && !passwordFocused && styles.errorBorder,
-                passwordFocused && styles.focusedBorder,
+                passwordFocused && !isPasswordInvalid && styles.focusedBorder,
+                isPasswordInvalid && styles.errorBorder, // Erro sempre sobrepõe
                 { paddingRight: 110 }
               ]}
               value={password}
@@ -130,8 +130,8 @@ export default function RedefinirSenhaScreen() {
               placeholderTextColor="rgba(245, 245, 245, 0.5)"
               style={[
                 styles.input, 
-                isConfirmInvalid && !confirmPasswordFocused && styles.errorBorder,
-                confirmPasswordFocused && styles.focusedBorder,
+                confirmPasswordFocused && !isConfirmInvalid && styles.focusedBorder,
+                isConfirmInvalid && styles.errorBorder, // Erro sempre sobrepõe
                 { paddingRight: 110 }
               ]}
               value={confirmPassword}
@@ -207,6 +207,7 @@ export default function RedefinirSenhaScreen() {
         message={errorMessage}
         buttonText="Fechar"
         isLoading={false}
+        isError={true}
       />
     </View>
   );

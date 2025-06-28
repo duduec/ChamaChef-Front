@@ -3,7 +3,6 @@ import Octicons from '@expo/vector-icons/Octicons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
-  Alert,
   StyleSheet,
   Text,
   TextInput,
@@ -56,14 +55,19 @@ export default function LoginScreen() {
       const data = await response.json();
       console.log('Resposta da API:', data);
       if (!response.ok) {
-        Alert.alert('Erro', data.error || 'Falha ao fazer login');
+        // Mostra bordas vermelhas nos inputs quando dados estão incorretos
+        setIsEmailInvalid(true);
+        setIsPasswordInvalid(true);
+        console.error('Erro no login:', data.error || 'Falha ao fazer login');
         return;
       }
-      Alert.alert('Sucesso', 'Login realizado!');
+      // Remove alert de sucesso, vai direto para home
       router.replace('/home');
     } catch (err) {
       console.error('Erro ao tentar logar:', err);
-      Alert.alert('Erro', 'Erro de conexão com o servidor');
+      // Mostra bordas vermelhas nos inputs quando há erro de conexão
+      setIsEmailInvalid(true);
+      setIsPasswordInvalid(true);
     }
   };
 
@@ -80,8 +84,8 @@ export default function LoginScreen() {
             placeholder="email:"
             style={[
               styles.input,
-              isEmailInvalid && !emailFocused && styles.errorBorder,
-              emailFocused && styles.focusedBorder
+              emailFocused && !isEmailInvalid && styles.focusedBorder,
+              isEmailInvalid && styles.errorBorder // Erro sempre sobrepõe
             ]}
             placeholderTextColor="rgba(245, 245, 245, 0.5)"
             value={email}
@@ -100,8 +104,8 @@ export default function LoginScreen() {
           <TextInput
             style={[
               styles.passwordInput,
-              isPasswordInvalid && !passwordFocused && styles.errorBorder,
-              passwordFocused && styles.focusedBorder
+              passwordFocused && !isPasswordInvalid && styles.focusedBorder,
+              isPasswordInvalid && styles.errorBorder // Erro sempre sobrepõe
             ]}
             placeholder="senha:"
             placeholderTextColor="rgba(245, 245, 245, 0.5)"

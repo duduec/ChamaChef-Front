@@ -18,6 +18,7 @@ interface SuccessModalProps {
   message?: string;
   buttonText?: string;
   isLoading?: boolean;
+  isError?: boolean;
 }
 
 const { width } = Dimensions.get('window');
@@ -28,7 +29,8 @@ export default function SuccessModal({
   title = 'Sucesso!',
   message = 'Sua conta foi criada com sucesso!',
   buttonText = 'Continuar',
-  isLoading = false
+  isLoading = false,
+  isError = false
 }: SuccessModalProps) {
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(0.8)).current;
@@ -97,6 +99,8 @@ export default function SuccessModal({
             <View style={styles.iconContainer}>
               {isLoading ? (
                 <ActivityIndicator size={60} color="#4CAF50" />
+              ) : isError ? (
+                <AntDesign name="closecircle" size={60} color="#FF4141" />
               ) : (
                 <AntDesign name="checkcircle" size={60} color="#4CAF50" />
               )}
