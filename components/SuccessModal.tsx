@@ -1,14 +1,14 @@
 import { AntDesign } from '@expo/vector-icons';
 import React, { useEffect, useRef } from 'react';
 import {
-    ActivityIndicator,
-    Animated,
-    Dimensions,
-    Modal,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Animated,
+  Dimensions,
+  Modal,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 
 interface SuccessModalProps {
@@ -105,16 +105,18 @@ export default function SuccessModal({
             <Text style={styles.title}>{title}</Text>
             <Text style={styles.message}>{message}</Text>
             
-            <TouchableOpacity
-              style={[styles.button, isLoading && styles.buttonDisabled]}
-              onPress={isLoading ? undefined : onClose}
-              activeOpacity={isLoading ? 1 : 0.8}
-              disabled={isLoading}
-            >
-              <Text style={[styles.buttonText, isLoading && styles.buttonTextDisabled]}>
-                {buttonText}
-              </Text>
-            </TouchableOpacity>
+            {buttonText && (
+              <TouchableOpacity
+                style={[styles.button, isLoading && styles.buttonDisabled]}
+                onPress={isLoading ? undefined : onClose}
+                activeOpacity={isLoading ? 1 : 0.8}
+                disabled={isLoading}
+              >
+                <Text style={[styles.buttonText, isLoading && styles.buttonTextDisabled]}>
+                  {buttonText}
+                </Text>
+              </TouchableOpacity>
+            )}
           </Animated.View>
         </Animated.View>
       </View>

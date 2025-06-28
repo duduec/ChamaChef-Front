@@ -10,6 +10,7 @@ import {
   TouchableOpacity,
   View
 } from 'react-native';
+import SuccessModal from '../../components/SuccessModal';
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
@@ -28,8 +29,11 @@ export default function ForgotPasswordScreen() {
   const [timer, setTimer] = useState(60);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Estados para melhorar o feedback visual
-  const [isEmailSending, setIsEmailSending] = useState(false);
   const [emailSent, setEmailSent] = useState(false);
+  const [showEmailNotFoundModal, setShowEmailNotFoundModal] = useState(false);
+  const [showLoadingModal, setShowLoadingModal] = useState(false);
+  const [showSuccessState, setShowSuccessState] = useState(false);
+  const [loadingStep, setLoadingStep] = useState<'verifying' | 'sending'>('verifying');
 
   useEffect(() => {
     if (modalVisible) {
@@ -53,22 +57,60 @@ export default function ForgotPasswordScreen() {
       return;
     }
     setIsEmailInvalid(false); // Limpa o erro se o email for válido
-    setModalVisible(true); // Mostra o modal imediatamente
-    setShowResend(true);
-    setIsEmailSending(true);
+    setShowLoadingModal(true); // Mostra o modal de loading
+    setShowSuccessState(false); // Reset do estado de sucesso
+    setLoadingStep('verifying'); // Inicia com verificação
+    
     try {
-      await fetch('http://192.168.0.142:3333/api/forgot-password', {
+      // Primeiro mostra "Verificando email cadastrado..." por pelo menos 1 segundo
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      
+      const res = await fetch('http://192.168.0.142:3333/api/forgot-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email }),
       });
-      setEmailSent(true);
+      
+      const data = await res.json();
+      
+      // Log para debugging
+      console.log('Response status:', res.status);
+      console.log('Response data:', data);
+      
+      // Verificar se foi sucesso
+      if (res.ok && data.success === true) {
+        // Muda para "Enviando código..." por mais 1 segundo
+        setLoadingStep('sending');
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        
+        // Mostra o estado de sucesso por 1.5 segundos
+        setShowSuccessState(true);
+        
+        setTimeout(() => {
+          // Mostra o modal de código IMEDIATAMENTE
+          setModalVisible(true);
+          setShowResend(true);
+          setEmailSent(true);
+          setShowSuccessState(false); // Reset do estado
+          
+          // Esconde o modal de loading logo depois (permite sobreposição)
+          setShowLoadingModal(false);
+        }, 1500); // Mostra sucesso por 1.5 segundos
+      } else {
+        // Email não encontrado - aguarda mais um pouco antes de mostrar o erro
+        await new Promise(resolve => setTimeout(resolve, 500));
+        
+        // Mostra o modal de email não cadastrado ANTES de esconder o loading
+        setShowEmailNotFoundModal(true);
+        
+        // Esconde o modal de loading logo depois (permite sobreposição)
+        setShowLoadingModal(false);
+      }
     } catch (err) {
-      setModalVisible(false);
-      setShowResend(false);
+      console.error('Erro na requisição:', err);
+      setShowLoadingModal(false);
       alert('Erro ao enviar código. Tente novamente.');
     }
-    setIsEmailSending(false);
   };
 
   // Verifica o código digitado
@@ -198,17 +240,38 @@ export default function ForgotPasswordScreen() {
 
           <View style={styles.bottomContainer}>
             <TouchableOpacity 
-              style={[styles.button, isEmailSending && styles.buttonDisabled]} 
+              style={styles.button} 
               onPress={handleAdvance}
-              disabled={isEmailSending}
             >
               <Text style={styles.buttonText}>
-                {isEmailSending ? '📧 Enviando...' : 'Avançar'}
+                Avançar
               </Text>
             </TouchableOpacity>
           </View>
         </>
       )}
+
+      {/* Modal de Loading/Sucesso */}
+      <SuccessModal
+        visible={showLoadingModal}
+        onClose={() => {}}
+        title={
+          showSuccessState 
+            ? "Código enviado!" 
+            : loadingStep === 'verifying' 
+              ? "Verificando email..." 
+              : "Enviando código..."
+        }
+        message={
+          showSuccessState 
+            ? "O código de verificação foi enviado para seu email com sucesso!" 
+            : loadingStep === 'verifying'
+              ? "Aguarde enquanto verificamos se o email está cadastrado."
+              : "Aguarde enquanto enviamos o código de verificação para seu email."
+        }
+        buttonText=""
+        isLoading={!showSuccessState}
+      />
 
       <Modal
         visible={modalVisible}
@@ -269,16 +332,43 @@ export default function ForgotPasswordScreen() {
         animationType="fade"
         onRequestClose={() => setResendModalVisible(false)}
       >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Atenção</Text>
-            <View style={{ marginBottom: 24 }}>
-              <Text style={styles.modalText}>{'• Verifique se o seu email está correto.'}</Text>
-              <Text style={styles.modalText}>{'• Espere alguns minutos, às vezes o link pode demorar para chegar.'}</Text>
-              <Text style={styles.modalText}>{'• Olhe na caixa de spam ou lixo eletrônico.'}</Text>
-            </View>
-            <TouchableOpacity style={styles.modalButton} onPress={() => setResendModalVisible(false)}>
-              <Text style={styles.modalButtonText}>Fechar</Text>
+        <View style={styles.popoverOverlay}>
+          <View style={styles.popoverContent}>
+            <Text style={styles.popoverTitle}>Atenção</Text>
+            <Text style={styles.popoverText}>
+              • Verifique se o seu email está correto.{"\n"}
+              • Espere alguns minutos, às vezes o link pode demorar para chegar.{"\n"}
+              • Olhe na caixa de spam ou lixo eletrônico.
+            </Text>
+            <TouchableOpacity style={styles.popoverButton} onPress={() => setResendModalVisible(false)}>
+              <Text style={styles.popoverButtonText}>Fechar</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Modal de email não encontrado */}
+      <Modal
+        visible={showEmailNotFoundModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowEmailNotFoundModal(false)}
+      >
+        <View style={styles.modalOverlayEmailNotFound}>
+          <View style={styles.modalContentEmailNotFound}>
+            <Text style={styles.modalTitleEmailNotFound}>
+              Email não cadastrado
+            </Text>
+            <Text style={styles.modalTextEmailNotFound}>
+              O email informado não foi cadastrado. Verifique o email ou crie uma nova conta.
+            </Text>
+            <TouchableOpacity 
+              style={styles.modalButtonPrimary} 
+              onPress={() => {
+                setShowEmailNotFoundModal(false);
+              }}
+            >
+              <Text style={styles.modalButtonTextPrimary}>Fechar</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -352,10 +442,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
 
-  buttonDisabled: {
-    backgroundColor: 'rgba(255, 255, 255, 0.5)',
-  },
-
   bottomContainer: {
     position: 'absolute',
     bottom: 78,
@@ -382,7 +468,7 @@ const styles = StyleSheet.create({
 
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
+    backgroundColor: '#1E1E1E', // Fundo escuro completo igual aos outros modais
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -391,10 +477,17 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 28,
     alignItems: 'center',
-    width: 340, // menor
-    minHeight: 220, // reduzido
+    width: 340,
+    minHeight: 220,
     maxWidth: '98%',
-    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 10,
+    },
+    shadowOpacity: 0.25,
+    shadowRadius: 20,
+    elevation: 10,
   },
   modalTitle: {
     fontSize: 22,
@@ -433,10 +526,11 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   resendButtonText: {
-    color: '#E76F51',
-    fontSize: 16,
-    fontWeight: 'bold',
+    color: 'rgba(245,245,245,0.7)', // Mesma cor do "esqueceu a senha?" no login
+    fontSize: 15, // Mesmo tamanho
+    fontWeight: 'normal', // Mesmo peso
     textAlign: 'center',
+    textDecorationLine: 'underline', // Mesma decoração
   },
   codeBoxesContainer: {
     flexDirection: 'row',
@@ -493,5 +587,121 @@ const styles = StyleSheet.create({
     opacity: 0,
     width: 1,
     height: 1,
+  },
+  // Estilos do modal de email não encontrado
+  modalOverlayEmailNotFound: {
+    flex: 1,
+    backgroundColor: '#1E1E1E', // Fundo escuro completo igual ao SuccessModal
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  modalContentEmailNotFound: {
+    backgroundColor: '#232323',
+    borderRadius: 16,
+    padding: 32,
+    width: 340,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.5,
+    shadowRadius: 16,
+    elevation: 12,
+  },
+  modalTitleEmailNotFound: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    marginBottom: 20,
+    color: '#F5F5F5',
+    textAlign: 'center',
+  },
+  modalTextEmailNotFound: {
+    fontSize: 16,
+    color: 'rgba(245, 245, 245, 0.8)',
+    marginBottom: 32,
+    textAlign: 'center',
+    lineHeight: 22,
+  },
+  modalButtonsContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    width: '100%',
+    gap: 12,
+  },
+  modalButtonSecondary: {
+    flex: 1,
+    height: 44,
+    backgroundColor: 'transparent',
+    borderRadius: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#F5F5F5',
+  },
+  modalButtonPrimary: {
+    width: 140,
+    height: 44,
+    backgroundColor: '#fff',
+    borderRadius: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  modalButtonTextSecondary: {
+    color: '#F5F5F5',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  modalButtonTextPrimary: {
+    color: '#000',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  
+  // Estilos do modal de atenção "não recebeu o email?" - visual clássico igual ao modal de requisitos de senha
+  popoverOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.7)', // Igual ao modal de requisitos de senha
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  popoverContent: {
+    backgroundColor: '#232323',
+    borderRadius: 16,
+    padding: 32,
+    width: 340,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.5,
+    shadowRadius: 16,
+    elevation: 12,
+  },
+  popoverTitle: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    marginBottom: 20,
+    color: '#F5F5F5',
+    textAlign: 'center',
+  },
+  popoverText: {
+    fontSize: 18,
+    color: '#F5F5F5',
+    marginBottom: 32, // Igual ao modal de requisitos de senha
+    textAlign: 'left',
+    alignSelf: 'flex-start',
+  },
+  popoverButton: {
+    width: 140,
+    height: 44,
+    backgroundColor: '#fff', // Botão branco igual ao modal de requisitos
+    borderRadius: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 0,
+    marginTop: 8,
+  },
+  popoverButtonText: {
+    color: '#000', // Texto preto igual ao modal de requisitos
+    fontSize: 17,
+    fontWeight: 'bold',
   },
 });

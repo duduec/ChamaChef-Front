@@ -3,13 +3,13 @@ import Octicons from '@expo/vector-icons/Octicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
-    Alert,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View
 } from 'react-native';
+import SuccessModal from '../../components/SuccessModal';
 
 export default function RedefinirSenhaScreen() {
   const router = useRouter();
@@ -22,6 +22,14 @@ export default function RedefinirSenhaScreen() {
   const [showPasswordInfo, setShowPasswordInfo] = useState(false);
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [isConfirmPasswordVisible, setIsConfirmPasswordVisible] = useState(false);
+  const [passwordFocused, setPasswordFocused] = useState(false);
+  const [confirmPasswordFocused, setConfirmPasswordFocused] = useState(false);
+  
+  // Estados para o modal de sucesso
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [showSuccessState, setShowSuccessState] = useState(false);
+  const [showErrorModal, setShowErrorModal] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
 
   const handleReset = async () => {
     setIsPasswordInvalid(false);
@@ -36,24 +44,43 @@ export default function RedefinirSenhaScreen() {
       hasError = true;
     }
     if (hasError) return;
-    setIsLoading(true);
+    
+    // Mostra modal de loading
+    setShowSuccessModal(true);
+    setShowSuccessState(false);
+    
     try {
+      // Aguarda um tempo para mostrar o loading
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      
       const res = await fetch('http://192.168.0.142:3333/api/reset-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, code, newPassword: password }),
       });
       const data = await res.json();
+      
       if (data.success) {
-        Alert.alert('Sucesso', 'Senha redefinida com sucesso!');
-        router.replace('/login');
+        // Mostra estado de sucesso por 2 segundos
+        setShowSuccessState(true);
+        
+        setTimeout(() => {
+          setShowSuccessModal(false);
+          // Volta para login após fechar o modal
+          router.replace('/login');
+        }, 2000);
       } else {
-        Alert.alert('Erro', data.error || 'Não foi possível redefinir a senha.');
+        // Mostra modal de erro
+        setShowSuccessModal(false);
+        setErrorMessage(data.error || 'Não foi possível redefinir a senha.');
+        setShowErrorModal(true);
       }
     } catch (err) {
-      Alert.alert('Erro', 'Erro ao redefinir senha.');
+      // Mostra modal de erro
+      setShowSuccessModal(false);
+      setErrorMessage('Erro ao redefinir senha.');
+      setShowErrorModal(true);
     }
-    setIsLoading(false);
   };
 
   return (
@@ -68,12 +95,19 @@ export default function RedefinirSenhaScreen() {
             <TextInput
               placeholder="nova senha:"
               placeholderTextColor="rgba(245, 245, 245, 0.5)"
-              style={[styles.input, isPasswordInvalid && styles.errorBorder, { paddingRight: 110 }]}
+              style={[
+                styles.input, 
+                isPasswordInvalid && !passwordFocused && styles.errorBorder,
+                passwordFocused && styles.focusedBorder,
+                { paddingRight: 110 }
+              ]}
               value={password}
               onChangeText={text => {
                 setPassword(text);
                 if (isPasswordInvalid) setIsPasswordInvalid(false);
               }}
+              onFocus={() => setPasswordFocused(true)}
+              onBlur={() => setPasswordFocused(false)}
               secureTextEntry={!isPasswordVisible}
               autoCapitalize="none"
             />
@@ -94,12 +128,19 @@ export default function RedefinirSenhaScreen() {
             <TextInput
               placeholder="confirmar nova senha:"
               placeholderTextColor="rgba(245, 245, 245, 0.5)"
-              style={[styles.input, isConfirmInvalid && styles.errorBorder, { paddingRight: 110 }]}
+              style={[
+                styles.input, 
+                isConfirmInvalid && !confirmPasswordFocused && styles.errorBorder,
+                confirmPasswordFocused && styles.focusedBorder,
+                { paddingRight: 110 }
+              ]}
               value={confirmPassword}
               onChangeText={text => {
                 setConfirmPassword(text);
                 if (isConfirmInvalid) setIsConfirmInvalid(false);
               }}
+              onFocus={() => setConfirmPasswordFocused(true)}
+              onBlur={() => setConfirmPasswordFocused(false)}
               secureTextEntry={!isConfirmPasswordVisible}
               autoCapitalize="none"
             />
@@ -117,8 +158,8 @@ export default function RedefinirSenhaScreen() {
         </View>
       </View>
       <View style={styles.bottomContainer}>
-        <TouchableOpacity style={styles.button} onPress={handleReset} disabled={isLoading}>
-          <Text style={styles.buttonText}>{isLoading ? 'Trocando...' : 'Trocar senha'}</Text>
+        <TouchableOpacity style={styles.button} onPress={handleReset} disabled={showSuccessModal}>
+          <Text style={styles.buttonText}>{showSuccessModal ? 'Trocando...' : 'Trocar senha'}</Text>
         </TouchableOpacity>
       </View>
 
@@ -143,6 +184,30 @@ export default function RedefinirSenhaScreen() {
           </View>
         </View>
       )}
+
+      {/* Modal de Loading/Sucesso */}
+      <SuccessModal
+        visible={showSuccessModal}
+        onClose={() => {}}
+        title={showSuccessState ? "Nova senha criada!" : "Redefinindo senha..."}
+        message={
+          showSuccessState 
+            ? "Sua senha foi redefinida com sucesso!" 
+            : "Aguarde enquanto processamos a sua nova senha."
+        }
+        buttonText=""
+        isLoading={!showSuccessState}
+      />
+
+      {/* Modal de Erro */}
+      <SuccessModal
+        visible={showErrorModal}
+        onClose={() => setShowErrorModal(false)}
+        title="Erro"
+        message={errorMessage}
+        buttonText="Fechar"
+        isLoading={false}
+      />
     </View>
   );
 }
@@ -230,6 +295,10 @@ const styles = StyleSheet.create({
   },
   errorBorder: {
     borderColor: 'rgb(255, 65, 65)',
+    borderWidth: 1,
+  },
+  focusedBorder: {
+    borderColor: '#F5F5F5',
     borderWidth: 1,
   },
   // Adicione os estilos do modal idênticos ao do input senha da tela de registro:
