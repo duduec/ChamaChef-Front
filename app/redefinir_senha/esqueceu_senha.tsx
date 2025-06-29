@@ -73,10 +73,6 @@ export default function ForgotPasswordScreen() {
       
       const data = await res.json();
       
-      // Log para debugging
-      console.log('Response status:', res.status);
-      console.log('Response data:', data);
-      
       // Verificar se foi sucesso
       if (res.ok && data.success === true) {
         // Muda para "Enviando código..." por mais 1 segundo
@@ -388,7 +384,7 @@ const styles = StyleSheet.create({
 
   backButton: {
     position: 'absolute',
-    top: 40,
+    top: 80,
     left: 20,
     zIndex: 1,
   },
@@ -404,7 +400,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#F5F5F5',
     textAlign: 'center',
-    marginTop: 15,
+    marginTop: 60,
   },
 
   formContainer: {
@@ -469,8 +465,9 @@ const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
     backgroundColor: '#1E1E1E', // Fundo escuro completo igual aos outros modais
-    justifyContent: 'center',
+    justifyContent: 'flex-start', // Mudado de 'center' para 'flex-start'
     alignItems: 'center',
+    paddingTop: 120, // Adiciona espaçamento do topo
   },
   modalContent: {
     backgroundColor: '#232323',

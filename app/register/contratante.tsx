@@ -1,5 +1,6 @@
 import AntDesign from '@expo/vector-icons/AntDesign';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
@@ -22,6 +23,11 @@ export default function ContratanteRoleScreen() {
   const [interestOpen, setInterestOpen] = useState(false);
   const [isRoleInvalid, setIsRoleInvalid] = useState(false);
   const [isInterestInvalid, setIsInterestInvalid] = useState(false);
+  
+  // Estados de validação positiva (bordas verdes)
+  const [isRoleValid, setIsRoleValid] = useState(false);
+  const [isInterestValid, setIsInterestValid] = useState(false);
+  
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [isClosingModal, setIsClosingModal] = useState(false);
   const [isRegistering, setIsRegistering] = useState(false);
@@ -36,6 +42,15 @@ export default function ContratanteRoleScreen() {
     userType,
     city
   } = useLocalSearchParams();
+
+  // Funções de validação
+  const validateRole = (role: string) => {
+    return role !== null && role !== '';
+  };
+
+  const validateInterest = (interest: string) => {
+    return interest !== null && interest !== '';
+  };
 
   const handleAdvance = async () => {
     let hasError = false;
@@ -61,9 +76,13 @@ export default function ContratanteRoleScreen() {
       });
       // API deu sucesso - atualizar estado do modal
       setIsRegistering(false);
-    } catch (err) {
-      console.error(err);
-      // Se deu erro, fechar modal e mostrar alerta
+      
+      // Redirecionar automaticamente após 2 segundos
+      setTimeout(() => {
+        handleSuccessModalClose();
+      }, 2000);
+    } catch (err: any) {
+      // Fechar modal e mostrar alerta de erro
       setShowSuccessModal(false);
       setIsRegistering(false);
       Alert.alert('Erro', 'Não foi possível criar a conta.');
@@ -71,10 +90,17 @@ export default function ContratanteRoleScreen() {
   };
 
   // Função para lidar com o sucesso do cadastro
-  const handleSuccessModalClose = () => {
+  const handleSuccessModalClose = async () => {
     if (isClosingModal) return; // Previne múltiplos cliques
     
     setIsClosingModal(true);
+    
+    // Limpar dados salvos no AsyncStorage
+    try {
+      await AsyncStorage.multiRemove(['registerFirstStep', 'registerSecondStep']);
+    } catch (e) {
+      // Erro silencioso ao limpar dados
+    }
     
     // Fechar modal primeiro
     setShowSuccessModal(false);
@@ -83,7 +109,7 @@ export default function ContratanteRoleScreen() {
     // Usar setTimeout para garantir que o modal feche antes da navegação
     setTimeout(() => {
       setIsClosingModal(false); // Reset do estado
-      router.replace('/home');
+      router.replace('/(tabs)/home');
     }, 100);
   };
 
@@ -99,9 +125,12 @@ export default function ContratanteRoleScreen() {
         <View style={styles.formContent}>
           <Text style={styles.inputLabel}>Qual profissional você procura?</Text>
           <TouchableOpacity
-            style={[styles.pickerWrapper, isRoleInvalid && styles.errorBorder]}
+            style={[
+              styles.pickerWrapper, 
+              isRoleInvalid && styles.errorBorder
+            ]}
             onPress={() => setRoleOpen(true)}
-            activeOpacity={0.8}
+            activeOpacity={1}
           >
             <View style={styles.customInputBox}>
               <Text style={[styles.customInputText, !role && styles.customInputPlaceholder]}>
@@ -134,15 +163,22 @@ export default function ContratanteRoleScreen() {
               { label: 'Outros', value: 'outros' },
             ]}
             value={role}
-            onSelect={v => { setRole(v); setIsRoleInvalid(false); }}
+            onSelect={v => { 
+              setRole(v); 
+              setIsRoleInvalid(false); 
+              setIsRoleValid(validateRole(v));
+            }}
             title="Qual profissional você procura?"
           />
 
           <Text style={styles.inputLabel}>Qual emprego você oferece?</Text>
           <TouchableOpacity
-            style={[styles.pickerWrapper, isInterestInvalid && styles.errorBorder]}
+            style={[
+              styles.pickerWrapper, 
+              isInterestInvalid && styles.errorBorder
+            ]}
             onPress={() => setInterestOpen(true)}
-            activeOpacity={0.8}
+            activeOpacity={1}
           >
             <View style={styles.customInputBox}>
               <Text style={[styles.customInputText, !interest && styles.customInputPlaceholder]}>
@@ -169,7 +205,11 @@ export default function ContratanteRoleScreen() {
               { label: 'Ambos', value: 'ambos' },
             ]}
             value={interest}
-            onSelect={v => { setInterest(v); setIsInterestInvalid(false); }}
+            onSelect={v => { 
+              setInterest(v); 
+              setIsInterestInvalid(false); 
+              setIsInterestValid(validateInterest(v));
+            }}
             title="Qual emprego você oferece?"
           />
         </View>
@@ -183,10 +223,9 @@ export default function ContratanteRoleScreen() {
       {showSuccessModal && !isClosingModal && (
         <SuccessModal
           visible={showSuccessModal}
-          onClose={isRegistering ? () => {} : handleSuccessModalClose}
-          title={isRegistering ? "Criando conta..." : "Sucesso!"}
-          message={isRegistering ? "Aguarde enquanto criamos sua conta..." : "Sua conta de contratante foi criada com sucesso! Bem-vindo ao ChamaChef!"}
-          buttonText={isRegistering ? "Carregando..." : "Entrar no App"}
+          onClose={handleSuccessModalClose}
+          title="Sucesso!"
+          message="Conta criada com sucesso!"
           isLoading={isRegistering}
         />
       )}
@@ -204,7 +243,7 @@ const styles = StyleSheet.create({
   },
   backButton: {
     position: 'absolute',
-    top: 40,
+    top: 80,
     left: 20,
     zIndex: 2,
   },
@@ -223,7 +262,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#fff',
     alignSelf: 'center',
-    marginTop: -30,
+    marginTop: 20,
     marginBottom: 40,
     textAlign: 'center',
   },
@@ -260,7 +299,7 @@ const styles = StyleSheet.create({
   },
   bottomContainer: {
     position: 'absolute',
-    bottom: 50,
+    bottom: 80,
     left: 0,
     right: 0,
     alignItems: 'center',
@@ -303,6 +342,10 @@ const styles = StyleSheet.create({
   },
   errorBorder: {
     borderColor: 'rgb(255, 65, 65)',
+  },
+  validBorder: {
+    borderColor: '#22c55e', // Verde quando válido
+    borderWidth: 1,
   },
   inputLabel: {
     color: 'rgba(245,245,245,0.7)',

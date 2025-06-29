@@ -33,6 +33,12 @@ export default function RegisterSecondStepScreen() {
   const [birthDateError, setBirthDateError] = useState('');
   const [phoneError, setPhoneError] = useState('');
 
+  // Estados de validação positiva (bordas verdes)
+  const [isCityValid, setIsCityValid] = useState(false);
+  const [isBirthDateValid, setIsBirthDateValid] = useState(false);
+  const [isPhoneValid, setIsPhoneValid] = useState(false);
+  const [isRoleValid, setIsRoleValid] = useState(false);
+
   // Estados de foco
   const [cityFocused, setCityFocused] = useState(false);
   const [birthDateFocused, setBirthDateFocused] = useState(false);
@@ -66,10 +72,74 @@ export default function RegisterSecondStepScreen() {
     return null;
   }
 
+  // Funções de validação simples para bordas verdes
+  const validateCity = (city: string) => {
+    return city.trim().length >= 2;
+  };
+
+  const validateBirthDate = (dateStr: string) => {
+    return isValidBirthDate(dateStr) === null;
+  };
+
+  // Função para validação em tempo real da data conforme o usuário digita
+  const validateBirthDateInRealTime = (dateStr: string) => {
+    if (!dateStr) return false;
+    
+    // Se tem pelo menos 2 caracteres, verifica o dia
+    if (dateStr.length >= 2) {
+      const dayPart = dateStr.substring(0, 2);
+      const day = parseInt(dayPart);
+      if (isNaN(day) || day < 1 || day > 31) return true; // Erro
+    }
+    
+    // Se tem pelo menos 5 caracteres (DD/MM), verifica o mês
+    if (dateStr.length >= 5) {
+      const monthPart = dateStr.substring(3, 5);
+      const month = parseInt(monthPart);
+      if (isNaN(month) || month < 1 || month > 12) return true; // Erro
+    }
+    
+    // Se tem a data completa (DD/MM/YYYY), faz validação completa
+    if (dateStr.length === 10) {
+      return isValidBirthDate(dateStr) !== null; // Erro se retornar uma mensagem de erro
+    }
+    
+    return false; // Sem erro
+  };
+
+  // Função para validação em tempo real do telefone conforme o usuário digita
+  const validatePhoneInRealTime = (phone: string) => {
+    if (!phone) return false;
+    
+    // Se tem pelo menos 4 caracteres (DD), verifica o DDD
+    if (phone.length >= 4) {
+      const dddPart = phone.substring(1, 3); // Remove o "(" e pega os 2 dígitos
+      const ddd = parseInt(dddPart);
+      // DDDs válidos no Brasil (11-99, exceto alguns números específicos)
+      if (isNaN(ddd) || ddd < 11 || ddd > 99) return true; // Erro
+    }
+    
+    // Validação completa se o telefone estiver completamente preenchido
+    if (phone.length >= 14) { // Formato mínimo: (XX) XXXX-XXXX
+      return isValidPhone(phone) !== null; // Erro se retornar uma mensagem de erro
+    }
+    
+    return false; // Sem erro
+  };
+
+  const validatePhone = (phone: string) => {
+    return isValidPhone(phone) === null;
+  };
+
+  const validateRole = (role: string | null) => {
+    return role !== null && role !== '';
+  };
+
   // Handlers
   const handleRoleSelect = (role: string) => {
     setSelectedRole(role);
     setIsRoleInvalid(false);
+    setIsRoleValid(validateRole(role));
   };
 
   const goToRolePage = () => {
@@ -117,6 +187,12 @@ export default function RegisterSecondStepScreen() {
           setBirthDate(birthDate || '');
           setPhone(phone || '');
           setSelectedRole(selectedRole || null);
+          
+          // Atualizar estados de validação
+          if (city) setIsCityValid(validateCity(city));
+          if (birthDate) setIsBirthDateValid(validateBirthDate(birthDate));
+          if (phone) setIsPhoneValid(validatePhone(phone));
+          if (selectedRole) setIsRoleValid(validateRole(selectedRole));
         }
       } catch (e) {}
     };
@@ -172,13 +248,20 @@ export default function RegisterSecondStepScreen() {
               style={[
                 styles.input,
                 isBirthDateInvalid && styles.errorBorder,
-                birthDateFocused && !isBirthDateInvalid && styles.focusedBorder
+                // Validação em tempo real - borda vermelha se valores inválidos
+                validateBirthDateInRealTime(birthDate) && styles.errorBorder,
+                birthDateFocused && !isBirthDateInvalid && !isBirthDateValid && !validateBirthDateInRealTime(birthDate) && styles.focusedBorder,
+                isBirthDateValid && styles.validBorder
               ]}
               placeholder="data de nascimento:"
               value={birthDate}
               onChangeText={text => {
                 setBirthDate(text);
-                if (isBirthDateInvalid) setIsBirthDateInvalid(false);
+                
+                const isValid = validateBirthDate(text);
+                setIsBirthDateValid(isValid);
+                
+                if (isBirthDateInvalid && isValid) setIsBirthDateInvalid(false);
                 if (birthDateError) setBirthDateError('');
               }}
               onFocus={() => setBirthDateFocused(true)}
@@ -202,13 +285,20 @@ export default function RegisterSecondStepScreen() {
               style={[
                 styles.input,
                 isPhoneInvalid && styles.errorBorder,
-                phoneFocused && !isPhoneInvalid && styles.focusedBorder
+                // Validação em tempo real - borda vermelha se DDD inválido
+                validatePhoneInRealTime(phone) && styles.errorBorder,
+                phoneFocused && !isPhoneInvalid && !isPhoneValid && !validatePhoneInRealTime(phone) && styles.focusedBorder,
+                isPhoneValid && styles.validBorder
               ]}
               placeholder="telefone:"
               value={phone}
               onChangeText={text => {
                 setPhone(text);
-                if (isPhoneInvalid) setIsPhoneInvalid(false);
+                
+                const isValid = validatePhone(text);
+                setIsPhoneValid(isValid);
+                
+                if (isPhoneInvalid && isValid) setIsPhoneInvalid(false);
                 if (phoneError) setPhoneError('');
               }}
               onFocus={() => setPhoneFocused(true)}
@@ -230,13 +320,20 @@ export default function RegisterSecondStepScreen() {
               style={[
                 styles.input,
                 isCityInvalid && styles.errorBorder,
-                cityFocused && !isCityInvalid && styles.focusedBorder
+                cityFocused && !isCityInvalid && !isCityValid && styles.focusedBorder,
+                isCityValid && styles.validBorder
               ]}
               placeholder="cidade:"
               value={city}
               onChangeText={text => {
-                setCity(text);
-                if (isCityInvalid) setIsCityInvalid(false);
+                // Capitaliza a primeira letra de cada palavra
+                const capitalizedText = text.replace(/\b\w/g, char => char.toUpperCase());
+                setCity(capitalizedText);
+                
+                const isValid = validateCity(capitalizedText);
+                setIsCityValid(isValid);
+                
+                if (isCityInvalid && isValid) setIsCityInvalid(false);
               }}
               onFocus={() => setCityFocused(true)}
               onBlur={() => setCityFocused(false)}
@@ -250,7 +347,10 @@ export default function RegisterSecondStepScreen() {
         <View style={[styles.inputWrapper, { marginTop: 10 }]}>
           <Text style={styles.inputLabel}>Tipo de perfil:</Text>
           <TouchableOpacity
-            style={[styles.pickerWrapper, isRoleInvalid && styles.errorBorder]}
+            style={[
+              styles.pickerWrapper, 
+              isRoleInvalid && styles.errorBorder
+            ]}
             onPress={() => setRoleSelectOpen(true)}
             activeOpacity={0.8}
           >
@@ -408,7 +508,7 @@ const styles = StyleSheet.create({
   },
   backButton: {
     position: 'absolute',
-    top: 40,
+    top: 80,
     left: 20,
     zIndex: 1,
   },
@@ -422,7 +522,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#F5F5F5',
     textAlign: 'center',
-    marginTop: -15,
+    marginTop: 20,
     marginBottom: 65,
   },
   formContainer: {
@@ -454,9 +554,13 @@ const styles = StyleSheet.create({
     borderColor: '#F5F5F5',
     borderWidth: 1,
   },
+  validBorder: {
+    borderColor: '#22c55e', // Verde quando válido
+    borderWidth: 1,
+  },
   bottomContainer: {
     position: 'absolute',
-    bottom: 50,
+    bottom: 80,
     left: 0,
     right: 0,
     alignItems: 'center',
@@ -483,7 +587,7 @@ const styles = StyleSheet.create({
   },
   infoIcon: {
     position: 'absolute',
-    right: 10,
+    right: 16,
     top: '50%',
     transform: [{ translateY: -10 }],
     zIndex: 2,
@@ -595,7 +699,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   profileInfoIcon: {
-    padding: 2,
+    justifyContent: 'center',
+    alignItems: 'center',
+    height: 20,
   },
   profileInfoContainer: {
     width: '100%',

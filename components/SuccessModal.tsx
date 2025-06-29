@@ -19,6 +19,9 @@ interface SuccessModalProps {
   buttonText?: string;
   isLoading?: boolean;
   isError?: boolean;
+  isEmailAlreadyRegistered?: boolean;
+  onGoToRegister?: () => void;
+  onGoToLogin?: () => void;
 }
 
 const { width } = Dimensions.get('window');
@@ -28,9 +31,12 @@ export default function SuccessModal({
   onClose,
   title = 'Sucesso!',
   message = 'Sua conta foi criada com sucesso!',
-  buttonText = 'Continuar',
+  buttonText,
   isLoading = false,
-  isError = false
+  isError = false,
+  isEmailAlreadyRegistered = false,
+  onGoToRegister,
+  onGoToLogin
 }: SuccessModalProps) {
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(0.8)).current;
@@ -40,7 +46,7 @@ export default function SuccessModal({
       // Definir valores iniciais imediatamente
       fadeAnim.setValue(1);
       scaleAnim.setValue(0.8);
-      
+
       Animated.parallel([
         Animated.timing(fadeAnim, {
           toValue: 1,
@@ -76,7 +82,7 @@ export default function SuccessModal({
       visible={visible}
       animationType="none"
       statusBarTranslucent
-      onRequestClose={onClose}
+      onRequestClose={isLoading ? undefined : onClose}
     >
       <View style={styles.overlayBase}>
         <Animated.View
@@ -105,11 +111,29 @@ export default function SuccessModal({
                 <AntDesign name="checkcircle" size={60} color="#4CAF50" />
               )}
             </View>
-            
+
             <Text style={styles.title}>{title}</Text>
             <Text style={styles.message}>{message}</Text>
             
-            {buttonText && (
+            {isEmailAlreadyRegistered ? (
+              <View style={styles.buttonContainer}>
+                <TouchableOpacity
+                  style={styles.button}
+                  onPress={onGoToRegister}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.buttonText}>Voltar ao cadastro</Text>
+                </TouchableOpacity>
+                
+                <TouchableOpacity
+                  style={[styles.button, styles.secondaryButton]}
+                  onPress={onGoToLogin}
+                  activeOpacity={0.8}
+                >
+                  <Text style={[styles.buttonText, styles.secondaryButtonText]}>Ir para login</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (buttonText && buttonText.trim() !== '') ? (
               <TouchableOpacity
                 style={[styles.button, isLoading && styles.buttonDisabled]}
                 onPress={isLoading ? undefined : onClose}
@@ -120,7 +144,7 @@ export default function SuccessModal({
                   {buttonText}
                 </Text>
               </TouchableOpacity>
-            )}
+            ) : null}
           </Animated.View>
         </Animated.View>
       </View>
@@ -173,18 +197,34 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     marginBottom: 30,
   },
+  buttonContainer: {
+    flexDirection: 'column',
+    justifyContent: 'center',
+    alignItems: 'center',
+    width: '100%',
+    gap: 15,
+  },
   button: {
     backgroundColor: '#fff',
     borderRadius: 10,
     paddingHorizontal: 40,
     paddingVertical: 15,
     minWidth: 120,
+    width: '100%',
   },
   buttonText: {
     color: '#000',
     fontSize: 16,
     fontWeight: 'bold',
     textAlign: 'center',
+  },
+  secondaryButton: {
+    backgroundColor: 'transparent',
+    borderWidth: 2,
+    borderColor: '#fff',
+  },
+  secondaryButtonText: {
+    color: '#fff',
   },
   buttonDisabled: {
     backgroundColor: 'rgba(255, 255, 255, 0.5)',

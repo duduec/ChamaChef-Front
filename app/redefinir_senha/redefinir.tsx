@@ -270,7 +270,7 @@ const styles = StyleSheet.create({
   },
   backButton: {
     position: 'absolute',
-    top: 40,
+    top: 80,
     left: 20,
     zIndex: 1,
   },
@@ -279,7 +279,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#F5F5F5',
     textAlign: 'center',
-    marginTop: 15,
+    marginTop: 60,
     marginBottom: 20,
   },
   formContainer: {

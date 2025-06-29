@@ -1,8 +1,8 @@
 import AntDesign from '@expo/vector-icons/AntDesign';
 import Octicons from '@expo/vector-icons/Octicons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useRouter } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   Modal,
   ScrollView,
@@ -12,19 +12,29 @@ import {
   TouchableOpacity,
   View
 } from 'react-native';
+import SuccessModal from '../../components/SuccessModal';
+import { useRegisterContext } from '../../contexts/RegisterContext';
+import { useRegisterFlowDetector } from '../../hooks/useRegisterFlowDetector';
+import { checkEmailExists } from '../../services/auth';
 
 export default function RegisterStartScreen() {
-  // Estados dos campos
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  const { registerData, updateRegisterData } = useRegisterContext();
+  const { isRegisterScreen } = useRegisterFlowDetector('/register/register');
+  
+  // Estados dos campos - inicializados com dados do contexto
+  const [name, setName] = useState(registerData.nome);
+  const [email, setEmail] = useState(registerData.email);
+  const [password, setPassword] = useState(registerData.senha);
+  const [confirmPassword, setConfirmPassword] = useState(registerData.confirmarSenha);
 
   // Estados de validação
   const [isNameInvalid, setIsNameInvalid] = useState(false);
   const [isEmailInvalid, setIsEmailInvalid] = useState(false);
   const [isPasswordInvalid, setIsPasswordInvalid] = useState(false);
   const [isConfirmPasswordInvalid, setIsConfirmPasswordInvalid] = useState(false);
+  const [isEmailAlreadyRegistered, setIsEmailAlreadyRegistered] = useState(false);
+  const [emailWasModified, setEmailWasModified] = useState(false);
+  const [forceUpdate, setForceUpdate] = useState(0); // Para forçar re-render
 
   // Estados de validação positiva (bordas verdes)
   const [isNameValid, setIsNameValid] = useState(false);
@@ -42,8 +52,11 @@ export default function RegisterStartScreen() {
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [isConfirmPasswordVisible, setIsConfirmPasswordVisible] = useState(false);
   const [showPasswordInfo, setShowPasswordInfo] = useState(false);
+  const [isCheckingEmail, setIsCheckingEmail] = useState(false);
+  const [showEmailExistsModal, setShowEmailExistsModal] = useState(false);
 
   const router = useRouter();
+  const params = useLocalSearchParams();
 
   // Função de validação de senha
   const validatePassword = (password: string) => {
@@ -72,6 +85,32 @@ export default function RegisterStartScreen() {
     return name.trim().length >= 2;
   };
 
+  // Função para determinar o estilo da borda do email
+  const getEmailBorderStyle = () => {
+    // 1. Se já cadastrado (detectado pela API) -> vermelho (PRIORIDADE ALTA)
+    if (isEmailAlreadyRegistered && !emailWasModified) {
+      return styles.errorBorder;
+    }
+    
+    // 2. Se focado -> borda de foco
+    if (emailFocused) {
+      return styles.focusedBorder;
+    }
+    
+    // 3. Se válido e não focado -> verde
+    if (isEmailValid && !isEmailAlreadyRegistered) {
+      return styles.validBorder;
+    }
+    
+    // 4. Se inválido -> vermelho  
+    if (isEmailInvalid) {
+      return styles.errorBorder;
+    }
+    
+    // 5. Padrão - sem borda especial
+    return null;
+  };
+
   // Carregar dados salvos ao montar a tela
   useEffect(() => {
     const loadFormData = async () => {
@@ -97,11 +136,44 @@ export default function RegisterStartScreen() {
     loadFormData();
   }, []);
 
-  // Salvar dados do formulário
+  // Salvar dados do formulário no contexto
   const saveFormData = async () => {
     try {
-      await AsyncStorage.setItem('registerForm', JSON.stringify({ name, email, password, confirmPassword }));
-    } catch (e) {}
+      await updateRegisterData({
+        nome: name,
+        email: email,
+        senha: password,
+        confirmarSenha: confirmPassword
+      });
+    } catch (e) {
+      console.error('Erro ao salvar dados no contexto:', e);
+    }
+  };
+
+  // Função para tratar quando o usuário quer corrigir o email
+  const handleCorrectEmail = () => {
+    setShowEmailExistsModal(false);
+    // Manter o estado para mostrar borda vermelha no input
+    setIsEmailAlreadyRegistered(true);
+    setEmailWasModified(false);
+  };
+
+  // Função para ir para login quando o usuário quer fazer login
+  const handleGoToLogin = async () => {
+    setShowEmailExistsModal(false);
+    // Limpa todos os dados de registro antes de sair
+    try {
+      await updateRegisterData({
+        nome: '',
+        email: '',
+        senha: '',
+        confirmarSenha: ''
+      });
+      await AsyncStorage.multiRemove(['registerForm', 'registerSecondStep', 'registerFirstStep']);
+    } catch (e) {
+      // Erro silencioso ao limpar dados
+    }
+    router.replace('/login');
   };
 
   // Validação dos campos e navegação
@@ -141,23 +213,65 @@ export default function RegisterStartScreen() {
     }
     
     if (hasError) return;
+
+    // Verificar se o email já está em uso via API
+    if (email && validateEmail(email)) {
+      setIsCheckingEmail(true);
+      try {
+        const emailExists = await checkEmailExists(email);
+        if (emailExists) {
+          setIsEmailAlreadyRegistered(true);
+          setEmailWasModified(false);
+          setShowEmailExistsModal(true);
+          setIsCheckingEmail(false);
+          return; // Bloqueia o avanço
+        }
+      } catch (error) {
+        console.warn('Erro ao verificar email:', error);
+        // Em caso de erro na verificação, permite continuar
+      }
+      setIsCheckingEmail(false);
+    }
+    
     await saveFormData();
     router.push({ pathname: '/register/register_segunda_etapa', params: { name, email, password } });
   };
 
-  // Limpar dados ao sair
-  const clearRegisterData = async () => {
-    try {
-      await AsyncStorage.removeItem('registerForm');
-      await AsyncStorage.removeItem('registerSecondStep');
-    } catch (e) {}
-  };
+  // Sincronizar dados com o contexto quando a tela for focada
+  useFocusEffect(
+    useCallback(() => {
+      // Carregar dados do contexto nos estados locais
+      setName(registerData.nome);
+      setEmail(registerData.email);
+      setPassword(registerData.senha);
+      setConfirmPassword(registerData.confirmarSenha);
+      
+      // Atualizar estados de validação
+      if (registerData.nome) setIsNameValid(validateName(registerData.nome));
+      if (registerData.email) setIsEmailValid(validateEmail(registerData.email));
+      if (registerData.senha) setIsPasswordValid(validatePassword(registerData.senha));
+      if (registerData.confirmarSenha && registerData.senha) {
+        setIsConfirmPasswordValid(registerData.confirmarSenha === registerData.senha && validatePassword(registerData.senha));
+      }
+    }, [registerData])
+  );
 
   return (
     <View style={styles.container}>
       {/* Botão de voltar */}
       <TouchableOpacity style={styles.backButton} onPress={async () => {
-        await clearRegisterData();
+        // Limpa todos os dados de registro antes de sair
+        try {
+          await updateRegisterData({
+            nome: '',
+            email: '',
+            senha: '',
+            confirmarSenha: ''
+          });
+          await AsyncStorage.multiRemove(['registerForm', 'registerSecondStep', 'registerFirstStep']);
+        } catch (e) {
+          // Erro silencioso ao limpar dados
+        }
         router.replace('/login');
       }}>
         <AntDesign name="left" size={30} color="#fff" />
@@ -200,21 +314,29 @@ export default function RegisterStartScreen() {
           <TextInput
             style={[
               styles.input,
-              isEmailInvalid && styles.errorBorder,
-              emailFocused && !isEmailInvalid && !isEmailValid && styles.focusedBorder,
-              isEmailValid && styles.validBorder
+              getEmailBorderStyle()
             ]}
             placeholder="email:"
             value={email}
             onChangeText={text => {
               setEmail(text);
-              
               const isValid = validateEmail(text);
               setIsEmailValid(isValid);
               
-              if (isEmailInvalid && isValid) setIsEmailInvalid(false);
+              // Resetar erro de formato se o email ficar válido
+              if (isEmailInvalid && isValid) {
+                setIsEmailInvalid(false);
+              }
+              
+              // Resetar erro de email já cadastrado quando o usuário modificar
+              if (isEmailAlreadyRegistered) {
+                setIsEmailAlreadyRegistered(false);
+                setEmailWasModified(true);
+              }
             }}
-            onFocus={() => setEmailFocused(true)}
+            onFocus={() => {
+              setEmailFocused(true);
+            }}
             onBlur={() => setEmailFocused(false)}
             placeholderTextColor="rgba(245, 245, 245, 0.5)"
             keyboardType="email-address"
@@ -252,6 +374,9 @@ export default function RegisterStartScreen() {
                     setIsConfirmPasswordInvalid(false);
                   }
                 }
+                
+                // Força re-render do campo de confirmação para atualizar a borda
+                setForceUpdate(prev => prev + 1);
               }}
               onFocus={() => setPasswordFocused(true)}
               onBlur={() => setPasswordFocused(false)}
@@ -278,7 +403,9 @@ export default function RegisterStartScreen() {
               style={[
                 styles.passwordInput,
                 isConfirmPasswordInvalid && styles.errorBorder,
-                confirmPasswordFocused && !isConfirmPasswordInvalid && !isConfirmPasswordValid && styles.focusedBorder,
+                // Borda vermelha se o que foi digitado não segue a sequência da senha principal
+                confirmPassword && password && !password.startsWith(confirmPassword) && styles.errorBorder,
+                confirmPasswordFocused && !isConfirmPasswordInvalid && !isConfirmPasswordValid && !(confirmPassword && password && !password.startsWith(confirmPassword)) && styles.focusedBorder,
                 isConfirmPasswordValid && styles.validBorder
               ]}
               placeholder="confirmar senha:"
@@ -314,8 +441,14 @@ export default function RegisterStartScreen() {
 
       {/* Botão avançar */}
       <View style={styles.bottomContainer}>
-        <TouchableOpacity style={styles.button} onPress={validateFields}>
-          <Text style={styles.buttonText}>Avançar</Text>
+        <TouchableOpacity 
+          style={[styles.button, isCheckingEmail && styles.buttonDisabled]} 
+          onPress={validateFields}
+          disabled={isCheckingEmail}
+        >
+          <Text style={styles.buttonText}>
+            {isCheckingEmail ? 'Verificando...' : 'Avançar'}
+          </Text>
         </TouchableOpacity>
       </View>
 
@@ -345,6 +478,18 @@ export default function RegisterStartScreen() {
           </View>
         </View>
       </Modal>
+
+      {/* Modal de email já existente */}
+      <SuccessModal 
+        visible={showEmailExistsModal}
+        title="Email já cadastrado"
+        message="Esse email já está em uso. Você pode corrigir o email ou fazer login se já possui uma conta."
+        isError={true}
+        isEmailAlreadyRegistered={true}
+        onGoToRegister={handleCorrectEmail}
+        onGoToLogin={handleGoToLogin}
+        onClose={handleCorrectEmail}
+      />
     </View>
   );
 }
@@ -358,7 +503,7 @@ const styles = StyleSheet.create({
   },
   backButton: {
     position: 'absolute',
-    top: 40,
+    top: 80,
     left: 20,
     zIndex: 1,
   },
@@ -372,7 +517,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#F5F5F5',
     textAlign: 'center',
-    marginTop: -15,
+    marginTop: 20,
     marginBottom: 65,
   },
   formContainer: {
@@ -399,6 +544,12 @@ const styles = StyleSheet.create({
   },
   errorBorder: {
     borderColor: 'rgb(255, 65, 65)',
+  },
+  errorMessage: {
+    color: 'rgb(255, 65, 65)',
+    fontSize: 12,
+    marginTop: 5,
+    marginLeft: 16,
   },
   focusedBorder: {
     borderColor: '#F5F5F5',
@@ -431,7 +582,7 @@ const styles = StyleSheet.create({
   },
   eyeIcon: {
     position: 'absolute',
-    right: 45,
+    right: 55,
     top: '50%',
     transform: [{ translateY: -12 }],
   },
@@ -442,7 +593,7 @@ const styles = StyleSheet.create({
   },
   infoIcon: {
     position: 'absolute',
-    right: 10,
+    right: 16,
     top: '50%',
     transform: [{ translateY: -12 }],
     zIndex: 2,
@@ -455,7 +606,7 @@ const styles = StyleSheet.create({
   },
   bottomContainer: {
     position: 'absolute',
-    bottom: 50,
+    bottom: 80,
     left: 0,
     right: 0,
     alignItems: 'center',
@@ -468,6 +619,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: -3,
+  },
+  buttonDisabled: {
+    backgroundColor: '#cccccc',
   },
   buttonText: {
     color: '#000',

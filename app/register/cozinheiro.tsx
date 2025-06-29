@@ -23,6 +23,11 @@ export default function CozinheiroRoleScreen() {
   const [interestOpen, setInterestOpen] = useState(false);
   const [isRoleInvalid, setIsRoleInvalid] = useState(false);
   const [isInterestInvalid, setIsInterestInvalid] = useState(false);
+  
+  // Estados de validação positiva (bordas verdes)
+  const [isRoleValid, setIsRoleValid] = useState(false);
+  const [isInterestValid, setIsInterestValid] = useState(false);
+  
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [isClosingModal, setIsClosingModal] = useState(false);
   const [isRegistering, setIsRegistering] = useState(false);
@@ -38,6 +43,15 @@ export default function CozinheiroRoleScreen() {
     city
   } = useLocalSearchParams();
 
+  // Funções de validação
+  const validateRole = (role: string) => {
+    return role !== null && role !== '';
+  };
+
+  const validateInterest = (interest: string) => {
+    return interest !== null && interest !== '';
+  };
+
   React.useEffect(() => {
     // Carrega dados salvos ao entrar na tela
     (async () => {
@@ -46,6 +60,10 @@ export default function CozinheiroRoleScreen() {
         const data = JSON.parse(saved);
         setRole(data.role || '');
         setInterest(data.interest || '');
+        
+        // Atualizar estados de validação
+        if (data.role) setIsRoleValid(validateRole(data.role));
+        if (data.interest) setIsInterestValid(validateInterest(data.interest));
       }
     })();
   }, []);
@@ -78,16 +96,18 @@ export default function CozinheiroRoleScreen() {
       role,
       interest
     };
-    // Debug: confira se não há campos extras
-    console.log('Dados enviados para API:', dadosCadastro);
+    
     try {
       const result = await registerUser(dadosCadastro);
-      console.log('Resposta do registerUser:', result);
       // API deu sucesso - atualizar estado do modal
       setIsRegistering(false);
+      
+      // Redirecionar automaticamente após 2 segundos
+      setTimeout(() => {
+        handleSuccessModalClose();
+      }, 2000);
     } catch (err: any) {
-      console.error('Erro ao registrar usuário:', err);
-      // Se deu erro, fechar modal e mostrar alerta
+      // Fechar modal e mostrar alerta de erro
       setShowSuccessModal(false);
       setIsRegistering(false);
       let msg = 'Não foi possível criar a conta.';
@@ -110,16 +130,23 @@ export default function CozinheiroRoleScreen() {
         interest: '',
       }));
     } catch (e) {
-      console.error('Erro ao limpar AsyncStorage:', e);
+      // Erro silencioso ao limpar AsyncStorage
     }
     router.replace('/register/register_segunda_etapa');
   };
 
   // Função para lidar com o sucesso do cadastro
-  const handleSuccessModalClose = () => {
+  const handleSuccessModalClose = async () => {
     if (isClosingModal) return; // Previne múltiplos cliques
     
     setIsClosingModal(true);
+    
+    // Limpar dados salvos no AsyncStorage
+    try {
+      await AsyncStorage.multiRemove(['registerFirstStep', 'registerSecondStep']);
+    } catch (e) {
+      // Erro silencioso ao limpar dados
+    }
     
     // Fechar modal primeiro
     setShowSuccessModal(false);
@@ -128,7 +155,7 @@ export default function CozinheiroRoleScreen() {
     // Usar setTimeout para garantir que o modal feche antes da navegação
     setTimeout(() => {
       setIsClosingModal(false); // Reset do estado
-      router.replace('/home');
+      router.replace('/(tabs)/home');
     }, 100);
   };
 
@@ -144,9 +171,12 @@ export default function CozinheiroRoleScreen() {
         <View style={styles.formContent}>
           <Text style={styles.inputLabel}>Qual é o seu cargo?</Text>
           <TouchableOpacity
-            style={[styles.pickerWrapper, isRoleInvalid && styles.errorBorder]}
+            style={[
+              styles.pickerWrapper, 
+              isRoleInvalid && styles.errorBorder
+            ]}
             onPress={() => setRoleOpen(true)}
-            activeOpacity={0.8}
+            activeOpacity={1}
           >
             <View style={styles.customInputBox}>
               <Text style={[styles.customInputText, !role && styles.customInputPlaceholder]}>
@@ -179,15 +209,22 @@ export default function CozinheiroRoleScreen() {
               { label: 'Outros', value: 'outros' },
             ]}
             value={role}
-            onSelect={v => { setRole(v); setIsRoleInvalid(false); }}
+            onSelect={v => { 
+              setRole(v); 
+              setIsRoleInvalid(false); 
+              setIsRoleValid(validateRole(v));
+            }}
             title="Qual é o seu cargo?"
           />
 
           <Text style={styles.inputLabel}>O que você busca?</Text>
           <TouchableOpacity
-            style={[styles.pickerWrapper, isInterestInvalid && styles.errorBorder]}
+            style={[
+              styles.pickerWrapper, 
+              isInterestInvalid && styles.errorBorder
+            ]}
             onPress={() => setInterestOpen(true)}
-            activeOpacity={0.8}
+            activeOpacity={1}
           >
             <View style={styles.customInputBox}>
               <Text style={[styles.customInputText, !interest && styles.customInputPlaceholder]}>
@@ -214,7 +251,11 @@ export default function CozinheiroRoleScreen() {
               { label: 'Ambos', value: 'ambos' },
             ]}
             value={interest}
-            onSelect={v => { setInterest(v); setIsInterestInvalid(false); }}
+            onSelect={v => { 
+              setInterest(v); 
+              setIsInterestInvalid(false); 
+              setIsInterestValid(validateInterest(v));
+            }}
             title="O que você busca?"
           />
         </View>
@@ -229,10 +270,9 @@ export default function CozinheiroRoleScreen() {
       {showSuccessModal && !isClosingModal && (
         <SuccessModal
           visible={showSuccessModal}
-          onClose={isRegistering ? () => {} : handleSuccessModalClose}
-          title={isRegistering ? "Criando conta..." : "Sucesso!"}
-          message={isRegistering ? "Aguarde enquanto criamos sua conta..." : "Sua conta de cozinheiro foi criada com sucesso! Bem-vindo ao ChamaChef!"}
-          buttonText={isRegistering ? "Carregando..." : "Entrar no App"}
+          onClose={handleSuccessModalClose}
+          title="Sucesso!"
+          message="Conta criada com sucesso!"
           isLoading={isRegistering}
         />
       )}
@@ -250,7 +290,7 @@ const styles = StyleSheet.create({
   },
   backButton: {
     position: 'absolute',
-    top: 40,
+    top: 80,
     left: 20,
     zIndex: 2,
   },
@@ -269,7 +309,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#fff',
     alignSelf: 'center',
-    marginTop: -30,
+    marginTop: 20,
     marginBottom: 40,
     textAlign: 'center',
   },
@@ -306,7 +346,7 @@ const styles = StyleSheet.create({
   },
   bottomContainer: {
     position: 'absolute',
-    bottom: 50,
+    bottom: 80,
     left: 0,
     right: 0,
     alignItems: 'center',
@@ -404,5 +444,9 @@ const styles = StyleSheet.create({
   },
   errorBorder: {
     borderColor: 'rgb(255, 65, 65)',
+  },
+  validBorder: {
+    borderColor: '#22c55e', // Verde quando válido
+    borderWidth: 1,
   },
 });

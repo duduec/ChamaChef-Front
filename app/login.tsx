@@ -9,8 +9,13 @@ import {
   TouchableOpacity,
   View
 } from 'react-native';
+import SuccessModal from '../components/SuccessModal';
+import { useRegisterFlowDetector } from '../hooks/useRegisterFlowDetector';
 
 export default function LoginScreen() {
+  // Hook para detectar saída do fluxo de registro
+  const { isRegisterScreen } = useRegisterFlowDetector('/login');
+
   // Hooks de navegação e estado
   const router = useRouter();
   const [email, setEmail] = useState('');
@@ -18,20 +23,40 @@ export default function LoginScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [isEmailInvalid, setIsEmailInvalid] = useState(false);
   const [isPasswordInvalid, setIsPasswordInvalid] = useState(false);
+  const [isPasswordWeak, setIsPasswordWeak] = useState(false); // Para validação em tempo real
   const [emailFocused, setEmailFocused] = useState(false);
   const [passwordFocused, setPasswordFocused] = useState(false);
+  
+  // Estados para o modal de erro
+  const [showErrorModal, setShowErrorModal] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+  
+  // Estados para o modal de carregamento/sucesso
+  const [showLoadingModal, setShowLoadingModal] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [loadingMessage, setLoadingMessage] = useState('');
+  const [userName, setUserName] = useState('');
 
   // Limpa os erros ao focar na tela
   useFocusEffect(
     React.useCallback(() => {
       setIsEmailInvalid(false);
       setIsPasswordInvalid(false);
+      setIsPasswordWeak(false);
+      setShowErrorModal(false);
+      setShowLoadingModal(false);
     }, [])
   );
 
   // Handler de login
   const handleLogin = async () => {
-    console.log('Tentando logar...');
+    // Limpar estados anteriores
+    setIsEmailInvalid(false);
+    setIsPasswordInvalid(false);
+    setIsPasswordWeak(false);
+    setShowErrorModal(false);
+    setErrorMessage('');
+    
     let hasError = false;
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setIsEmailInvalid(true);
@@ -39,13 +64,27 @@ export default function LoginScreen() {
     } else {
       setIsEmailInvalid(false);
     }
+    
     if (!password) {
       setIsPasswordInvalid(true);
       hasError = true;
+    } else if (!validatePassword(password)) {
+      setIsPasswordWeak(true);
+      setErrorMessage('A senha deve ter pelo menos 8 caracteres, incluindo maiúsculas, minúsculas, números e símbolos.');
+      setShowErrorModal(true);
+      hasError = true;
     } else {
       setIsPasswordInvalid(false);
+      setIsPasswordWeak(false);
     }
+    
     if (hasError) return;
+
+    // Mostrar modal de carregamento
+    setIsLoading(true);
+    setLoadingMessage('Verificando dados...');
+    setShowLoadingModal(true);
+
     try {
       const response = await fetch('http://192.168.0.142:3333/api/login', {
         method: 'POST',
@@ -53,22 +92,93 @@ export default function LoginScreen() {
         body: JSON.stringify({ email, password }),
       });
       const data = await response.json();
-      console.log('Resposta da API:', data);
+      
       if (!response.ok) {
-        // Mostra bordas vermelhas nos inputs quando dados estão incorretos
-        setIsEmailInvalid(true);
-        setIsPasswordInvalid(true);
-        console.error('Erro no login:', data.error || 'Falha ao fazer login');
+        // Fechar modal de carregamento
+        setShowLoadingModal(false);
+        setIsLoading(false);
+        
+        // Verifica se é erro de email não cadastrado
+        if (data.error && (data.error.includes('não encontrado') || data.error.includes('não cadastrado') || data.error.includes('Email não encontrado'))) {
+          setErrorMessage('Email não cadastrado. Crie uma conta ou revise o email digitado.');
+          setShowErrorModal(true);
+          setIsEmailInvalid(true);
+        } 
+        // Verifica se é erro de senha incorreta
+        else if (data.error && (data.error.includes('senha incorreta') || data.error.includes('Senha incorreta') || data.error.includes('senha inválida') || data.error.includes('Senha inválida') || data.error.includes('senha errada'))) {
+          setErrorMessage('Senha incorreta. Revise a senha digitada ou redefina a sua senha.');
+          setShowErrorModal(true);
+          setIsPasswordInvalid(true);
+        } 
+        else {
+          // Outros erros genéricos
+          setErrorMessage('Erro no login. Verifique seus dados.');
+          setShowErrorModal(true);
+          setIsEmailInvalid(true);
+          setIsPasswordInvalid(true);
+        }
         return;
       }
-      // Remove alert de sucesso, vai direto para home
-      router.replace('/home');
+
+      // Login bem-sucedido - mostrar mensagem de sucesso
+      setIsLoading(false);
+      
+      // Limpar qualquer estado de erro anterior
+      setIsEmailInvalid(false);
+      setIsPasswordInvalid(false);
+      setShowErrorModal(false);
+      setErrorMessage('');
+      
+      setUserName(data.user?.name || data.name || 'Chef'); // Tenta pegar o nome do usuário da resposta
+      setLoadingMessage(`Login concluído!\nBem-vindo ${data.user?.name || data.name || 'Chef'}!`);
+      
+      // Aguardar 2 segundos antes de redirecionar
+      setTimeout(() => {
+        setShowLoadingModal(false);
+        setIsLoading(false);
+        setLoadingMessage('');
+        setUserName('');
+        router.replace('/home');
+      }, 2000);
+
     } catch (err) {
-      console.error('Erro ao tentar logar:', err);
+      // Fechar modal de carregamento
+      setShowLoadingModal(false);
+      setIsLoading(false);
+      
       // Mostra bordas vermelhas nos inputs quando há erro de conexão
       setIsEmailInvalid(true);
       setIsPasswordInvalid(true);
+      setErrorMessage('Erro de conexão. Tente novamente.');
+      setShowErrorModal(true);
     }
+  };
+
+  // Função para validar requisitos da senha
+  const validatePassword = (password: string) => {
+    const minLength = password.length >= 8;
+    const hasUpperCase = /[A-Z]/.test(password);
+    const hasLowerCase = /[a-z]/.test(password);
+    const hasNumber = /\d/.test(password);
+    const hasSpecialChar = /[!@#$%^&*(),.?":{}|<>]/.test(password);
+    
+    return minLength && hasUpperCase && hasLowerCase && hasNumber && hasSpecialChar;
+  };
+
+  // Função para fechar o modal de erro
+  const handleCloseErrorModal = () => {
+    setShowErrorModal(false);
+    setErrorMessage('');
+    // Mantém os estados de erro para que as bordas vermelhas permaneçam
+    // isEmailInvalid, isPasswordInvalid e isPasswordWeak permanecem como estão
+  };
+
+  // Função para fechar o modal de carregamento
+  const handleCloseLoadingModal = () => {
+    setShowLoadingModal(false);
+    setIsLoading(false);
+    setLoadingMessage('');
+    setUserName('');
   };
 
   return (
@@ -85,13 +195,14 @@ export default function LoginScreen() {
             style={[
               styles.input,
               emailFocused && !isEmailInvalid && styles.focusedBorder,
-              isEmailInvalid && styles.errorBorder // Erro sempre sobrepõe
+              isEmailInvalid && styles.errorBorder // Erro sempre sobrepõe, mesmo com foco
             ]}
             placeholderTextColor="rgba(245, 245, 245, 0.5)"
             value={email}
             onChangeText={text => {
               setEmail(text);
-              if (isEmailInvalid) setIsEmailInvalid(false);
+              // Só remove o erro quando o usuário digita algo novo
+              if (isEmailInvalid && text.length > 0) setIsEmailInvalid(false);
             }}
             onFocus={() => setEmailFocused(true)}
             onBlur={() => setEmailFocused(false)}
@@ -104,15 +215,28 @@ export default function LoginScreen() {
           <TextInput
             style={[
               styles.passwordInput,
-              passwordFocused && !isPasswordInvalid && styles.focusedBorder,
-              isPasswordInvalid && styles.errorBorder // Erro sempre sobrepõe
+              passwordFocused && !isPasswordInvalid && !isPasswordWeak && styles.focusedBorder,
+              (isPasswordInvalid || isPasswordWeak) && styles.errorBorder // Erro sempre sobrepõe, mesmo com foco
             ]}
             placeholder="senha:"
             placeholderTextColor="rgba(245, 245, 245, 0.5)"
             value={password}
             onChangeText={text => {
               setPassword(text);
-              if (isPasswordInvalid) setIsPasswordInvalid(false);
+              
+              // Validação em tempo real da força da senha
+              if (text.length > 0) {
+                const isValid = validatePassword(text);
+                setIsPasswordWeak(!isValid);
+                
+                // Só remove erro de login se a senha estiver forte
+                if (isPasswordInvalid && isValid) {
+                  setIsPasswordInvalid(false);
+                }
+              } else {
+                setIsPasswordWeak(false);
+                setIsPasswordInvalid(false);
+              }
             }}
             onFocus={() => setPasswordFocused(true)}
             onBlur={() => setPasswordFocused(false)}
@@ -157,6 +281,29 @@ export default function LoginScreen() {
           </TouchableOpacity>
         </View>
       </View>
+      
+      {/* Modal de carregamento/sucesso */}
+      {showLoadingModal && !showErrorModal && (
+        <SuccessModal
+          visible={showLoadingModal}
+          onClose={handleCloseLoadingModal}
+          title={isLoading ? "Verificando..." : "Sucesso!"}
+          message={loadingMessage}
+          isLoading={isLoading}
+        />
+      )}
+      
+      {/* Modal de erro */}
+      {showErrorModal && !showLoadingModal && (
+        <SuccessModal
+          visible={showErrorModal}
+          onClose={handleCloseErrorModal}
+          title="Atenção"
+          message={errorMessage}
+          buttonText="Fechar"
+          isError={true}
+        />
+      )}
     </View>
   );
 }
@@ -166,12 +313,12 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#1E1E1E',
     paddingHorizontal: 24,
-    paddingTop: 50,
+    paddingTop: 80,
     alignItems: 'center',
   },
   backButton: {
     position: 'absolute',
-    top: 40,
+    top: 80,
     left: 20,
     zIndex: 1,
   },
@@ -185,7 +332,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#F5F5F5',
     textAlign: 'center',
-    marginTop: 15,
+    marginTop: 40,
     marginBottom: 20,
   },
   formContainer: {
@@ -261,7 +408,7 @@ const styles = StyleSheet.create({
   },
   bottomContainer: {
     position: 'absolute',
-    bottom: 40, 
+    bottom: 60, 
     left: 0,
     right: 0,
     alignItems: 'center',
@@ -270,7 +417,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
-    bottom: 35, 
+    bottom: 60, 
     alignItems: 'center',
   },
   button: {

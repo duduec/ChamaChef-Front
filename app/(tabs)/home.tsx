@@ -1,6 +1,7 @@
 // app/home.tsx
 import { useRouter } from 'expo-router';
 import React from 'react';
+import { useRegisterFlowDetector } from '../../hooks/useRegisterFlowDetector';
 
 import {
   Image,
@@ -13,6 +14,8 @@ import {
 
 export default function HomeScreen() {
   const router = useRouter();
+  // Hook para detectar saída do fluxo de registro
+  const { isRegisterScreen } = useRegisterFlowDetector('/home');
 
   return (
     <View style={styles.container}>

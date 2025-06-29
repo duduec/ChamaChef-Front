@@ -1,7 +1,6 @@
-import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, Image, StyleSheet } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import TagsSelector from '../../components/TagsSelector';
+import React, { useState } from 'react';
+import { Image, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 
 const mockUserType: 'contratante' | 'chef' = 'contratante'; // simula o tipo do usuário por enquanto
@@ -24,11 +23,7 @@ export default function NewPostScreen() {
   };
 
   const handlePost = () => {
-    console.log({
-      caption,
-      image,
-      tags: isRecruiter ? tags : [],
-    });
+    // Dados para criar o post: caption, image, tags: isRecruiter ? tags : []
   };
 
   return (

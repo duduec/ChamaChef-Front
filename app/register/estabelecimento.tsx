@@ -1,5 +1,6 @@
 import AntDesign from '@expo/vector-icons/AntDesign';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
@@ -25,6 +26,12 @@ export default function EstabelecimentoScreen() {
   const [isRoleInvalid, setIsRoleInvalid] = useState(false);
   const [isInterestInvalid, setIsInterestInvalid] = useState(false);
   const [isNameInvalid, setIsNameInvalid] = useState(false);
+  
+  // Estados de validação positiva (bordas verdes)
+  const [isRoleValid, setIsRoleValid] = useState(false);
+  const [isInterestValid, setIsInterestValid] = useState(false);
+  const [isNameValid, setIsNameValid] = useState(false);
+  
   const [establishmentNameFocused, setEstablishmentNameFocused] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [isClosingModal, setIsClosingModal] = useState(false);
@@ -32,6 +39,19 @@ export default function EstabelecimentoScreen() {
 
   const router = useRouter();
   const { name, email, phone, birthDate, password, userType, city } = useLocalSearchParams();
+
+  // Funções de validação
+  const validateEstablishmentName = (name: string) => {
+    return name.trim().length >= 2;
+  };
+
+  const validateRole = (role: string) => {
+    return role !== null && role !== '';
+  };
+
+  const validateInterest = (interest: string) => {
+    return interest !== null && interest !== '';
+  };
 
   const handleAdvance = async () => {
     let hasError = false;
@@ -59,9 +79,13 @@ export default function EstabelecimentoScreen() {
       });
       // API deu sucesso - atualizar estado do modal
       setIsRegistering(false);
-    } catch (err) {
-      console.error(err);
-      // Se deu erro, fechar modal e mostrar alerta
+      
+      // Redirecionar automaticamente após 2 segundos
+      setTimeout(() => {
+        handleSuccessModalClose();
+      }, 2000);
+    } catch (err: any) {
+      // Fechar modal e mostrar alerta de erro
       setShowSuccessModal(false);
       setIsRegistering(false);
       Alert.alert('Erro', 'Não foi possível criar a conta.');
@@ -69,10 +93,17 @@ export default function EstabelecimentoScreen() {
   };
 
   // Função para lidar com o sucesso do cadastro
-  const handleSuccessModalClose = () => {
+  const handleSuccessModalClose = async () => {
     if (isClosingModal) return; // Previne múltiplos cliques
     
     setIsClosingModal(true);
+    
+    // Limpar dados salvos no AsyncStorage
+    try {
+      await AsyncStorage.multiRemove(['registerFirstStep', 'registerSecondStep']);
+    } catch (e) {
+      // Erro silencioso ao limpar dados
+    }
     
     // Fechar modal primeiro
     setShowSuccessModal(false);
@@ -81,7 +112,7 @@ export default function EstabelecimentoScreen() {
     // Usar setTimeout para garantir que o modal feche antes da navegação
     setTimeout(() => {
       setIsClosingModal(false); // Reset do estado
-      router.replace('/home');
+      router.replace('/(tabs)/home');
     }, 100);
   };
 
@@ -101,20 +132,33 @@ export default function EstabelecimentoScreen() {
             style={[
               styles.input, 
               isNameInvalid && styles.errorBorder,
-              establishmentNameFocused && !isNameInvalid && styles.focusedBorder
+              establishmentNameFocused && !isNameInvalid && !isNameValid && styles.focusedBorder,
+              isNameValid && styles.validBorder
             ]}
             placeholder="Digite o nome do seu estabelecimento"
             placeholderTextColor="#999"
             value={establishmentName}
-            onChangeText={t => { setEstablishmentName(t); setIsNameInvalid(false); }}
+            onChangeText={t => { 
+              // Capitaliza a primeira letra de cada palavra
+              const capitalizedText = t.replace(/\b\w/g, char => char.toUpperCase());
+              setEstablishmentName(capitalizedText); 
+              
+              const isValid = validateEstablishmentName(capitalizedText);
+              setIsNameValid(isValid);
+              
+              if (isNameInvalid && isValid) setIsNameInvalid(false); 
+            }}
             onFocus={() => setEstablishmentNameFocused(true)}
             onBlur={() => setEstablishmentNameFocused(false)}
           />
           <Text style={styles.inputLabel}>Qual profissional você procura?</Text>
           <TouchableOpacity
-            style={[styles.pickerWrapper, isRoleInvalid && styles.errorBorder]}
+            style={[
+              styles.pickerWrapper, 
+              isRoleInvalid && styles.errorBorder
+            ]}
             onPress={() => setRoleOpen(true)}
-            activeOpacity={0.8}
+            activeOpacity={1}
           >
             <View style={styles.customInputBox}>
               <Text style={[styles.customInputText, !role && styles.customInputPlaceholder]}>
@@ -147,14 +191,21 @@ export default function EstabelecimentoScreen() {
               { label: 'Outros', value: 'outros' },
             ]}
             value={role}
-            onSelect={v => { setRole(v); setIsRoleInvalid(false); }}
+            onSelect={v => { 
+              setRole(v); 
+              setIsRoleInvalid(false); 
+              setIsRoleValid(validateRole(v));
+            }}
             title="Qual profissional você procura?"
           />
           <Text style={styles.inputLabel}>Qual emprego você oferece?</Text>
           <TouchableOpacity
-            style={[styles.pickerWrapper, isInterestInvalid && styles.errorBorder]}
+            style={[
+              styles.pickerWrapper, 
+              isInterestInvalid && styles.errorBorder
+            ]}
             onPress={() => setInterestOpen(true)}
-            activeOpacity={0.8}
+            activeOpacity={1}
           >
             <View style={styles.customInputBox}>
               <Text style={[styles.customInputText, !interest && styles.customInputPlaceholder]}>
@@ -181,7 +232,11 @@ export default function EstabelecimentoScreen() {
               { label: 'Ambos', value: 'ambos' },
             ]}
             value={interest}
-            onSelect={v => { setInterest(v); setIsInterestInvalid(false); }}
+            onSelect={v => { 
+              setInterest(v); 
+              setIsInterestInvalid(false); 
+              setIsInterestValid(validateInterest(v));
+            }}
             title="Qual emprego você oferece?"
           />
         </View>
@@ -195,10 +250,9 @@ export default function EstabelecimentoScreen() {
       {showSuccessModal && !isClosingModal && (
         <SuccessModal
           visible={showSuccessModal}
-          onClose={isRegistering ? () => {} : handleSuccessModalClose}
-          title={isRegistering ? "Criando conta..." : "Sucesso!"}
-          message={isRegistering ? "Aguarde enquanto criamos sua conta..." : "Sua conta de estabelecimento foi criada com sucesso! Bem-vindo ao ChamaChef!"}
-          buttonText={isRegistering ? "Carregando..." : "Entrar no App"}
+          onClose={handleSuccessModalClose}
+          title="Sucesso!"
+          message="Conta criada com sucesso!"
           isLoading={isRegistering}
         />
       )}
@@ -216,7 +270,7 @@ const styles = StyleSheet.create({
   },
   backButton: {
     position: 'absolute',
-    top: 40,
+    top: 80,
     left: 20,
     zIndex: 2,
   },
@@ -235,7 +289,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#fff',
     alignSelf: 'center',
-    marginTop: -30,
+    marginTop: 20,
     marginBottom: 40,
     textAlign: 'center',
   },
@@ -282,7 +336,7 @@ const styles = StyleSheet.create({
   },
   bottomContainer: {
     position: 'absolute',
-    bottom: 50,
+    bottom: 80,
     left: 0,
     right: 0,
     alignItems: 'center',
@@ -329,5 +383,9 @@ const styles = StyleSheet.create({
   focusedBorder: {
     borderColor: '#F5F5F5',
     borderWidth: 1.5,
+  },
+  validBorder: {
+    borderColor: '#22c55e', // Verde quando válido
+    borderWidth: 1,
   },
 });

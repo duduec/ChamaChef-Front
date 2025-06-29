@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-start',
     width: '100%',
     paddingHorizontal: 20,
-    paddingTop: 60,
+    paddingTop: 100,
     paddingBottom: 120, // Espaço para o botão fixo
   },
   headerSection: {
@@ -223,7 +223,7 @@ const styles = StyleSheet.create({
   },
   titleLogoContainer: {
     alignItems: 'center',
-    marginTop: 20,
+    marginTop: 40,
   },
   logoSection: {
     alignItems: 'center',
