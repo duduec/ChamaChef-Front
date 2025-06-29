@@ -309,8 +309,8 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#fff',
     alignSelf: 'center',
-    marginTop: 20,
-    marginBottom: 40,
+    marginTop: 28, // Subido para deixar o título mais próximo do topo
+    marginBottom: 30,
     textAlign: 'center',
   },
   formContent: {

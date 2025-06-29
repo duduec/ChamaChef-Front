@@ -485,7 +485,7 @@ export default function RegisterSecondStepScreen() {
               
               <View style={styles.profileObservation}>
                 <Text style={styles.profileObservationText}>
-                  <Text style={styles.profileObservationBold}>Obs:</Text> Não será possível alterar o tipo de perfil após a criação da conta.
+                  <Text style={{ fontWeight: 'bold' }}>Obs:</Text> Não será possível alterar o tipo de perfil após a criação da conta.
                 </Text>
               </View>
             </View>
@@ -522,7 +522,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#F5F5F5',
     textAlign: 'center',
-    marginTop: 20,
+    marginTop: 48, // Ajustado para padronizar com register.tsx
     marginBottom: 65,
   },
   formContainer: {
@@ -740,9 +740,5 @@ const styles = StyleSheet.create({
     color: 'rgba(245, 245, 245, 0.8)',
     textAlign: 'center',
     lineHeight: 20,
-  },
-  profileObservationBold: {
-    fontWeight: 'bold',
-    color: '#E76F51',
   },
 });

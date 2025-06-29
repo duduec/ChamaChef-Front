@@ -51,7 +51,7 @@ export default function LoginScreen() {
   // Handler de login
   const handleLogin = async () => {
     // Limpar estados anteriores
-    setIsEmailInvalid(false);
+    setIsEmailInvalid
     setIsPasswordInvalid(false);
     setIsPasswordWeak(false);
     setShowErrorModal(false);
@@ -215,8 +215,8 @@ export default function LoginScreen() {
           <TextInput
             style={[
               styles.passwordInput,
-              passwordFocused && !isPasswordInvalid && !isPasswordWeak && styles.focusedBorder,
-              (isPasswordInvalid || isPasswordWeak) && styles.errorBorder // Erro sempre sobrepõe, mesmo com foco
+              passwordFocused && styles.focusedBorder, // Sempre mostra a borda branca enquanto digita
+              !passwordFocused && (isPasswordInvalid || isPasswordWeak) && styles.errorBorder // Borda vermelha só quando não está focado
             ]}
             placeholder="senha:"
             placeholderTextColor="rgba(245, 245, 245, 0.5)"
@@ -332,7 +332,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#F5F5F5',
     textAlign: 'center',
-    marginTop: 40,
+    marginTop: 48, // Padronizado com o título do register
     marginBottom: 20,
   },
   formContainer: {

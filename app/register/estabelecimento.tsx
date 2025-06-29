@@ -289,8 +289,8 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#fff',
     alignSelf: 'center',
-    marginTop: 20,
-    marginBottom: 40,
+    marginTop: 28,
+    marginBottom: 30,
     textAlign: 'center',
   },
   formContent: {

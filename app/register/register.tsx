@@ -517,7 +517,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#F5F5F5',
     textAlign: 'center',
-    marginTop: 20,
+    marginTop: 48, // aumentado para descer mais o título
     marginBottom: 65,
   },
   formContainer: {

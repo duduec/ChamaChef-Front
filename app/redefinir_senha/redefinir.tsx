@@ -106,6 +106,25 @@ export default function RedefinirSenhaScreen() {
     }
   };
 
+  const handleConfirmPasswordChange = (text: string) => {
+    setConfirmPassword(text);
+    const isPasswordValidated = validatePassword(password);
+    // Verde enquanto o texto digitado for exatamente o início da senha principal
+    if (text.length > 0 && password.startsWith(text)) {
+      setIsConfirmInvalid(false);
+      setIsConfirmPasswordValid(false); // Só fica verde mesmo quando for igual e válida
+      if (text === password && isPasswordValidated) {
+        setIsConfirmPasswordValid(true);
+      }
+    } else if (text.length > 0) {
+      setIsConfirmInvalid(true);
+      setIsConfirmPasswordValid(false);
+    } else {
+      setIsConfirmInvalid(false);
+      setIsConfirmPasswordValid(false);
+    }
+  };
+
   return (
     <View style={styles.container}>
       <TouchableOpacity style={styles.backButton} onPress={() => router.replace('/login')} hitSlop={{ top: 16, bottom: 16, left: 16, right: 16 }}>
@@ -175,17 +194,7 @@ export default function RedefinirSenhaScreen() {
                 { paddingRight: 110 }
               ]}
               value={confirmPassword}
-              onChangeText={text => {
-                setConfirmPassword(text);
-                const isPasswordValidated = validatePassword(password);
-                const isConfirmValid = text === password && isPasswordValidated;
-                setIsConfirmPasswordValid(isConfirmValid);
-                
-                // Remove erro apenas se as senhas coincidirem e a senha principal for válida
-                if (isConfirmInvalid && isConfirmValid) {
-                  setIsConfirmInvalid(false);
-                }
-              }}
+              onChangeText={handleConfirmPasswordChange}
               onFocus={() => setConfirmPasswordFocused(true)}
               onBlur={() => setConfirmPasswordFocused(false)}
               secureTextEntry={!isConfirmPasswordVisible}
@@ -250,7 +259,7 @@ export default function RedefinirSenhaScreen() {
       <SuccessModal
         visible={showErrorModal}
         onClose={() => setShowErrorModal(false)}
-        title="Erro"
+        title="Atenção"
         message={errorMessage}
         buttonText="Fechar"
         isLoading={false}

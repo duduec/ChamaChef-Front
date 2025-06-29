@@ -95,12 +95,10 @@ export default function ForgotPasswordScreen() {
       } else {
         // Email não encontrado - aguarda mais um pouco antes de mostrar o erro
         await new Promise(resolve => setTimeout(resolve, 500));
-        
-        // Mostra o modal de email não cadastrado ANTES de esconder o loading
-        setShowEmailNotFoundModal(true);
-        
-        // Esconde o modal de loading logo depois (permite sobreposição)
+        // Esconde o modal de loading ANTES de mostrar o modal de erro
         setShowLoadingModal(false);
+        // Mostra o modal de email não cadastrado
+        setShowEmailNotFoundModal(true);
       }
     } catch (err) {
       console.error('Erro na requisição:', err);
@@ -352,6 +350,7 @@ export default function ForgotPasswordScreen() {
       >
         <View style={styles.modalOverlayEmailNotFound}>
           <View style={styles.modalContentEmailNotFound}>
+            <AntDesign name="closecircle" size={48} color="#FF4141" style={{ marginBottom: 12 }} />
             <Text style={styles.modalTitleEmailNotFound}>
               Email não cadastrado
             </Text>
