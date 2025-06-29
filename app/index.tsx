@@ -180,7 +180,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  // Elementos abstratos de fundo
   backgroundElement1: {
     position: 'absolute',
     top: -50,
@@ -215,7 +214,7 @@ const styles = StyleSheet.create({
     width: '100%',
     paddingHorizontal: 20,
     paddingTop: 100,
-    paddingBottom: 120, // Espaço para o botão fixo
+    paddingBottom: 120, 
   },
   headerSection: {
     alignItems: 'center',
@@ -223,7 +222,7 @@ const styles = StyleSheet.create({
   },
   titleLogoContainer: {
     alignItems: 'center',
-    marginTop: 40,
+    marginTop: 10, 
   },
   logoSection: {
     alignItems: 'center',

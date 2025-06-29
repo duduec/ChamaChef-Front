@@ -309,7 +309,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#fff',
     alignSelf: 'center',
-    marginTop: 28, // Subido para deixar o título mais próximo do topo
+    marginTop: 28, 
     marginBottom: 30,
     textAlign: 'center',
   },
@@ -446,7 +446,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgb(255, 65, 65)',
   },
   validBorder: {
-    borderColor: '#22c55e', // Verde quando válido
+    borderColor: '#22c55e', 
     borderWidth: 1,
   },
 });

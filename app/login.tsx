@@ -332,7 +332,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#F5F5F5',
     textAlign: 'center',
-    marginTop: 48, // Padronizado com o título do register
+    marginTop: 48,
     marginBottom: 20,
   },
   formContainer: {
@@ -390,7 +390,7 @@ const styles = StyleSheet.create({
   forgotPasswordContainerRight: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 0, // reduz o espaço acima
+    marginTop: 0,
     marginBottom: 10,
     width: '100%',
     justifyContent: 'flex-end',

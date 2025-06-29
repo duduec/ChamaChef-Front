@@ -380,20 +380,17 @@ const styles = StyleSheet.create({
     paddingTop: 50,
     alignItems: 'center',
   },
-
   backButton: {
     position: 'absolute',
     top: 80,
     left: 20,
     zIndex: 1,
   },
-
   backImage: {
     width: 30,
     height: 25,
     resizeMode: 'contain',
   },
-
   title: {
     fontSize: 32,
     fontWeight: 'bold',
@@ -401,20 +398,17 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 60,
   },
-
   formContainer: {
     width: '100%',
     marginTop: 140,
     alignItems: 'center',
   },
-
   inputWrapper: {
     width: '100%',
     alignItems: 'stretch',
     position: 'relative',
     marginBottom: 15,
   },
-
   input: {
     width: '100%', 
     backgroundColor: '#2A2A2A',
@@ -427,7 +421,6 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
     marginBottom: 1,
   },
-
   button: {
     width: 280,
     height: 60,
@@ -436,7 +429,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-
   bottomContainer: {
     position: 'absolute',
     bottom: 78,
@@ -444,29 +436,25 @@ const styles = StyleSheet.create({
     right: 0,
     alignItems: 'center',
   },
-
   buttonText: {
     color: '#000',
     fontSize: 18,
     fontWeight: 'bold',
   },
-
   errorBorder: {
     borderColor: 'rgb(255, 65, 65)',
     borderWidth: 1,
   },
-
   focusedBorder: {
     borderColor: '#F5F5F5',
     borderWidth: 1,
   },
-
   modalOverlay: {
     flex: 1,
-    backgroundColor: '#1E1E1E', // Fundo escuro completo igual aos outros modais
-    justifyContent: 'flex-start', // Mudado de 'center' para 'flex-start'
+    backgroundColor: '#1E1E1E', 
+    justifyContent: 'flex-start', 
     alignItems: 'center',
-    paddingTop: 120, // Adiciona espaçamento do topo
+    paddingTop: 120, 
   },
   modalContent: {
     backgroundColor: '#232323',
@@ -522,11 +510,11 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   resendButtonText: {
-    color: 'rgba(245,245,245,0.7)', // Mesma cor do "esqueceu a senha?" no login
-    fontSize: 15, // Mesmo tamanho
-    fontWeight: 'normal', // Mesmo peso
+    color: 'rgba(245,245,245,0.7)', 
+    fontSize: 15, 
+    fontWeight: 'normal', 
     textAlign: 'center',
-    textDecorationLine: 'underline', // Mesma decoração
+    textDecorationLine: 'underline', 
   },
   codeBoxesContainer: {
     flexDirection: 'row',
@@ -536,15 +524,15 @@ const styles = StyleSheet.create({
     marginBottom: 10,
     maxWidth: 320,
     alignSelf: 'center',
-    width: '100%', // garante centralização
+    width: '100%', 
   },
   codeBox: {
     width: 38,
     height: 48,
     borderRadius: 8,
     borderWidth: 2,
-    borderColor: 'transparent', // sem borda branca
-    backgroundColor: '#292929', // fundo levemente destacado
+    borderColor: 'transparent', 
+    backgroundColor: '#292929', 
     marginHorizontal: 5,
     justifyContent: 'center',
     alignItems: 'center',
@@ -554,7 +542,7 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   codeBoxLarge: {
-    width: 44, // reduzido para caber 6 quadrados em 320px
+    width: 44,
     height: 62,
     borderRadius: 12,
     borderWidth: 2,
@@ -569,8 +557,8 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   codeBoxActive: {
-    borderColor: '#E76F51', // só o quadrado atual fica laranja
-    backgroundColor: '#35312e', // destaque sutil no ativo
+    borderColor: '#E76F51', 
+    backgroundColor: '#35312e', 
   },
   codeDigit: {
     fontSize: 28,
@@ -584,10 +572,9 @@ const styles = StyleSheet.create({
     width: 1,
     height: 1,
   },
-  // Estilos do modal de email não encontrado
   modalOverlayEmailNotFound: {
     flex: 1,
-    backgroundColor: '#1E1E1E', // Fundo escuro completo igual ao SuccessModal
+    backgroundColor: '#1E1E1E', 
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -651,11 +638,9 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: 'bold',
   },
-  
-  // Estilos do modal de atenção "não recebeu o email?" - visual clássico igual ao modal de requisitos de senha
   popoverOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.7)', // Igual ao modal de requisitos de senha
+    backgroundColor: 'rgba(0,0,0,0.7)',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -681,14 +666,14 @@ const styles = StyleSheet.create({
   popoverText: {
     fontSize: 18,
     color: '#F5F5F5',
-    marginBottom: 32, // Igual ao modal de requisitos de senha
+    marginBottom: 32, 
     textAlign: 'left',
     alignSelf: 'flex-start',
   },
   popoverButton: {
     width: 140,
     height: 44,
-    backgroundColor: '#fff', // Botão branco igual ao modal de requisitos
+    backgroundColor: '#fff', 
     borderRadius: 10,
     justifyContent: 'center',
     alignItems: 'center',
@@ -696,7 +681,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   popoverButtonText: {
-    color: '#000', // Texto preto igual ao modal de requisitos
+    color: '#000',
     fontSize: 17,
     fontWeight: 'bold',
   },

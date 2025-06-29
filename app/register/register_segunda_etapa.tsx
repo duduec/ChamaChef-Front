@@ -522,7 +522,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#F5F5F5',
     textAlign: 'center',
-    marginTop: 48, // Ajustado para padronizar com register.tsx
+    marginTop: 48, 
     marginBottom: 65,
   },
   formContainer: {
@@ -555,7 +555,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   validBorder: {
-    borderColor: '#22c55e', // Verde quando válido
+    borderColor: '#22c55e', 
     borderWidth: 1,
   },
   bottomContainer: {

@@ -517,7 +517,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#F5F5F5',
     textAlign: 'center',
-    marginTop: 48, // aumentado para descer mais o título
+    marginTop: 48,
     marginBottom: 65,
   },
   formContainer: {
@@ -556,7 +556,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   validBorder: {
-    borderColor: '#22c55e', // Verde quando válido
+    borderColor: '#22c55e',
     borderWidth: 1,
   },
   passwordsWrapper: {

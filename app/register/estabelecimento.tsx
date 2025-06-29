@@ -385,7 +385,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
   },
   validBorder: {
-    borderColor: '#22c55e', // Verde quando válido
+    borderColor: '#22c55e', 
     borderWidth: 1,
   },
 });

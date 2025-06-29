@@ -306,7 +306,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: 45,
     top: '50%',
-    transform: [{ translateY: -10 }], // Centraliza verticalmente igual ao infoIcon
+    transform: [{ translateY: -10 }], 
     zIndex: 2,
   },
   infoIcon: {
@@ -328,7 +328,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'transparent',
     marginBottom: 1,
-    paddingRight: 110, // espaço para os ícones
+    paddingRight: 110, 
   },
   button: {
     width: 280,
@@ -359,10 +359,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   validBorder: {
-    borderColor: '#22c55e', // Verde quando válido
+    borderColor: '#22c55e', 
     borderWidth: 1,
   },
-  // Adicione os estilos do modal idênticos ao do input senha da tela de registro:
   modalOverlay: {
     position: 'absolute',
     top: 0,

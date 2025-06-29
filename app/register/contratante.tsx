@@ -344,7 +344,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgb(255, 65, 65)',
   },
   validBorder: {
-    borderColor: '#22c55e', // Verde quando válido
+    borderColor: '#22c55e', 
     borderWidth: 1,
   },
   inputLabel: {
