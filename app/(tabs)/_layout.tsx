@@ -20,7 +20,7 @@ const INDICATOR_RADIUS = 12;
 
 // Tipagem explícita para CustomTabBar
 interface CustomTabBarProps extends BottomTabBarProps {
-  state: any; // fallback para evitar erro de importação
+  state: any;
   descriptors: any;
   navigation: NavigationHelpers<ParamListBase>;
 }
@@ -51,7 +51,7 @@ function CustomTabBar({ state, descriptors, navigation }: CustomTabBarProps) {
             width: tabWidth,
             height: TAB_BAR_HEIGHT,
             backgroundColor: INDICATOR_COLOR,
-            borderRadius: 0, // sem borda arredondada
+            borderRadius: 0, 
             zIndex: 0,
             transform: [{ translateX }],
           },
