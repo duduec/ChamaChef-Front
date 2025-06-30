@@ -51,7 +51,7 @@ function CustomTabBar({ state, descriptors, navigation }: CustomTabBarProps) {
             width: tabWidth,
             height: TAB_BAR_HEIGHT,
             backgroundColor: INDICATOR_COLOR,
-            borderRadius: 16, // leve arredondamento opcional
+            borderRadius: 0, // sem borda arredondada
             zIndex: 0,
             transform: [{ translateX }],
           },
