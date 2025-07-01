@@ -534,7 +534,12 @@ export default function HomeScreen() {
               </View>
 
               {!!post.caption && (
-                <Text style={styles.content}>{post.caption}</Text>
+                <Text style={[
+                  styles.content,
+                  post.imageUrl ? { marginBottom: 18 } : { marginBottom: 8 }
+                ]}>
+                  {post.caption}
+                </Text>
               )}
 
               {post.imageUrl && (
@@ -543,7 +548,7 @@ export default function HomeScreen() {
                     source={{ uri: `http://192.168.0.142:3333${post.imageUrl}` }}
                     style={[
                       styles.postImage,
-                      onlyImage ? { marginTop: 4, marginBottom: 8 } : { marginTop: 0, marginBottom: 20 }
+                      { marginTop: 0, marginBottom: 8 } // sempre 8 independentemente de onlyImage
                     ]}
                   />
                 </View>
@@ -554,7 +559,7 @@ export default function HomeScreen() {
                 style={[
                   styles.likeRow,
                   {
-                    marginTop: post.imageUrl ? 10 : 8, // diminui o espaço abaixo da imagem
+                    marginTop: 10, // mesma margem para todos os tipos de post
                     alignSelf: 'flex-start',
                   },
                 ]}
@@ -643,7 +648,8 @@ const styles = StyleSheet.create({
   },
   content: {
     color: '#fff',
-    marginBottom: 20, // margem maior entre legenda e imagem
+    marginBottom: 8, // já está igual imagem
+    paddingLeft: 5, // legenda dos posts começa mais para a direita, mas com margem menor
   },
   postImage: {
     width: '100%',
@@ -655,7 +661,7 @@ const styles = StyleSheet.create({
   likeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 10, // diminui o espaço acima do botão de curtida
+    marginTop: 10, // mesma margem para todos os tipos de post
   },
   likeCount: {
     color: '#fff',

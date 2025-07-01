@@ -215,6 +215,7 @@ const styles = StyleSheet.create({
     minHeight: 140, // aumentada para descer a imagem
     textAlignVertical: 'top',
     marginTop: 60,
+    paddingLeft: 32, // legenda começa mais para a direita
   },
   imageBox: {
     backgroundColor: 'rgba(42,42,42,0.3)', // opacidade de 30%
