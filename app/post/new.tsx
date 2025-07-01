@@ -89,6 +89,14 @@ export default function NewPostScreen() {
     <View style={styles.container}>
       <View style={styles.headerBox}>
         <Text style={styles.title}>Nova publicação</Text>
+        <View style={styles.headerActions}>
+          <TouchableOpacity style={[styles.headerButton, styles.cancelButton]} onPress={() => { setCaption(''); setImage(null); setTags([]); }}>
+            <Text style={[styles.headerButtonText, { color: '#fff' }]}>Cancelar</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={[styles.headerButton, styles.postButton]} onPress={handlePost}>
+            <Text style={[styles.headerButtonText, { color: '#111' }]}>Postar</Text>
+          </TouchableOpacity>
+        </View>
       </View>
       {/* Espaço para o resto do conteúdo */}
       <View style={styles.contentBox}>
@@ -115,10 +123,6 @@ export default function NewPostScreen() {
             {/* Adicione aqui seu componente de tags, ex: TagsSelector */}
           </View>
         )}
-
-        <TouchableOpacity style={styles.button} onPress={handlePost}>
-          <Text style={{ color: '#fff' }}>Postar</Text>
-        </TouchableOpacity>
       </View>
     </View>
   );
@@ -130,11 +134,43 @@ const styles = StyleSheet.create({
     width: '100%',
     alignItems: 'center',
     justifyContent: 'flex-end',
-    paddingTop: 80, // aumentado para descer mais o título
-    paddingBottom: 24, // mais espaço abaixo
+    paddingTop: 80,
+    paddingBottom: 24,
+    backgroundColor: 'transparent',
+    position: 'relative',
+  },
+  headerActions: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    width: '100%',
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: 20,
+    zIndex: 2,
+  },
+  headerButton: {
+    paddingVertical: 6,
+    paddingHorizontal: 18,
+    borderRadius: 6,
+    minWidth: 80,
+    alignItems: 'center',
+  },
+  cancelButton: {
     backgroundColor: 'transparent',
   },
-  title: { color: '#fff', fontSize: 22, fontWeight: 'bold', textAlign: 'center' },
+  postButton: {
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: '#fff',
+    borderRadius: 26,
+  },
+  headerButtonText: {
+    fontWeight: 'bold',
+    fontSize: 15,
+  },
+  title: { color: '#fff', fontSize: 22, fontWeight: 'bold', textAlign: 'center', marginBottom: 30 },
   contentBox: {
     flex: 1,
     paddingHorizontal: 20,
@@ -159,11 +195,4 @@ const styles = StyleSheet.create({
   plus: { fontSize: 30, color: '#fff' },
   image: { width: '100%', height: '100%', borderRadius: 10 },
   subtitle: { color: '#fff', marginBottom: 8 },
-  button: {
-    backgroundColor: '#FF5A36',
-    padding: 12,
-    alignItems: 'center',
-    borderRadius: 8,
-    marginTop: 30,
-  },
 });
