@@ -195,6 +195,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 0,
     justifyContent: 'flex-start',
+    paddingBottom: 0, // remove padding extra
   },
   input: {
     backgroundColor: '#2A2A2A',
@@ -206,15 +207,24 @@ const styles = StyleSheet.create({
     marginTop: 60,
   },
   imageBox: {
-    backgroundColor: '#111',
-    marginTop: 32, // mais espaço entre legenda e imagem
-    height: 200,
+    backgroundColor: 'rgba(42,42,42,0.3)', // opacidade de 30%
+    marginTop: 32,
+    flex: 1,
     borderRadius: 10,
     justifyContent: 'center',
     alignItems: 'center',
+    minHeight: 200,
+    width: '100%',
+    overflow: 'hidden',
+    marginBottom: 32, // mesma margem inferior da margem superior do campo de legenda
   },
-  plus: { fontSize: 30, color: '#fff' },
-  image: { width: '100%', height: '100%', borderRadius: 10 },
+  plus: { 
+    fontSize: 80, // bem grande
+    color: '#fff',
+    textAlign: 'center',
+    textAlignVertical: 'center',
+  },
+  image: { width: '100%', height: '100%', borderRadius: 10, resizeMode: 'cover' },
   subtitle: { color: '#fff', marginBottom: 8 },
   captionCounter: {
     position: 'absolute',
