@@ -87,44 +87,61 @@ export default function NewPostScreen() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Nova publicação</Text>
+      <View style={styles.headerBox}>
+        <Text style={styles.title}>Nova publicação</Text>
+      </View>
+      {/* Espaço para o resto do conteúdo */}
+      <View style={styles.contentBox}>
+        <TextInput
+          placeholder="Adicione uma legenda..."
+          placeholderTextColor="#999"
+          value={caption}
+          onChangeText={setCaption}
+          multiline
+          style={styles.input}
+        />
 
-      <TextInput
-        placeholder="Adicione uma legenda..."
-        placeholderTextColor="#999"
-        value={caption}
-        onChangeText={setCaption}
-        multiline
-        style={styles.input}
-      />
+        <TouchableOpacity style={styles.imageBox} onPress={pickImage}>
+          {image ? (
+            <Image source={{ uri: image }} style={styles.image} />
+          ) : (
+            <Text style={styles.plus}>+</Text>
+          )}
+        </TouchableOpacity>
 
-      <TouchableOpacity style={styles.imageBox} onPress={pickImage}>
-        {image ? (
-          <Image source={{ uri: image }} style={styles.image} />
-        ) : (
-          <Text style={styles.plus}>+</Text>
+        {userType !== 'chef' && (
+          <View style={{ marginTop: 16 }}>
+            <Text style={styles.subtitle}>Selecione as tags:</Text>
+            {/* Adicione aqui seu componente de tags, ex: TagsSelector */}
+          </View>
         )}
-      </TouchableOpacity>
 
-      {userType !== 'chef' && (
-        <View style={{ marginTop: 16 }}>
-          <Text style={styles.subtitle}>Selecione as tags:</Text>
-          {/* Adicione aqui seu componente de tags, ex: TagsSelector */}
-        </View>
-      )}
-
-      <TouchableOpacity style={styles.button} onPress={handlePost}>
-        <Text style={{ color: '#fff' }}>Postar</Text>
-      </TouchableOpacity>
+        <TouchableOpacity style={styles.button} onPress={handlePost}>
+          <Text style={{ color: '#fff' }}>Postar</Text>
+        </TouchableOpacity>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#000', padding: 20 },
-  title: { color: '#fff', fontSize: 20, fontWeight: 'bold', marginBottom: 10 },
+  container: { flex: 1, backgroundColor: '#1E1E1E', padding: 0 },
+  headerBox: {
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    paddingTop: 80, // aumentado para descer mais o título
+    paddingBottom: 24, // mais espaço abaixo
+    backgroundColor: 'transparent',
+  },
+  title: { color: '#fff', fontSize: 22, fontWeight: 'bold', textAlign: 'center' },
+  contentBox: {
+    flex: 1,
+    paddingHorizontal: 20,
+    paddingTop: 0,
+  },
   input: {
-    backgroundColor: '#222',
+    backgroundColor: '#2A2A2A',
     color: '#fff',
     padding: 12,
     borderRadius: 10,
