@@ -88,6 +88,7 @@ export default function NewPostScreen() {
   const maxCaptionLength = 50;
   const captionLength = caption.length;
   const isCaptionLimit = captionLength >= maxCaptionLength;
+  const isPostDisabled = isCaptionLimit || (caption.trim().length === 0 && !image);
 
   return (
     <View style={styles.container}>
@@ -98,9 +99,9 @@ export default function NewPostScreen() {
             <Text style={[styles.headerButtonText, { color: '#fff' }]}>Cancelar</Text>
           </TouchableOpacity>
           <TouchableOpacity
-            style={[styles.headerButton, styles.postButton, isCaptionLimit && { opacity: 0.5 }]}
+            style={[styles.headerButton, styles.postButton, isPostDisabled && { opacity: 0.5 }]}
             onPress={handlePost}
-            disabled={isCaptionLimit}
+            disabled={isPostDisabled}
           >
             <Text style={[styles.headerButtonText, { color: '#111' }]}>Postar</Text>
           </TouchableOpacity>
