@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import type { NavigationHelpers, ParamListBase } from '@react-navigation/native';
 import { Tabs } from 'expo-router';
@@ -6,11 +6,11 @@ import React, { useEffect, useRef } from 'react';
 import { Animated, Dimensions, StyleSheet, TouchableOpacity, View } from 'react-native';
 
 const TAB_ICONS = [
-  { name: 'home', icon: 'home-outline' },
-  { name: 'search', icon: 'search-outline' },
-  { name: 'new', icon: 'add-circle-outline' },
-  { name: 'chat', icon: 'chatbubble-outline' },
-  { name: 'profile', icon: 'person-outline' },
+  { name: 'home', icon: 'home-outline', iconLib: 'Ionicons' },
+  { name: 'search', icon: 'search-outline', iconLib: 'Ionicons' },
+  { name: 'new', icon: 'plus-square', iconLib: 'Feather' }, // Ícone plus-square para post
+  { name: 'chat', icon: 'chatbubble-outline', iconLib: 'Ionicons' },
+  { name: 'profile', icon: 'person-outline', iconLib: 'Ionicons' },
 ];
 
 const TAB_BAR_HEIGHT = 90;
@@ -60,7 +60,8 @@ function CustomTabBar({ state, descriptors, navigation }: CustomTabBarProps) {
       {state.routes.map((route: any, idx: number) => {
         const { options } = descriptors[route.key];
         const focused = state.index === idx;
-        const iconName = TAB_ICONS[idx].icon as React.ComponentProps<typeof Ionicons>["name"];
+        const iconName = TAB_ICONS[idx].icon as any;
+        const iconLib = TAB_ICONS[idx].iconLib;
         const color = focused ? '#E76F51' : '#fff';
         return (
           <TouchableOpacity
@@ -74,7 +75,13 @@ function CustomTabBar({ state, descriptors, navigation }: CustomTabBarProps) {
             activeOpacity={0.7}
           >
             <View style={{ alignItems: 'center', justifyContent: 'center', height: INDICATOR_SIZE }}>
-              <Ionicons name={iconName} size={28} color={color} />
+              {iconLib === 'Ionicons' ? (
+                <Ionicons name={iconName} size={28} color={color} />
+              ) : iconLib === 'MaterialCommunityIcons' ? (
+                <MaterialCommunityIcons name={iconName} size={28} color={color} />
+              ) : (
+                <Feather name={iconName} size={28} color={color} />
+              )}
             </View>
           </TouchableOpacity>
         );
