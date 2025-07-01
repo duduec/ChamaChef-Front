@@ -520,6 +520,7 @@ export default function HomeScreen() {
       >
         {posts.map((post, idx) => {
           const isFirst = idx === 0;
+          const onlyImage = !!post.imageUrl && (!post.caption || post.caption.trim() === '');
           return (
             <View style={[styles.post, isFirst ? styles.firstPost : null]} key={post.id}>
               <View style={styles.postHeader}>
@@ -532,17 +533,31 @@ export default function HomeScreen() {
                 </View>
               </View>
 
-              <Text style={styles.content}>{post.caption}</Text>
-
-              {post.imageUrl && (
-                <Image
-                  source={{ uri: `http://192.168.0.142:3333${post.imageUrl}` }}
-                  style={styles.postImage}
-                />
+              {!!post.caption && (
+                <Text style={styles.content}>{post.caption}</Text>
               )}
 
+              {post.imageUrl && (
+                <View style={{ marginHorizontal: -16 }}>
+                  <Image
+                    source={{ uri: `http://192.168.0.142:3333${post.imageUrl}` }}
+                    style={[
+                      styles.postImage,
+                      onlyImage ? { marginTop: 4, marginBottom: 8 } : { marginTop: 0, marginBottom: 20 }
+                    ]}
+                  />
+                </View>
+              )}
+
+              {/* Botão de curtida alinhado à esquerda, com espaçamento maior abaixo da imagem */}
               <TouchableOpacity
-                style={[styles.likeRow, !post.imageUrl && { marginTop: 4 }]}
+                style={[
+                  styles.likeRow,
+                  {
+                    marginTop: post.imageUrl ? 10 : 8, // diminui o espaço abaixo da imagem
+                    alignSelf: 'flex-start',
+                  },
+                ]}
                 activeOpacity={0.7}
                 onPress={() => handleLike(post.id)}
               >
@@ -632,18 +647,19 @@ const styles = StyleSheet.create({
   },
   postImage: {
     width: '100%',
-    height: 220,
-    borderRadius: 8,
+    aspectRatio: 1, // 1x1 quadrado
+    borderRadius: 0, // Sem borda arredondada para preencher totalmente
     resizeMode: 'cover',
+    alignSelf: 'stretch',
   },
   likeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 16, // margem maior entre imagem e curtida
+    marginTop: 10, // diminui o espaço acima do botão de curtida
   },
   likeCount: {
     color: '#fff',
-    marginLeft: 6,
+    marginLeft: 2, // margem menor entre o ícone e o contador
   },
   closeButton: {
     position: 'absolute',
