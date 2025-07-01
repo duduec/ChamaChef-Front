@@ -1,5 +1,5 @@
-import * as ImagePicker from 'expo-image-picker';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useState } from 'react';
 import {
   Alert,
@@ -10,7 +10,6 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import axios from 'axios';
 
 export default function NewPostScreen() {
   const [caption, setCaption] = useState('');
@@ -71,7 +70,7 @@ export default function NewPostScreen() {
   }
 
   try {
-    await fetch('http://192.168.3.4:3333/api/posts', {
+    await fetch('http://192.168.0.142:3333/api/posts', {
       method: 'POST',
       body: formData,
     });

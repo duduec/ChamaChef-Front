@@ -1,15 +1,15 @@
-import React, { useEffect, useState } from 'react';
+import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import axios from 'axios';
 import { useRouter } from 'expo-router';
-import { Ionicons, MaterialCommunityIcons, Feather } from '@expo/vector-icons';
+import React, { useEffect, useState } from 'react';
 import {
+  Image,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
-  Image,
 } from 'react-native';
-import axios from 'axios';
 
 interface Post {
   id: string;
@@ -26,7 +26,7 @@ export default function HomeScreen() {
   const [posts, setPosts] = useState<Post[]>([]);
 
   useEffect(() => {
-    axios.get('http://192.168.3.4:3333/api/posts')
+    axios.get('http://192.168.0.142:3333/api/posts')
       .then(response => setPosts(response.data))
       .catch(error => console.error('Erro ao carregar posts:', error));
   }, []);
@@ -63,7 +63,7 @@ export default function HomeScreen() {
 
             {post.imageUrl && (
               <Image
-                source={{ uri: `http://192.168.3.4:3333${post.imageUrl}` }}
+                source={{ uri: `http://192.168.0.142:3333${post.imageUrl}` }}
                 style={styles.postImage}
               />
             )}
