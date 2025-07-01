@@ -330,6 +330,17 @@ export default function HomeScreen() {
     }
   }, [params.refresh]);
 
+  function formatFullDate(dateString: string) {
+    const date = new Date(dateString);
+    const data = date.toLocaleDateString('pt-BR', {
+      day: '2-digit',
+      month: 'long',
+      year: 'numeric',
+    });
+    const hora = date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', hour12: false });
+    return `${data} às ${hora}`;
+  }
+
   return (
     <View style={styles.container}>
       {/* Header sempre visível, acima de tudo */}
@@ -485,7 +496,7 @@ export default function HomeScreen() {
                 <View>
                   <Text style={styles.name}>{post.user?.name || 'Anônimo'}</Text>
                   <Text style={styles.timestamp}>
-                    {new Date(post.createdAt).toLocaleString('pt-BR')}
+                    {formatFullDate(post.createdAt)}
                   </Text>
                 </View>
               </View>
@@ -572,6 +583,7 @@ const styles = StyleSheet.create({
   name: {
     fontWeight: 'bold',
     color: '#fff',
+    fontSize: 16, // diminuído
   },
   timestamp: {
     fontSize: 12,
