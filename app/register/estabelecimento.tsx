@@ -64,33 +64,37 @@ export default function EstabelecimentoScreen() {
     setIsRegistering(true);
     setShowSuccessModal(true);
     
-    try {
-      await registerUser({
-        name: String(name),
-        email: String(email),
-        phone: String(phone),
-        birthDate: String(birthDate),
-        city: String(city),
-        password: String(password),
-        userType: String(userType),
-        role,
-        interest,
-        establishmentName,
-      });
-      // API deu sucesso - atualizar estado do modal
-      setIsRegistering(false);
-      
-      // Redirecionar automaticamente após 2 segundos
-      setTimeout(() => {
-        handleSuccessModalClose();
-      }, 2000);
-    } catch (err: any) {
-      // Fechar modal e mostrar alerta de erro
-      setShowSuccessModal(false);
-      setIsRegistering(false);
-      Alert.alert('Erro', 'Não foi possível criar a conta.');
-    }
-  };
+ try {
+  const response = await registerUser({
+    name: String(name),
+    email: String(email),
+    phone: String(phone),
+    birthDate: String(birthDate),
+    city: String(city),
+    password: String(password),
+    userType: String(userType),
+    role,
+    interest,
+    establishmentName,
+  });
+
+  // ✅ Salvar userId e userType
+  if (response?.user?.id) {
+    await AsyncStorage.setItem('userId', response.user.id);
+    await AsyncStorage.setItem('userType', String(userType));
+  }
+
+  setIsRegistering(false);
+
+  setTimeout(() => {
+    handleSuccessModalClose();
+  }, 2000);
+} catch (err: any) {
+  setShowSuccessModal(false);
+  setIsRegistering(false);
+  Alert.alert('Erro', 'Não foi possível criar a conta.');
+}
+  }
 
   // Função para lidar com o sucesso do cadastro
   const handleSuccessModalClose = async () => {

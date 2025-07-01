@@ -1,9 +1,8 @@
-// services/auth.ts
 import axios from 'axios';
 
 
 const api = axios.create({
-  baseURL: 'http://192.168.0.142:3333/api', // IP local correto
+  baseURL: 'http://192.168.3.4:3333/api', // IP local correto
   timeout: 30000,
   headers: {
     'Content-Type': 'application/json',
@@ -20,7 +19,7 @@ export async function registerUser(data: {
   interest: string;
   userType: string;
   city: string;
-  establishmentName?: string; // apenas se vier do front
+  establishmentName?: string; 
 }) {
   try {
     const response = await api.post('/register/complete', data);
@@ -31,7 +30,6 @@ export async function registerUser(data: {
       throw new Error(error.response.data.message);
     }
     
-    // Erro genérico
     throw error;
   }
 }

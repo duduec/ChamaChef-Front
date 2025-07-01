@@ -23,11 +23,8 @@ export default function CozinheiroRoleScreen() {
   const [interestOpen, setInterestOpen] = useState(false);
   const [isRoleInvalid, setIsRoleInvalid] = useState(false);
   const [isInterestInvalid, setIsInterestInvalid] = useState(false);
-  
-  // Estados de validação positiva (bordas verdes)
   const [isRoleValid, setIsRoleValid] = useState(false);
   const [isInterestValid, setIsInterestValid] = useState(false);
-  
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [isClosingModal, setIsClosingModal] = useState(false);
   const [isRegistering, setIsRegistering] = useState(false);
@@ -43,36 +40,21 @@ export default function CozinheiroRoleScreen() {
     city
   } = useLocalSearchParams();
 
-  // Funções de validação
-  const validateRole = (role: string) => {
-    return role !== null && role !== '';
-  };
-
-  const validateInterest = (interest: string) => {
-    return interest !== null && interest !== '';
-  };
-
   React.useEffect(() => {
-    // Carrega dados salvos ao entrar na tela
     (async () => {
       const saved = await AsyncStorage.getItem('register_cozinheiro');
       if (saved) {
         const data = JSON.parse(saved);
         setRole(data.role || '');
         setInterest(data.interest || '');
-        
-        // Atualizar estados de validação
-        if (data.role) setIsRoleValid(validateRole(data.role));
-        if (data.interest) setIsInterestValid(validateInterest(data.interest));
+        if (data.role) setIsRoleValid(true);
+        if (data.interest) setIsInterestValid(true);
       }
     })();
   }, []);
 
   React.useEffect(() => {
-    // Salva sempre que mudar
-    AsyncStorage.setItem('register_cozinheiro', JSON.stringify({
-      role, interest
-    }));
+    AsyncStorage.setItem('register_cozinheiro', JSON.stringify({ role, interest }));
   }, [role, interest]);
 
   const handleAdvance = async () => {
@@ -80,11 +62,10 @@ export default function CozinheiroRoleScreen() {
     if (!role) { setIsRoleInvalid(true); hasError = true; } else { setIsRoleInvalid(false); }
     if (!interest) { setIsInterestInvalid(true); hasError = true; } else { setIsInterestInvalid(false); }
     if (hasError) return;
-    
-    // Mostrar modal imediatamente
+
     setIsRegistering(true);
     setShowSuccessModal(true);
-    
+
     const dadosCadastro = {
       name: String(name),
       email: String(email),
@@ -96,73 +77,53 @@ export default function CozinheiroRoleScreen() {
       role,
       interest
     };
-    
+
     try {
       const result = await registerUser(dadosCadastro);
-      // API deu sucesso - atualizar estado do modal
+
+      // ✅ Salvar ID e tipo no AsyncStorage para ser usado depois
+      if (result?.user?.id) {
+        await AsyncStorage.setItem('userId', result.user.id);
+        await AsyncStorage.setItem('userType', String(userType));
+      }
+
       setIsRegistering(false);
-      
-      // Redirecionar automaticamente após 2 segundos
       setTimeout(() => {
         handleSuccessModalClose();
       }, 2000);
     } catch (err: any) {
-      // Fechar modal e mostrar alerta de erro
       setShowSuccessModal(false);
       setIsRegistering(false);
       let msg = 'Não foi possível criar a conta.';
-      if (err && typeof err === 'object') {
-        if (err.message) msg += ' ' + err.message;
-        else if (err.response && err.response.data && typeof err.response.data === 'string') msg += ' ' + err.response.data;
-        else if (err.response && err.response.data && err.response.data.message) msg += ' ' + err.response.data.message;
-      }
+      if (err?.message) msg += ' ' + err.message;
+      else if (err?.response?.data?.message) msg += ' ' + err.response.data.message;
       Alert.alert('Erro', msg);
     }
   };
 
-  // Função para voltar e limpar dados
   const handleBack = async () => {
     setRole('');
     setInterest('');
-    try {
-      await AsyncStorage.setItem('register_cozinheiro', JSON.stringify({
-        role: '',
-        interest: '',
-      }));
-    } catch (e) {
-      // Erro silencioso ao limpar AsyncStorage
-    }
+    await AsyncStorage.setItem('register_cozinheiro', JSON.stringify({ role: '', interest: '' }));
     router.replace('/register/register_segunda_etapa');
   };
 
-  // Função para lidar com o sucesso do cadastro
   const handleSuccessModalClose = async () => {
-    if (isClosingModal) return; // Previne múltiplos cliques
-    
+    if (isClosingModal) return;
     setIsClosingModal(true);
-    
-    // Limpar dados salvos no AsyncStorage
     try {
       await AsyncStorage.multiRemove(['registerFirstStep', 'registerSecondStep']);
-    } catch (e) {
-      // Erro silencioso ao limpar dados
-    }
-    
-    // Fechar modal primeiro
+    } catch {}
     setShowSuccessModal(false);
     setIsRegistering(false);
-    
-    // Usar setTimeout para garantir que o modal feche antes da navegação
     setTimeout(() => {
-      setIsClosingModal(false); // Reset do estado
+      setIsClosingModal(false);
       router.replace('/(tabs)/home');
     }, 100);
   };
 
   return (
-    <KeyboardAvoidingView 
-      behavior={Platform.OS === "ios" ? "padding" : "height"} 
-      style={styles.container}>
+    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={styles.container}>
       <TouchableOpacity style={styles.backButton} onPress={handleBack}>
         <AntDesign name="left" size={30} color="#fff" />
       </TouchableOpacity>
@@ -171,24 +132,20 @@ export default function CozinheiroRoleScreen() {
         <View style={styles.formContent}>
           <Text style={styles.inputLabel}>Qual é o seu cargo?</Text>
           <TouchableOpacity
-            style={[
-              styles.pickerWrapper, 
-              isRoleInvalid && styles.errorBorder
-            ]}
+            style={[styles.pickerWrapper, isRoleInvalid && styles.errorBorder]}
             onPress={() => setRoleOpen(true)}
             activeOpacity={1}
           >
             <View style={styles.customInputBox}>
               <Text style={[styles.customInputText, !role && styles.customInputPlaceholder]}>
-                {role ?
-                  {
-                    cook: 'Cozinheiro',
-                    assistant: 'Auxiliar',
-                    chef: 'Chef',
-                    garcom: 'Garçom',
-                    confeiteiro: 'Confeiteiro',
-                    outros: 'Outros',
-                  }[role] : 'Selecione...'}
+                {role ? {
+                  cook: 'Cozinheiro',
+                  assistant: 'Auxiliar',
+                  chef: 'Chef',
+                  garcom: 'Garçom',
+                  confeiteiro: 'Confeiteiro',
+                  outros: 'Outros',
+                }[role] : 'Selecione...'}
               </Text>
               {roleOpen ? (
                 <MaterialIcons name="keyboard-arrow-up" size={24} color="#F5F5F5" />
@@ -209,31 +166,23 @@ export default function CozinheiroRoleScreen() {
               { label: 'Outros', value: 'outros' },
             ]}
             value={role}
-            onSelect={v => { 
-              setRole(v); 
-              setIsRoleInvalid(false); 
-              setIsRoleValid(validateRole(v));
-            }}
+            onSelect={v => { setRole(v); setIsRoleInvalid(false); setIsRoleValid(true); }}
             title="Qual é o seu cargo?"
           />
 
           <Text style={styles.inputLabel}>O que você busca?</Text>
           <TouchableOpacity
-            style={[
-              styles.pickerWrapper, 
-              isInterestInvalid && styles.errorBorder
-            ]}
+            style={[styles.pickerWrapper, isInterestInvalid && styles.errorBorder]}
             onPress={() => setInterestOpen(true)}
             activeOpacity={1}
           >
             <View style={styles.customInputBox}>
               <Text style={[styles.customInputText, !interest && styles.customInputPlaceholder]}>
-                {interest ?
-                  {
-                    freela: 'Freelance',
-                    fixo: 'Emprego fixo',
-                    ambos: 'Ambos',
-                  }[interest] : 'Selecione...'}
+                {interest ? {
+                  freela: 'Freelance',
+                  fixo: 'Emprego fixo',
+                  ambos: 'Ambos',
+                }[interest] : 'Selecione...'}
               </Text>
               {interestOpen ? (
                 <MaterialIcons name="keyboard-arrow-up" size={24} color="#F5F5F5" />
@@ -251,11 +200,7 @@ export default function CozinheiroRoleScreen() {
               { label: 'Ambos', value: 'ambos' },
             ]}
             value={interest}
-            onSelect={v => { 
-              setInterest(v); 
-              setIsInterestInvalid(false); 
-              setIsInterestValid(validateInterest(v));
-            }}
+            onSelect={v => { setInterest(v); setIsInterestInvalid(false); setIsInterestValid(true); }}
             title="O que você busca?"
           />
         </View>
