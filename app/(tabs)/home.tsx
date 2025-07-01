@@ -510,10 +510,13 @@ export default function HomeScreen() {
                 />
               )}
 
-              <View style={styles.likeRow}>
+              <TouchableOpacity
+                style={[styles.likeRow, !post.imageUrl && { marginTop: 4 }]}
+                activeOpacity={0.7}
+              >
                 <MaterialCommunityIcons name="heart-outline" size={24} color="#fff" />
                 <Text style={styles.likeCount}>36</Text>
-              </View>
+              </TouchableOpacity>
             </View>
           );
         })}
@@ -574,11 +577,12 @@ const styles = StyleSheet.create({
   },
   postHeader: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start', // garante alinhamento ao topo
     marginBottom: 8,
   },
   avatar: {
     marginRight: 10,
+    marginTop: 0, // garante alinhamento ao topo
   },
   name: {
     fontWeight: 'bold',
@@ -588,10 +592,11 @@ const styles = StyleSheet.create({
   timestamp: {
     fontSize: 12,
     color: '#aaa',
+    marginBottom: 8, // margem padrão após a data
   },
   content: {
     color: '#fff',
-    marginBottom: 8,
+    marginBottom: 20, // margem maior entre legenda e imagem
   },
   postImage: {
     width: '100%',
@@ -602,7 +607,7 @@ const styles = StyleSheet.create({
   likeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 6,
+    marginTop: 16, // margem maior entre imagem e curtida
   },
   likeCount: {
     color: '#fff',
