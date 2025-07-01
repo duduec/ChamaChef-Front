@@ -46,46 +46,46 @@ export default function NewPostScreen() {
   };
 
   const handlePost = async () => {
-  if (!userId) {
-    Alert.alert('Erro', 'Usuário não identificado.');
-    return;
-  }
+    if (!userId) {
+      Alert.alert('Erro', 'Usuário não identificado.');
+      return;
+    }
 
-  const formData = new FormData();
-  formData.append('userId', userId);
-  formData.append('caption', caption);
+    const formData = new FormData();
+    formData.append('userId', userId);
+    formData.append('caption', caption);
 
-  if (image) {
-    const filename = image.split('/').pop() || 'image.jpg';
-    const match = /\.(\w+)$/.exec(filename);
-    const type = match ? `image/${match[1]}` : `image/jpeg`;
+    if (image) {
+      const filename = image.split('/').pop() || 'image.jpg';
+      const match = /\.(\w+)$/.exec(filename);
+      const type = match ? `image/${match[1]}` : `image/jpeg`;
 
-    formData.append('image', {
-      uri: image,
-      name: filename,
-      type,
-    } as any);
-  }
+      formData.append('image', {
+        uri: image,
+        name: filename,
+        type,
+      } as any);
+    }
 
-  if (userType !== 'chef') {
-    formData.append('tags', JSON.stringify(tags));
-  }
+    if (userType !== 'chef') {
+      formData.append('tags', JSON.stringify(tags));
+    }
 
-  try {
-    await fetch('http://192.168.0.142:3333/api/posts', {
-      method: 'POST',
-      body: formData,
-    });
+    try {
+      await fetch('http://192.168.0.142:3333/api/posts', {
+        method: 'POST',
+        body: formData,
+      });
 
-    Alert.alert('Sucesso', 'Publicação feita com sucesso!');
-    setCaption('');
-    setImage(null);
-    setTags([]);
-  } catch (error) {
-    console.error('Erro ao postar:', error);
-    Alert.alert('Erro', 'Erro ao publicar.');
-  }
-};
+      setCaption('');
+      setImage(null);
+      setTags([]);
+      router.replace('/(tabs)/home?refresh=1'); // volta para home e força refresh
+    } catch (error) {
+      console.error('Erro ao postar:', error);
+      Alert.alert('Erro', 'Erro ao publicar.');
+    }
+  };
 
   const handleCancel = () => {
     setCaption('');

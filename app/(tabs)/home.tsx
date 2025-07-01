@@ -1,6 +1,6 @@
 import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import axios from 'axios';
-import { useNavigation, useRouter } from 'expo-router';
+import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Easing,
@@ -29,6 +29,7 @@ interface Post {
 export default function HomeScreen() {
   const router = useRouter();
   const navigation = useNavigation();
+  const params = useLocalSearchParams();
   const [posts, setPosts] = useState<Post[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -318,6 +319,16 @@ export default function HomeScreen() {
       }).start(() => setShowModal(false));
     }
   }, [showModal]);
+
+  useEffect(() => {
+    if (params.refresh === '1') {
+      // Limpa o parâmetro da URL após o refresh automático
+      onRefresh();
+      setTimeout(() => {
+        router.replace('/(tabs)/home');
+      }, 100);
+    }
+  }, [params.refresh]);
 
   return (
     <View style={styles.container}>
