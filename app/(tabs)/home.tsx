@@ -3,6 +3,7 @@ import axios from 'axios';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  Animated,
   Easing,
   Image,
   Modal,
@@ -33,7 +34,6 @@ export default function HomeScreen() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [showRefreshIcon, setShowRefreshIcon] = useState(false);
   const [menuAnim] = useState(new RNAnimated.Value(0)); // 0: menu, 1: more-vertical
   const [modalAnim] = useState(new RNAnimated.Value(0)); // 0: fora da tela, 1: visível
   const [notifModalAnim] = useState(new RNAnimated.Value(0)); // 0: fora da tela, 1: visível
@@ -51,6 +51,10 @@ export default function HomeScreen() {
   // Estado para cor do sino
   const [bellColor, setBellColor] = useState('#fff');
 
+  const [userLikes, setUserLikes] = useState<{ [postId: string]: boolean }>({});
+  const [likeCounts, setLikeCounts] = useState<{ [postId: string]: number }>({});
+  const [likeAnims, setLikeAnims] = useState<{ [postId: string]: Animated.Value }>({});
+
   const fetchPosts = useCallback(async () => {
     setLoading(true);
     try {
@@ -67,9 +71,26 @@ export default function HomeScreen() {
     fetchPosts();
   }, [fetchPosts]);
 
+  useEffect(() => {
+    // Inicializa o contador de likes para cada post (agora: 0)
+    const initialCounts: { [postId: string]: number } = {};
+    posts.forEach(post => {
+      initialCounts[post.id] = likeCounts[post.id] ?? 0;
+    });
+    setLikeCounts(initialCounts);
+  }, [posts]);
+
+  useEffect(() => {
+    // Inicializa animações para cada post
+    const anims: { [postId: string]: Animated.Value } = {};
+    posts.forEach(post => {
+      anims[post.id] = likeAnims[post.id] || new Animated.Value(1);
+    });
+    setLikeAnims(anims);
+  }, [posts]);
+
   const onRefresh = useCallback(() => {
     setRefreshing(true);
-    setShowRefreshIcon(true);
     if (scrollRef.current) {
       scrollRef.current.scrollTo({ y: 0, animated: true });
     }
@@ -77,7 +98,6 @@ export default function HomeScreen() {
     const fetchPromise = fetchPosts();
     Promise.all([minTime, fetchPromise]).then(() => {
       setRefreshing(false);
-      setShowRefreshIcon(false);
     });
   }, [fetchPosts]);
 
@@ -341,6 +361,24 @@ export default function HomeScreen() {
     return `${data} às ${hora}`;
   }
 
+  const handleLike = (postId: string) => {
+    setUserLikes(prev => {
+      const alreadyLiked = prev[postId];
+      setLikeCounts(counts => ({
+        ...counts,
+        [postId]: counts[postId] + (alreadyLiked ? -1 : 1),
+      }));
+      // Animação pop
+      if (likeAnims[postId]) {
+        Animated.sequence([
+          Animated.timing(likeAnims[postId], { toValue: 1.3, duration: 120, useNativeDriver: true }),
+          Animated.timing(likeAnims[postId], { toValue: 1, duration: 120, useNativeDriver: true }),
+        ]).start();
+      }
+      return { ...prev, [postId]: !alreadyLiked };
+    });
+  };
+
   return (
     <View style={styles.container}>
       {/* Header sempre visível, acima de tudo */}
@@ -464,12 +502,6 @@ export default function HomeScreen() {
           </RNAnimated.View>
         </Modal>
       )}
-      {/* Ícone de refresh centralizado, visível apenas durante o refresh */}
-      {showRefreshIcon && (
-        <View style={styles.refreshIconContainer}>
-          <Feather name="refresh-cw" size={28} color="#fff" style={{ transform: [{ rotate: '90deg' }] }} />
-        </View>
-      )}
       <TouchableOpacity style={styles.closeButton} onPress={() => router.replace('/')}>
         <Text style={styles.closeButtonText}>×</Text>
       </TouchableOpacity>
@@ -484,13 +516,12 @@ export default function HomeScreen() {
             colors={["#fff"]}
           />
         }
-        scrollEnabled={!showRefreshIcon && !showModal}
+        scrollEnabled={!showModal}
       >
         {posts.map((post, idx) => {
           const isFirst = idx === 0;
-          const extraMargin = isFirst && showRefreshIcon ? styles.firstPost : null;
           return (
-            <View style={[styles.post, extraMargin]} key={post.id}>
+            <View style={[styles.post, isFirst ? styles.firstPost : null]} key={post.id}>
               <View style={styles.postHeader}>
                 <Ionicons name="person-circle-outline" size={36} color="#ccc" style={styles.avatar} />
                 <View>
@@ -513,9 +544,19 @@ export default function HomeScreen() {
               <TouchableOpacity
                 style={[styles.likeRow, !post.imageUrl && { marginTop: 4 }]}
                 activeOpacity={0.7}
+                onPress={() => handleLike(post.id)}
               >
-                <MaterialCommunityIcons name="heart-outline" size={24} color="#fff" />
-                <Text style={styles.likeCount}>36</Text>
+                <View style={{ position: 'relative', width: 32, height: 32, alignItems: 'center', justifyContent: 'center' }}>
+                  {/* Coração animado */}
+                  <Animated.View style={{ transform: [{ scale: likeAnims[post.id] || 1 }] }}>
+                    <MaterialCommunityIcons
+                      name={userLikes[post.id] ? "heart" : "heart-outline"}
+                      size={24}
+                      color={userLikes[post.id] ? "#E76F51" : "#fff"}
+                    />
+                  </Animated.View>
+                </View>
+                <Text style={styles.likeCount}>{likeCounts[post.id] ?? 0}</Text>
               </TouchableOpacity>
             </View>
           );
@@ -531,15 +572,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#1E1E1E',
     paddingTop: 96, // Igual à altura do headerAbsolute
     // Removido paddingHorizontal para os posts ocuparem toda a largura
-  },
-  refreshIconContainer: {
-    position: 'absolute',
-    top: 40, // aumentado
-    left: 0,
-    right: 0,
-    zIndex: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   header: {
     flexDirection: 'row',
