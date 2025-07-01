@@ -606,7 +606,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start', // Alinha os ícones ao topo do retângulo
-    height: 96,
+    height: 108, // aumentado para acomodar marginTop dos ícones
     width: '100%',
     backgroundColor: '#1E1E1E',
     zIndex: 300,
@@ -734,12 +734,12 @@ const styles = StyleSheet.create({
     marginVertical: 0,
   },
   menuIconMargin: {
-    marginTop: 56, // Aumenta a margem superior
+    marginTop: 68, // Aumenta ainda mais a margem superior
     marginLeft: 24, // Aumenta a margem esquerda
     marginBottom: 16,
   },
   notificationIconMargin: {
-    marginTop: 56, // igual à margem superior do menu
+    marginTop: 68, // igual à margem superior do menu
     marginRight: 24, // igual à margem esquerda do menu
     marginBottom: 16,
   },
