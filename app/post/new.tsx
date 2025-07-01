@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
+import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   Alert,
@@ -17,6 +18,7 @@ export default function NewPostScreen() {
   const [tags, setTags] = useState<string[]>([]);
   const [userId, setUserId] = useState<string | null>(null);
   const [userType, setUserType] = useState<'chef' | 'contratante' | 'estabelecimento'>('chef');
+  const router = useRouter();
 
   useEffect(() => {
     const loadUserInfo = async () => {
@@ -85,6 +87,13 @@ export default function NewPostScreen() {
   }
 };
 
+  const handleCancel = () => {
+    setCaption('');
+    setImage(null);
+    setTags([]);
+    router.replace('/(tabs)/home'); // volta para a home
+  };
+
   const maxCaptionLength = 50;
   const captionLength = caption.length;
   const isCaptionLimit = captionLength >= maxCaptionLength;
@@ -95,7 +104,7 @@ export default function NewPostScreen() {
       <View style={styles.headerBox}>
         <Text style={styles.title}>Nova publicação</Text>
         <View style={styles.headerActions}>
-          <TouchableOpacity style={[styles.headerButton, styles.cancelButton]} onPress={() => { setCaption(''); setImage(null); setTags([]); }}>
+          <TouchableOpacity style={[styles.headerButton, styles.cancelButton]} onPress={handleCancel}>
             <Text style={[styles.headerButtonText, { color: '#fff' }]}>Cancelar</Text>
           </TouchableOpacity>
           <TouchableOpacity
