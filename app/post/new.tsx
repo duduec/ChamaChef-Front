@@ -85,6 +85,10 @@ export default function NewPostScreen() {
   }
 };
 
+  const maxCaptionLength = 50;
+  const captionLength = caption.length;
+  const isCaptionLimit = captionLength >= maxCaptionLength;
+
   return (
     <View style={styles.container}>
       <View style={styles.headerBox}>
@@ -93,22 +97,31 @@ export default function NewPostScreen() {
           <TouchableOpacity style={[styles.headerButton, styles.cancelButton]} onPress={() => { setCaption(''); setImage(null); setTags([]); }}>
             <Text style={[styles.headerButtonText, { color: '#fff' }]}>Cancelar</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={[styles.headerButton, styles.postButton]} onPress={handlePost}>
+          <TouchableOpacity
+            style={[styles.headerButton, styles.postButton, isCaptionLimit && { opacity: 0.5 }]}
+            onPress={handlePost}
+            disabled={isCaptionLimit}
+          >
             <Text style={[styles.headerButtonText, { color: '#111' }]}>Postar</Text>
           </TouchableOpacity>
         </View>
       </View>
       {/* Espaço para o resto do conteúdo */}
       <View style={styles.contentBox}>
-        <TextInput
-          placeholder="Adicione uma legenda..."
-          placeholderTextColor="#999"
-          value={caption}
-          onChangeText={setCaption}
-          multiline
-          style={styles.input}
-        />
-
+        <View style={{ position: 'relative' }}>
+          <TextInput
+            placeholder="Adicione uma legenda..."
+            placeholderTextColor="#999"
+            value={caption}
+            onChangeText={text => setCaption(text.slice(0, maxCaptionLength))}
+            multiline
+            style={styles.input}
+            maxLength={maxCaptionLength}
+          />
+          <Text style={styles.captionCounter}>
+            {captionLength.toString().padStart(2, '0')}/{maxCaptionLength}
+          </Text>
+        </View>
         <TouchableOpacity style={styles.imageBox} onPress={pickImage}>
           {image ? (
             <Image source={{ uri: image }} style={styles.image} />
@@ -116,7 +129,6 @@ export default function NewPostScreen() {
             <Text style={styles.plus}>+</Text>
           )}
         </TouchableOpacity>
-
         {userType !== 'chef' && (
           <View style={{ marginTop: 16 }}>
             <Text style={styles.subtitle}>Selecione as tags:</Text>
@@ -135,20 +147,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'flex-end',
     paddingTop: 80,
-    paddingBottom: 24,
+    paddingBottom: 0, // remove espaço extra
     backgroundColor: 'transparent',
     position: 'relative',
   },
   headerActions: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-start', // alinha à esquerda
     width: '100%',
     position: 'absolute',
     left: 0,
     right: 0,
-    bottom: 0,
+    bottom: -30,
     paddingHorizontal: 20,
     zIndex: 2,
+    gap: 200, // espaço entre os botões
   },
   headerButton: {
     paddingVertical: 6,
@@ -170,23 +183,31 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     fontSize: 15,
   },
-  title: { color: '#fff', fontSize: 22, fontWeight: 'bold', textAlign: 'center', marginBottom: 30 },
+  title: {
+    color: '#fff',
+    fontSize: 22,
+    fontWeight: 'bold',
+    textAlign: 'center',
+    marginBottom: 30, // margem menor
+  },
   contentBox: {
     flex: 1,
     paddingHorizontal: 20,
     paddingTop: 0,
+    justifyContent: 'flex-start',
   },
   input: {
     backgroundColor: '#2A2A2A',
     color: '#fff',
     padding: 12,
     borderRadius: 10,
-    minHeight: 80,
+    minHeight: 140, // aumentada para descer a imagem
     textAlignVertical: 'top',
+    marginTop: 60,
   },
   imageBox: {
     backgroundColor: '#111',
-    marginTop: 16,
+    marginTop: 32, // mais espaço entre legenda e imagem
     height: 200,
     borderRadius: 10,
     justifyContent: 'center',
@@ -195,4 +216,13 @@ const styles = StyleSheet.create({
   plus: { fontSize: 30, color: '#fff' },
   image: { width: '100%', height: '100%', borderRadius: 10 },
   subtitle: { color: '#fff', marginBottom: 8 },
+  captionCounter: {
+    position: 'absolute',
+    right: 10,
+    bottom: 8,
+    fontSize: 11,
+    color: '#aaa',
+    opacity: 0.7,
+    letterSpacing: 0.5,
+  },
 });
