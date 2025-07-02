@@ -412,6 +412,10 @@ export default function HomeScreen() {
     });
   };
 
+  useEffect(() => {
+    setMenuActive(false); // OK aqui
+  }, []);
+
   return (
     <View style={styles.container}>
       {/* Header sempre visível, acima de tudo */}
