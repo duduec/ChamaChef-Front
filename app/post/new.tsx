@@ -3,13 +3,13 @@ import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
-  Alert,
-  Image,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
+    Alert,
+    Image,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
 } from 'react-native';
 
 export default function NewPostScreen() {
@@ -72,7 +72,7 @@ export default function NewPostScreen() {
     }
 
     try {
-      await fetch('http://192.168.0.142:3333/api/posts', {
+      await fetch('http://10.1.143.228:3333/api/posts', {
         method: 'POST',
         body: formData,
       });

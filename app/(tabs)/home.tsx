@@ -61,7 +61,7 @@ export default function HomeScreen() {
   const fetchPosts = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await axios.get('http://192.168.0.142:3333/api/posts');
+      const response = await axios.get('http://10.1.143.228:3333/api/posts');
       setPosts(response.data);
     } catch (error) {
       console.error('Erro ao carregar posts:', error);
@@ -144,7 +144,7 @@ export default function HomeScreen() {
       useNativeDriver: false,
       easing: Easing.out(Easing.ease),
     }).start(() => {
-      setMenuActive(false);
+      setTimeout(() => setMenuActive(false), 0);
       RNAnimated.timing(modalAnim, {
         toValue: 0,
         duration: 350,
@@ -414,6 +414,8 @@ export default function HomeScreen() {
 
   useEffect(() => {
     setMenuActive(false); // OK aqui
+    // Não tente atualizar estado após desmontar
+    return () => {};
   }, []);
 
   return (
@@ -582,7 +584,7 @@ export default function HomeScreen() {
               {post.imageUrl && (
                 <View style={{ marginHorizontal: -16 }}>
                   <Image
-                    source={{ uri: `http://192.168.0.142:3333${post.imageUrl}` }}
+                    source={{ uri: `http://10.1.143.228:3333${post.imageUrl}` }}
                     style={[
                       styles.postImage,
                       { marginTop: 0, marginBottom: 8 } // sempre 8 independentemente de onlyImage
