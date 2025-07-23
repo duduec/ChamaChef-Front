@@ -34,10 +34,10 @@ export default function HomeScreen() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [menuAnim] = useState(new RNAnimated.Value(0)); // 0: menu, 1: more-vertical
-  const [modalAnim] = useState(new RNAnimated.Value(0)); // 0: fora da tela, 1: visível
-  const [notifModalAnim] = useState(new RNAnimated.Value(0)); // 0: fora da tela, 1: visível
-  const [notificationModalAnim] = useState(new RNAnimated.Value(0)); // 0: fora da tela, 1: visível
+  const [menuAnim] = useState(new RNAnimated.Value(0)); 
+  const [modalAnim] = useState(new RNAnimated.Value(0)); 
+  const [notifModalAnim] = useState(new RNAnimated.Value(0)); 
+  const [notificationModalAnim] = useState(new RNAnimated.Value(0)); 
   const scrollRef = React.useRef<ScrollView>(null);
   // Estado auxiliar para controlar a montagem do Modal
   const [showModal, setShowModal] = useState(false);
@@ -189,8 +189,8 @@ export default function HomeScreen() {
   // Componente customizado: sino Feather idêntico, animando só o badalo
   const BellAnimated = ({ size = 24, color = '#fff', badaloTranslateX = 0 }: { size?: number, color?: string, badaloTranslateX?: any }) => {
     // Feather bell: badalo em (12, 20) no viewBox 24x24
-    const left = (size * 12) / 24 - 2; // cx - r
-    const top = (size * 20) / 24 - 2;  // cy - r
+    const left = (size * 12) / 24 - 2;
+    const top = (size * 20) / 24 - 2; 
     return (
       <View style={{ width: size, height: size, justifyContent: 'center', alignItems: 'center' }}>
         <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
@@ -254,7 +254,7 @@ export default function HomeScreen() {
           useNativeDriver: true,
           easing: Easing.in(Easing.ease),
         }).start(() => setShowNotificationModal(false));
-      }, 80); // pequeno delay para não cortar a animação
+      }, 80); 
     });
   };
 
@@ -413,7 +413,7 @@ export default function HomeScreen() {
   };
 
   useEffect(() => {
-    setMenuActive(false); // OK aqui
+    setMenuActive(false); 
     // Não tente atualizar estado após desmontar
     return () => {};
   }, []);
@@ -587,7 +587,7 @@ export default function HomeScreen() {
                     source={{ uri: `http://10.1.143.228:3333${post.imageUrl}` }}
                     style={[
                       styles.postImage,
-                      { marginTop: 0, marginBottom: 8 } // sempre 8 independentemente de onlyImage
+                      { marginTop: 0, marginBottom: 8 } 
                     ]}
                   />
                 </View>
@@ -598,7 +598,7 @@ export default function HomeScreen() {
                 style={[
                   styles.likeRow,
                   {
-                    marginTop: 10, // mesma margem para todos os tipos de post
+                    marginTop: 10,
                     alignSelf: 'flex-start',
                   },
                 ]}
@@ -653,8 +653,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#1E1E1E',
-    paddingTop: 96, // Igual à altura do headerAbsolute
-    // Removido paddingHorizontal para os posts ocuparem toda a largura
+    paddingTop: 96, 
   },
   header: {
     flexDirection: 'row',
@@ -668,19 +667,18 @@ const styles = StyleSheet.create({
     right: 0,
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'flex-start', // Alinha os ícones ao topo do retângulo
-    height: 108, // aumentado para acomodar marginTop dos ícones
+    alignItems: 'flex-start', 
+    height: 108, 
     width: '100%',
     backgroundColor: '#1E1E1E',
     zIndex: 300,
-    // Removido paddingTop e paddingHorizontal para controle manual das margens dos ícones
   },
   scrollContent: {
     paddingBottom: 100,
     paddingHorizontal: 0,
   },
   post: {
-    marginBottom: 18, // margem inferior um pouco maior
+    marginBottom: 18, 
     backgroundColor: '#2A2A2A',
     padding: 16,
     marginHorizontal: 0,
@@ -688,47 +686,46 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
   },
   firstPost: {
-    marginTop: 18, // margem superior maior para o primeiro post
+    marginTop: 18, 
   },
   postHeader: {
     flexDirection: 'row',
-    alignItems: 'flex-start', // garante alinhamento ao topo
+    alignItems: 'flex-start', 
     marginBottom: 8,
   },
   avatar: {
     marginRight: 10,
-    marginTop: 0, // garante alinhamento ao topo
+    marginTop: 0, 
   },
   name: {
     fontWeight: 'bold',
     color: '#fff',
-    fontSize: 16, // diminuído
+    fontSize: 16,
   },
   timestamp: {
     fontSize: 12,
     color: '#aaa',
-    marginBottom: 8, // margem padrão após a data
+    marginBottom: 8, 
   },
   content: {
     color: '#fff',
-    marginBottom: 8, // já está igual imagem
-    paddingLeft: 5, // legenda dos posts começa mais para a direita, mas com margem menor
+    marginBottom: 8, 
+    paddingLeft: 5, 
   },
   postImage: {
     width: '100%',
-    aspectRatio: 1, // 1x1 quadrado
-    borderRadius: 0, // Sem borda arredondada para preencher totalmente
+    aspectRatio: 1,
+    borderRadius: 0, 
     resizeMode: 'cover',
     alignSelf: 'stretch',
   },
   likeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 10, // mesma margem para todos os tipos de post
+    marginTop: 10,
   },
   likeCount: {
     color: '#fff',
-    // Remover marginLeft fixa aqui para não conflitar com marginLeft inline
   },
   closeButton: {
     position: 'absolute',
@@ -752,8 +749,8 @@ const styles = StyleSheet.create({
   menuFullScreen: {
     flex: 1,
     backgroundColor: '#1E1E1E',
-    zIndex: 9999, // Garante que cobre tudo, inclusive a tab bar
-    elevation: 9999, // Para Android
+    zIndex: 9999, 
+    elevation: 9999, 
   },
   menuTitle: {
     color: '#fff',
@@ -797,13 +794,13 @@ const styles = StyleSheet.create({
     marginVertical: 0,
   },
   menuIconMargin: {
-    marginTop: 68, // Aumenta ainda mais a margem superior
-    marginLeft: 24, // Aumenta a margem esquerda
+    marginTop: 68,
+    marginLeft: 24, 
     marginBottom: 16,
   },
   notificationIconMargin: {
-    marginTop: 68, // igual à margem superior do menu
-    marginRight: 24, // igual à margem esquerda do menu
+    marginTop: 68, 
+    marginRight: 24, 
     marginBottom: 16,
   },
 });
