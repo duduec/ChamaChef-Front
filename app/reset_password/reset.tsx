@@ -112,7 +112,7 @@ export default function RedefinirSenhaScreen() {
     // Verde enquanto o texto digitado for exatamente o início da senha principal
     if (text.length > 0 && password.startsWith(text)) {
       setIsConfirmInvalid(false);
-      setIsConfirmPasswordValid(false); // Só fica verde mesmo quando for igual e válida
+      setIsConfirmPasswordValid(false); 
       if (text === password && isPasswordValidated) {
         setIsConfirmPasswordValid(true);
       }
@@ -140,8 +140,8 @@ export default function RedefinirSenhaScreen() {
               style={[
                 styles.input, 
                 passwordFocused && !isPasswordInvalid && !isPasswordValid && styles.focusedBorder,
-                isPasswordInvalid && styles.errorBorder, // Erro sempre sobrepõe
-                isPasswordValid && styles.validBorder, // Verde quando válido
+                isPasswordInvalid && styles.errorBorder, 
+                isPasswordValid && styles.validBorder, 
                 { paddingRight: 110 }
               ]}
               value={password}
@@ -189,8 +189,8 @@ export default function RedefinirSenhaScreen() {
               style={[
                 styles.input, 
                 confirmPasswordFocused && !isConfirmInvalid && !isConfirmPasswordValid && styles.focusedBorder,
-                isConfirmInvalid && styles.errorBorder, // Erro sempre sobrepõe
-                isConfirmPasswordValid && styles.validBorder, // Verde quando válido
+                isConfirmInvalid && styles.errorBorder, 
+                isConfirmPasswordValid && styles.validBorder, 
                 { paddingRight: 110 }
               ]}
               value={confirmPassword}

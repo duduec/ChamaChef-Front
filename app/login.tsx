@@ -23,7 +23,7 @@ export default function LoginScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [isEmailInvalid, setIsEmailInvalid] = useState(false);
   const [isPasswordInvalid, setIsPasswordInvalid] = useState(false);
-  const [isPasswordWeak, setIsPasswordWeak] = useState(false); // Para validação em tempo real
+  const [isPasswordWeak, setIsPasswordWeak] = useState(false); 
   const [emailFocused, setEmailFocused] = useState(false);
   const [passwordFocused, setPasswordFocused] = useState(false);
   
@@ -129,7 +129,7 @@ export default function LoginScreen() {
       setShowErrorModal(false);
       setErrorMessage('');
       
-      setUserName(data.user?.name || data.name || 'Chef'); // Tenta pegar o nome do usuário da resposta
+      setUserName(data.user?.name || data.name || 'Chef'); 
       setLoadingMessage(`Login concluído!\nBem-vindo ${data.user?.name || data.name || 'Chef'}!`);
       
       // Aguardar 2 segundos antes de redirecionar
@@ -195,7 +195,7 @@ export default function LoginScreen() {
             style={[
               styles.input,
               emailFocused && !isEmailInvalid && styles.focusedBorder,
-              isEmailInvalid && styles.errorBorder // Erro sempre sobrepõe, mesmo com foco
+              isEmailInvalid && styles.errorBorder 
             ]}
             placeholderTextColor="rgba(245, 245, 245, 0.5)"
             value={email}
@@ -215,8 +215,8 @@ export default function LoginScreen() {
           <TextInput
             style={[
               styles.passwordInput,
-              passwordFocused && styles.focusedBorder, // Sempre mostra a borda branca enquanto digita
-              !passwordFocused && (isPasswordInvalid || isPasswordWeak) && styles.errorBorder // Borda vermelha só quando não está focado
+              passwordFocused && styles.focusedBorder, 
+              !passwordFocused && (isPasswordInvalid || isPasswordWeak) && styles.errorBorder 
             ]}
             placeholder="senha:"
             placeholderTextColor="rgba(245, 245, 245, 0.5)"

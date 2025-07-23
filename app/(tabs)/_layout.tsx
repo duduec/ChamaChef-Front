@@ -8,7 +8,7 @@ import { Animated, Dimensions, StyleSheet, TouchableOpacity, View } from 'react-
 const TAB_ICONS = [
   { name: 'home', icon: 'home-outline', iconLib: 'Ionicons' },
   { name: 'search', icon: 'search-outline', iconLib: 'Ionicons' },
-  { name: 'new', icon: 'plus-square', iconLib: 'Feather' }, // Ícone plus-square para post
+  { name: 'new', icon: 'plus-square', iconLib: 'Feather' }, 
   { name: 'chat', icon: 'chatbubble-outline', iconLib: 'Ionicons' },
   { name: 'profile', icon: 'person-outline', iconLib: 'Ionicons' },
 ];

@@ -80,7 +80,7 @@ export default function NewPostScreen() {
       setCaption('');
       setImage(null);
       setTags([]);
-      router.replace('/(tabs)/home?refresh=1'); // volta para home e força refresh
+      router.replace('/(tabs)/home?refresh=1');
     } catch (error) {
       console.error('Erro ao postar:', error);
       Alert.alert('Erro', 'Erro ao publicar.');
@@ -91,7 +91,7 @@ export default function NewPostScreen() {
     setCaption('');
     setImage(null);
     setTags([]);
-    router.replace('/(tabs)/home'); // volta para a home
+    router.replace('/(tabs)/home'); 
   };
 
   const maxCaptionLength = 50;
@@ -157,13 +157,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'flex-end',
     paddingTop: 80,
-    paddingBottom: 0, // remove espaço extra
+    paddingBottom: 0, 
     backgroundColor: 'transparent',
     position: 'relative',
   },
   headerActions: {
     flexDirection: 'row',
-    justifyContent: 'flex-start', // alinha à esquerda
+    justifyContent: 'flex-start', 
     width: '100%',
     position: 'absolute',
     left: 0,
@@ -171,7 +171,7 @@ const styles = StyleSheet.create({
     bottom: -30,
     paddingHorizontal: 20,
     zIndex: 2,
-    gap: 200, // espaço entre os botões
+    gap: 200, 
   },
   headerButton: {
     paddingVertical: 6,
@@ -198,27 +198,27 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: 'bold',
     textAlign: 'center',
-    marginBottom: 30, // margem menor
+    marginBottom: 30,
   },
   contentBox: {
     flex: 1,
     paddingHorizontal: 20,
     paddingTop: 0,
     justifyContent: 'flex-start',
-    paddingBottom: 0, // remove padding extra
+    paddingBottom: 0, 
   },
   input: {
     backgroundColor: '#2A2A2A',
     color: '#fff',
     padding: 12,
     borderRadius: 10,
-    minHeight: 140, // aumentada para descer a imagem
+    minHeight: 140, 
     textAlignVertical: 'top',
     marginTop: 60,
-    paddingLeft: 32, // legenda começa mais para a direita
+    paddingLeft: 32, 
   },
   imageBox: {
-    backgroundColor: 'rgba(42,42,42,0.3)', // opacidade de 30%
+    backgroundColor: 'rgba(42,42,42,0.3)',
     marginTop: 32,
     flex: 1,
     borderRadius: 10,
@@ -227,10 +227,10 @@ const styles = StyleSheet.create({
     minHeight: 200,
     width: '100%',
     overflow: 'hidden',
-    marginBottom: 32, // mesma margem inferior da margem superior do campo de legenda
+    marginBottom: 32, 
   },
   plus: { 
-    fontSize: 80, // bem grande
+    fontSize: 80, 
     color: '#fff',
     textAlign: 'center',
     textAlignVertical: 'center',

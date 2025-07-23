@@ -87,11 +87,11 @@ export default function ForgotPasswordScreen() {
           setModalVisible(true);
           setShowResend(true);
           setEmailSent(true);
-          setShowSuccessState(false); // Reset do estado
+          setShowSuccessState(false);
           
           // Esconde o modal de loading logo depois (permite sobreposição)
           setShowLoadingModal(false);
-        }, 1500); // Mostra sucesso por 1.5 segundos
+        }, 1500);
       } else {
         // Email não encontrado - aguarda mais um pouco antes de mostrar o erro
         await new Promise(resolve => setTimeout(resolve, 500));
