@@ -61,7 +61,7 @@ export default function HomeScreen() {
   const fetchPosts = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await axios.get('http://10.1.143.228:3333/api/posts');
+      const response = await axios.get('http://192.168.3.4:3333/api/posts');
       setPosts(response.data);
     } catch (error) {
       console.error('Erro ao carregar posts:', error);
@@ -584,7 +584,7 @@ export default function HomeScreen() {
               {post.imageUrl && (
                 <View style={{ marginHorizontal: -16 }}>
                   <Image
-                    source={{ uri: `http://10.1.143.228:3333${post.imageUrl}` }}
+                    source={{ uri: `http://192.168.3.4:3333${post.imageUrl}` }}
                     style={[
                       styles.postImage,
                       { marginTop: 0, marginBottom: 8 } 

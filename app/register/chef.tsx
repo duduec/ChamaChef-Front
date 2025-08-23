@@ -105,7 +105,7 @@ export default function CozinheiroRoleScreen() {
     setRole('');
     setInterest('');
     await AsyncStorage.setItem('register_cozinheiro', JSON.stringify({ role: '', interest: '' }));
-    router.replace('/register/register_segunda_etapa');
+    router.replace('/register/register_second_step');
   };
 
   const handleSuccessModalClose = async () => {

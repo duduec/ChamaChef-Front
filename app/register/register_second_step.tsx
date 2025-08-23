@@ -155,17 +155,17 @@ export default function RegisterSecondStepScreen() {
     };
     if (selectedRole === 'chef') {
       router.push({
-        pathname: '/register/cozinheiro',
+        pathname: '/register/chef',
         params: { ...allParams, userType: 'chef' }
       });
     } else if (selectedRole === 'contratante') {
       router.push({
-        pathname: '/register/contratante',
+        pathname: '/register/contractor',
         params: { ...allParams, userType: 'contratante' }
       });
     } else if (selectedRole === 'estabelecimento') {
       router.push({
-        pathname: '/register/estabelecimento',
+        pathname: '/register/establishment',
         params: { ...allParams, userType: 'estabelecimento' }
       });
     }

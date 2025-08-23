@@ -2,13 +2,13 @@ import AntDesign from '@expo/vector-icons/AntDesign';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import {
-    Modal,
-    TextInput as RNTextInput,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View
+  Modal,
+  TextInput as RNTextInput,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View
 } from 'react-native';
 import SuccessModal from '../../components/SuccessModal';
 
@@ -65,7 +65,7 @@ export default function ForgotPasswordScreen() {
       // Primeiro mostra "Verificando email cadastrado..." por pelo menos 1 segundo
       await new Promise(resolve => setTimeout(resolve, 1000));
       
-      const res = await fetch('http://10.1.143.228:3333/api/forgot-password', {
+      const res = await fetch('http://192.168.3.4:3333/api/forgot-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email }),
@@ -112,7 +112,7 @@ export default function ForgotPasswordScreen() {
     setIsVerifying(true);
     setCodeError('');
     try {
-      const res = await fetch('http://10.1.143.228:3333/api/verify-reset-code', {
+      const res = await fetch('http://192.168.3.4:3333/api/verify-reset-code', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, code: inputCode || code }),
@@ -120,7 +120,7 @@ export default function ForgotPasswordScreen() {
       const data = await res.json();
       if (data.valid) {
         setModalVisible(false);
-        router.push({ pathname: '/redefinir_senha/redefinir', params: { email, code: inputCode || code } });
+        router.push({ pathname: '/reset_password/reset', params: { email, code: inputCode || code } });
       } else {
         setCodeError('Código incorreto.');
       }
@@ -189,7 +189,7 @@ export default function ForgotPasswordScreen() {
   const handleResendCode = async () => {
     setTimer(60);
     try {
-      await fetch('http://10.1.143.228:3333/api/forgot-password', {
+      await fetch('http://192.168.3.4:3333/api/forgot-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email }),

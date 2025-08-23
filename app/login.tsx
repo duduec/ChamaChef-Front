@@ -3,11 +3,11 @@ import Octicons from '@expo/vector-icons/Octicons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View
 } from 'react-native';
 import SuccessModal from '../components/SuccessModal';
 import { useRegisterFlowDetector } from '../hooks/useRegisterFlowDetector';
@@ -86,7 +86,7 @@ export default function LoginScreen() {
     setShowLoadingModal(true);
 
     try {
-      const response = await fetch('http://10.1.143.228:3333/api/login', {
+      const response = await fetch('http://192.168.3.4:3333/api/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
@@ -263,7 +263,7 @@ export default function LoginScreen() {
       </View>
       {/* Bloco esqueceu a senha logo acima do botão */}
       <View style={styles.forgotPasswordContainerRight}>
-        <TouchableOpacity onPress={() => router.push('/redefinir_senha/esqueceu_senha')}>
+        <TouchableOpacity onPress={() => router.push('/reset_password/reset')}>
           <Text style={[styles.forgotPasswordText, { color: 'rgba(245,245,245,0.7)', textDecorationLine: 'underline', fontWeight: 'normal' }]}>esqueceu a senha?</Text>
         </TouchableOpacity>
       </View>

@@ -234,7 +234,7 @@ export default function RegisterStartScreen() {
     }
     
     await saveFormData();
-    router.push({ pathname: '/register/register_segunda_etapa', params: { name, email, password } });
+    router.push({ pathname: '/register/register_second_step', params: { name, email, password } });
   };
 
   // Sincronizar dados com o contexto quando a tela for focada

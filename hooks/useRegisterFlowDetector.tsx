@@ -5,14 +5,14 @@ import { useRegisterContext } from '../contexts/RegisterContext';
 
 type RegisterScreen = 
   | '/register/register'
-  | '/register/register_segunda_etapa'
+  | '/register/register_second_step'
   | '/register/cozinheiro'
   | '/register/contratante'
   | '/register/estabelecimento';
 
 const REGISTER_SCREENS: RegisterScreen[] = [
   '/register/register',
-  '/register/register_segunda_etapa',
+  '/register/register_second_step',
   '/register/cozinheiro',
   '/register/contratante',
   '/register/estabelecimento'

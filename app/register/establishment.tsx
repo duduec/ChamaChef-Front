@@ -125,7 +125,7 @@ export default function EstabelecimentoScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={styles.container}
     >
-      <TouchableOpacity style={styles.backButton} onPress={() => router.replace('/register/register_segunda_etapa')}>
+      <TouchableOpacity style={styles.backButton} onPress={() => router.replace('/register/register_second_step')}>
         <AntDesign name="left" size={30} color="#fff" />
       </TouchableOpacity>
       <View style={styles.innerContainer}>
