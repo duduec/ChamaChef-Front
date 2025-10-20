@@ -3,11 +3,11 @@ import Octicons from '@expo/vector-icons/Octicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View
 } from 'react-native';
 import SuccessModal from '../../components/SuccessModal';
 
@@ -76,7 +76,7 @@ export default function RedefinirSenhaScreen() {
       // Aguarda um tempo para mostrar o loading
       await new Promise(resolve => setTimeout(resolve, 1500));
       
-      const res = await fetch('http://192.168.3.4:3333/api/reset-password', {
+      const res = await fetch('http://192.168.0.4:3333/api/reset-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, code, newPassword: password }),
