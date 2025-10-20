@@ -433,7 +433,7 @@ export default function RegisterStartScreen() {
               )}
             </TouchableOpacity>
             <TouchableOpacity style={styles.infoIcon} onPress={() => setShowPasswordInfo(true)}>
-              <AntDesign name="infocirlceo" size={20} color="#F5F5F5" />
+              <AntDesign name="infocircleo" size={20} color="#F5F5F5" />
             </TouchableOpacity>
           </View>
         </View>

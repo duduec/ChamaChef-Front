@@ -3,17 +3,17 @@ import axios from 'axios';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-    Animated,
-    Easing,
-    Image,
-    Modal,
-    RefreshControl,
-    Animated as RNAnimated,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  Animated,
+  Easing,
+  Image,
+  Modal,
+  RefreshControl,
+  Animated as RNAnimated,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
@@ -61,7 +61,7 @@ export default function HomeScreen() {
   const fetchPosts = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await axios.get('http://192.168.0.4:3333/api/posts');
+      const response = await axios.get('http://192.168.3.4:3333/api/posts');
       setPosts(response.data);
     } catch (error) {
       console.error('Erro ao carregar posts:', error);
@@ -584,7 +584,7 @@ export default function HomeScreen() {
               {post.imageUrl && (
                 <View style={{ marginHorizontal: -16 }}>
                   <Image
-                    source={{ uri: `http://192.168.0.4:3333${post.imageUrl}` }}
+                    source={{ uri: `http://192.168.3.4:3333${post.imageUrl}` }}
                     style={[
                       styles.postImage,
                       { marginTop: 0, marginBottom: 8 } 

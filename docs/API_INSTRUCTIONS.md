@@ -17,7 +17,7 @@ O frontend está configurado para consumir a API através dos seguintes arquivos
 import axios from 'axios';
 
 export const api = axios.create({
-  baseURL: 'http://192.168.0.4:3333/api', // Ajustar para URL de produção
+  baseURL: 'http://192.168.3.4:3333/api', // Ajustar para URL de produção
   timeout: 30000,
   headers: {
     'Content-Type': 'application/json',
