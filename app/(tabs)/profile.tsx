@@ -349,9 +349,9 @@ const styles = StyleSheet.create({
 	},
 	modalScrollContent: {
 		paddingHorizontal: 16, // mantém espaçamentos internos como antes
-		paddingVertical: 8,    // reduzido para compactar verticalmente
-		paddingTop: 24,        // reduzido: menos espaço antes do header para puxar conteúdo pra cima
-		minHeight: '100%',     // garante que o conteúdo ocupe toda a área e permita scroll se necessário
+		paddingVertical: 8,
+		paddingTop: 120,       // aumentado: empurra header (X/título) mais para baixo
+		minHeight: '100%',
 	},
 	modalHeader: {
 		flexDirection: 'row',
@@ -479,7 +479,7 @@ const styles = StyleSheet.create({
 		color: '#E76F51', // cor de alerta quando atinge limite
 	},
 	saveButton: {
-		marginTop: 12,            // reduzido para aproximar do conteúdo acima
+		marginTop: 40,            // aumentado para empurrar o botão "Salvar" para baixo
 		alignSelf: 'center',
 		backgroundColor: '#E76F51',
 		paddingHorizontal: 18,
