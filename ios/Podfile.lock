@@ -2320,31 +2320,31 @@ PODS:
   - Yoga (0.0.0)
 
 DEPENDENCIES:
-  - "EXConstants (from `../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-constants/ios`)"
-  - "EXImageLoader (from `../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-image-loader/ios`)"
-  - "EXJSONUtils (from `../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-json-utils/ios`)"
-  - "EXManifests (from `../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-manifests/ios`)"
-  - "Expo (from `../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo`)"
-  - "expo-dev-client (from `../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-dev-client/ios`)"
-  - "expo-dev-launcher (from `../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-dev-launcher`)"
-  - "expo-dev-menu (from `../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-dev-menu`)"
-  - "expo-dev-menu-interface (from `../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-dev-menu-interface/ios`)"
-  - "ExpoAsset (from `../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-asset/ios`)"
-  - "ExpoBlur (from `../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-blur/ios`)"
-  - "ExpoFileSystem (from `../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-file-system/ios`)"
-  - "ExpoFont (from `../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-font/ios`)"
-  - "ExpoHaptics (from `../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-haptics/ios`)"
-  - "ExpoHead (from `../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-router/ios`)"
-  - "ExpoImage (from `../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-image/ios`)"
-  - "ExpoImagePicker (from `../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-image-picker/ios`)"
-  - "ExpoKeepAwake (from `../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-keep-awake/ios`)"
-  - "ExpoLinking (from `../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-linking/ios`)"
-  - "ExpoModulesCore (from `../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-modules-core`)"
-  - "ExpoSplashScreen (from `../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-splash-screen/ios`)"
-  - "ExpoSymbols (from `../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-symbols/ios`)"
-  - "ExpoSystemUI (from `../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-system-ui/ios`)"
-  - "ExpoWebBrowser (from `../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-web-browser/ios`)"
-  - "EXUpdatesInterface (from `../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-updates-interface/ios`)"
+  - "EXConstants (from `../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-constants/ios`)"
+  - "EXImageLoader (from `../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-image-loader/ios`)"
+  - "EXJSONUtils (from `../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-json-utils/ios`)"
+  - "EXManifests (from `../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-manifests/ios`)"
+  - "Expo (from `../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo`)"
+  - "expo-dev-client (from `../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-dev-client/ios`)"
+  - "expo-dev-launcher (from `../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-dev-launcher`)"
+  - "expo-dev-menu (from `../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-dev-menu`)"
+  - "expo-dev-menu-interface (from `../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-dev-menu-interface/ios`)"
+  - "ExpoAsset (from `../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-asset/ios`)"
+  - "ExpoBlur (from `../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-blur/ios`)"
+  - "ExpoFileSystem (from `../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-file-system/ios`)"
+  - "ExpoFont (from `../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-font/ios`)"
+  - "ExpoHaptics (from `../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-haptics/ios`)"
+  - "ExpoHead (from `../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-router/ios`)"
+  - "ExpoImage (from `../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-image/ios`)"
+  - "ExpoImagePicker (from `../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-image-picker/ios`)"
+  - "ExpoKeepAwake (from `../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-keep-awake/ios`)"
+  - "ExpoLinking (from `../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-linking/ios`)"
+  - "ExpoModulesCore (from `../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-modules-core`)"
+  - "ExpoSplashScreen (from `../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-splash-screen/ios`)"
+  - "ExpoSymbols (from `../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-symbols/ios`)"
+  - "ExpoSystemUI (from `../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-system-ui/ios`)"
+  - "ExpoWebBrowser (from `../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-web-browser/ios`)"
+  - "EXUpdatesInterface (from `../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-updates-interface/ios`)"
   - FBLazyVector (from `../node_modules/react-native/Libraries/FBLazyVector`)
   - hermes-engine (from `../node_modules/react-native/sdks/hermes-engine/hermes-engine.podspec`)
   - RCTDeprecation (from `../node_modules/react-native/ReactApple/Libraries/RCTFoundation/RCTDeprecation`)
@@ -2435,55 +2435,55 @@ SPEC REPOS:
 
 EXTERNAL SOURCES:
   EXConstants:
-    :path: "../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-constants/ios"
+    :path: "../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-constants/ios"
   EXImageLoader:
-    :path: "../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-image-loader/ios"
+    :path: "../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-image-loader/ios"
   EXJSONUtils:
-    :path: "../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-json-utils/ios"
+    :path: "../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-json-utils/ios"
   EXManifests:
-    :path: "../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-manifests/ios"
+    :path: "../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-manifests/ios"
   Expo:
-    :path: "../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo"
+    :path: "../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo"
   expo-dev-client:
-    :path: "../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-dev-client/ios"
+    :path: "../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-dev-client/ios"
   expo-dev-launcher:
-    :path: "../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-dev-launcher"
+    :path: "../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-dev-launcher"
   expo-dev-menu:
-    :path: "../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-dev-menu"
+    :path: "../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-dev-menu"
   expo-dev-menu-interface:
-    :path: "../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-dev-menu-interface/ios"
+    :path: "../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-dev-menu-interface/ios"
   ExpoAsset:
-    :path: "../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-asset/ios"
+    :path: "../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-asset/ios"
   ExpoBlur:
-    :path: "../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-blur/ios"
+    :path: "../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-blur/ios"
   ExpoFileSystem:
-    :path: "../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-file-system/ios"
+    :path: "../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-file-system/ios"
   ExpoFont:
-    :path: "../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-font/ios"
+    :path: "../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-font/ios"
   ExpoHaptics:
-    :path: "../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-haptics/ios"
+    :path: "../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-haptics/ios"
   ExpoHead:
-    :path: "../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-router/ios"
+    :path: "../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-router/ios"
   ExpoImage:
-    :path: "../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-image/ios"
+    :path: "../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-image/ios"
   ExpoImagePicker:
-    :path: "../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-image-picker/ios"
+    :path: "../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-image-picker/ios"
   ExpoKeepAwake:
-    :path: "../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-keep-awake/ios"
+    :path: "../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-keep-awake/ios"
   ExpoLinking:
-    :path: "../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-linking/ios"
+    :path: "../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-linking/ios"
   ExpoModulesCore:
-    :path: "../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-modules-core"
+    :path: "../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-modules-core"
   ExpoSplashScreen:
-    :path: "../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-splash-screen/ios"
+    :path: "../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-splash-screen/ios"
   ExpoSymbols:
-    :path: "../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-symbols/ios"
+    :path: "../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-symbols/ios"
   ExpoSystemUI:
-    :path: "../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-system-ui/ios"
+    :path: "../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-system-ui/ios"
   ExpoWebBrowser:
-    :path: "../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-web-browser/ios"
+    :path: "../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-web-browser/ios"
   EXUpdatesInterface:
-    :path: "../../../../../Programação/Senac/ChamaChef/Frontend/node_modules/expo-updates-interface/ios"
+    :path: "../../../../../Programação/Senac/ChamaChef/FrontEnd/node_modules/expo-updates-interface/ios"
   FBLazyVector:
     :path: "../node_modules/react-native/Libraries/FBLazyVector"
   hermes-engine:
@@ -2732,16 +2732,16 @@ SPEC CHECKSUMS:
   React-timing: 62441edf291b91ab5b96ab8f2f8fb648c063ce6f
   React-utils: 485abe7eaefa04b20e0ef442593e022563a1419b
   ReactAppDependencyProvider: 433ddfb4536948630aadd5bd925aff8a632d2fe3
-  ReactCodegen: 1bed1f8ff881ac5ec644e4c2e98e6e063eae003e
+  ReactCodegen: be0c03be8bea813a2b85e2bffe853892adf20e1e
   ReactCommon: 149b6c05126f2e99f2ed0d3c63539369546f8cae
   ReactNativeDependencies: ed6d1e64802b150399f04f1d5728ec16b437251e
   RNCAsyncStorage: 3a4f5e2777dae1688b781a487923a08569e27fe4
   RNCPicker: a7170edbcbf8288de8edb2502e08e7fc757fa755
   RNGestureHandler: 2914750df066d89bf9d8f48a10ad5f0051108ac3
-  RNReanimated: 36ba663e551097d503cc6b1557a73ac44d0ae1ca
+  RNReanimated: 3aaeadb1270922facce1e41c73d61d3fadf7a405
   RNScreens: d8d6f1792f6e7ac12b0190d33d8d390efc0c1845
   RNSVG: 31d6639663c249b7d5abc9728dde2041eb2a3c34
-  RNWorklets: 28d723480a7cd4193ac7ca9b759d45757e78d76e
+  RNWorklets: c8be6fdfb7ba1b5b03357258646608f75b008da9
   SDWebImage: 16309af6d214ba3f77a7c6f6fdda888cb313a50a
   SDWebImageAVIFCoder: afe194a084e851f70228e4be35ef651df0fc5c57
   SDWebImageSVGCoder: 15a300a97ec1c8ac958f009c02220ac0402e936c
