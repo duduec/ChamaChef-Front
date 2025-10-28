@@ -72,7 +72,7 @@ export default function NewPostScreen() {
     }
 
     try {
-      await fetch('http://192.168.0.4:3333/api/posts', {
+      await fetch('http://10.1.143.111:3333/api/posts', {
         method: 'POST',
         body: formData,
       });

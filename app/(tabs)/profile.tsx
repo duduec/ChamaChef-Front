@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons'; // já existe no topo
 import React, { useState } from 'react';
-import { Image, Modal, Pressable, SafeAreaView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'; // adiciona TextInput
+import { Image, Modal, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'; // adiciona TextInput e ScrollView
 
 export default function ProfileScreen() {
 	const [bannerUrl] = useState('https://via.placeholder.com/1200x400/264653/ffffff?text=Banner');
@@ -11,10 +11,20 @@ export default function ProfileScreen() {
 	const [displayName] = useState('Nome do Usuário');
 	// placeholders — futuramente virão da API
 	const [age] = useState('28 anos');
-	const [city] = useState('São Paulo');
+	const [city, setCity] = useState('São Paulo');                // agora mutável
 	const [bio, setBio] = useState('Uma pitada de criatividade, um toque de paixão e sua jornada começa no ChamaChef.');
 	const [bioDraft, setBioDraft] = useState(bio);
-	const isDirty = bioDraft !== bio; // true quando usuário editou a biografia
+	const [cityDraft, setCityDraft] = useState(city);            // rascunho editável da cidade
+	const [tags, setTags] = useState<string[]>([]); // tags inicialmente vazias
+
+	// default das 9 tags (nomes padrões — você pode editar depois)
+	const defaultTagNames = ['Tag 1','Tag 2','Tag 3','Tag 4','Tag 5','Tag 6','Tag 7','Tag 8','Tag 9'];
+	// estado de seleção temporário no modal
+	const [selectedTags, setSelectedTags] = useState<Set<string>>(new Set(tags.length ? tags : []));
+
+	// considera mudança também nas tags selecionadas
+	const tagsChanged = tags.length !== selectedTags.size || tags.some((t) => !selectedTags.has(t));
+	const isDirty = bioDraft !== bio || cityDraft !== city || tagsChanged;
 
 	return (
 		<SafeAreaView style={styles.container}>
@@ -51,22 +61,42 @@ export default function ProfileScreen() {
 						style={styles.editButton}
 						onPress={() => {
 							setBioDraft(bio);
+							setCityDraft(city);
+							// iniciar seleção com as tags atuais (ou vazio)
+							setSelectedTags(new Set(tags));
 							setModalVisible(true);
 						}}
 					>
 						<Text style={styles.editButtonText}>Editar Perfil</Text>
 					</TouchableOpacity>
+
+					{/* container para tags — largo e fino com cor diferenciada */}
+					<View style={styles.tagsContainer}>
+						{tags.length === 0 ? (
+							<Text style={styles.tagsPlaceholder}>adicione as tags</Text>
+						) : (
+							<View style={styles.tagsList}>
+								{tags.map((t) => (
+									<View key={t} style={styles.tag}>
+										<Text style={styles.tagText}>{t}</Text>
+									</View>
+								))}
+							</View>
+						)}
+					</View>
+
 				</View>
 			</View>
 
 			<Modal
-				animationType="fade"
-				transparent={true}
+				animationType="slide"
+				transparent={false}
 				visible={modalVisible}
 				onRequestClose={() => setModalVisible(false)}
 			>
-				<Pressable style={styles.modalOverlay} onPress={() => setModalVisible(false)}>
-					<Pressable style={styles.modalCard} onPress={() => { /* impede fechamento ao tocar dentro */ }}>
+				{/* Modal full-screen: ocupa toda a tela */}
+				<View style={styles.fullscreenModal}>
+					<ScrollView style={styles.modalScroll} contentContainerStyle={styles.modalScrollContent} keyboardShouldPersistTaps="handled">
 						<View style={styles.modalHeader}>
 							{/* X à esquerda */}
 							<TouchableOpacity onPress={() => setModalVisible(false)} style={styles.closeButton}>
@@ -83,7 +113,14 @@ export default function ProfileScreen() {
 							<View style={styles.profileInfoMeta}>
 								<Text style={styles.profileInfoMetaText}>{age}</Text>
 								<Text style={styles.profileInfoMetaSeparator}>•</Text>
-								<Text style={styles.profileInfoMetaText}>{city}</Text>
+								{/* cidade agora editável */}
+								<TextInput
+									value={cityDraft}
+									onChangeText={setCityDraft}
+									style={styles.profileCityInput}
+									placeholder="Cidade"
+									placeholderTextColor="rgba(245,245,245,0.35)"
+								/>
 							</View>
 						</View>
 
@@ -133,24 +170,58 @@ export default function ProfileScreen() {
 									</Text>
 								</View>
 							</View>
+						</View>
 
-							{/* linha separadora entre biografia e botão Salvar */}
-							<View style={styles.divider} />
+						{/* divisória (ocupa toda a largura como as demais) */}
+						<View style={styles.divider} />
 
+						{/* Tags: nova seção (mantém padding/visual igual às seções) */}
+						<View style={styles.section}>
+							<Text style={styles.tagsHeader}>Tags</Text>
+							<View style={styles.modalTagsGrid}>
+								{defaultTagNames.map((name) => {
+									const selected = selectedTags.has(name);
+									return (
+										<TouchableOpacity
+											key={name}
+											style={[styles.modalTag, selected && styles.modalTagSelected]}
+											onPress={() => {
+												const next = new Set(selectedTags);
+												if (next.has(name)) next.delete(name);
+												else next.add(name);
+												setSelectedTags(next);
+											}}
+										>
+											<Text style={[styles.modalTagText, selected && styles.modalTagTextSelected]}>{name}</Text>
+										</TouchableOpacity>
+									);
+								})}
+							</View>
+						</View>
+
+						{/* divisória entre tags e botão Salvar (igual às outras) */}
+						<View style={styles.divider} />
+
+						{/* seção apenas para o botão Salvar (centralizado) */}
+						<View style={styles.section}>
 							<TouchableOpacity
 								style={[styles.saveButton, !isDirty && styles.saveButtonDisabled]}
 								disabled={!isDirty}
 								onPress={() => {
 									if (!isDirty) return;
 									setBio(bioDraft);
+									setCity(cityDraft);
+									// salva tags selecionadas (mantém a ordem padrão filtrada)
+									const newTags = defaultTagNames.filter((n) => selectedTags.has(n));
+									setTags(newTags);
 									setModalVisible(false);
 								}}
 							>
 								<Text style={[styles.saveButtonText, !isDirty && styles.saveButtonTextDisabled]}>Salvar</Text>
 							</TouchableOpacity>
 						</View>
-					</Pressable>
-				</Pressable>
+					</ScrollView>
+				</View>
 			</Modal>
 		</SafeAreaView>
 	);
@@ -250,7 +321,7 @@ const styles = StyleSheet.create({
 		backgroundColor: '#FFFFFF', // fundo branco
 		paddingHorizontal: 12,      // reduzido (antes 24)
 		paddingVertical: 8,         // reduzido (antes 12)
-		borderRadius: 8,           
+		borderRadius: 20,           
 		marginTop: 12,
 		width: '40%',               // menor (antes 60%)
 		alignItems: 'center',
@@ -266,14 +337,21 @@ const styles = StyleSheet.create({
 		backgroundColor: 'rgba(0,0,0,0.8)', // fundo escuro cobrindo a tela inteira
 		justifyContent: 'center',
 		alignItems: 'center',
-		padding: 20,
+		padding: 0, // remove padding para o modal poder ocupar toda a área
 	},
 	modalCard: {
+		flex: 1,
 		width: '100%',
-		maxWidth: 320, // reduzido para deixar o modal mais fino (antes 360)
-		backgroundColor: '#1E1E1E', // mesma paleta escura do fundo
-		borderRadius: 12,
+		height: '100%',
+		backgroundColor: '#1E1E1E',
+		borderRadius: 0, // full screen - remove radius para preencher
 		overflow: 'hidden',
+	},
+	modalScrollContent: {
+		paddingHorizontal: 16, // mantém espaçamentos internos como antes
+		paddingVertical: 12,
+		paddingTop: 60,        // aumentado: espaço maior antes de aparecer o X e o título do modal
+		minHeight: '100%',     // garante que o conteúdo ocupe toda a área e permita scroll se necessário
 	},
 	modalHeader: {
 		flexDirection: 'row',
@@ -342,6 +420,11 @@ const styles = StyleSheet.create({
 	divider: {
 		height: 1,
 		backgroundColor: '#2a2a2a',
+		width: '100%',           // ocupa a largura total do card
+		alignSelf: 'center',
+		// compensa o paddingHorizontal das sections para ficar alinhada às bordas do card
+		marginHorizontal: -16,
+		marginVertical: 8,
 	},
 
 	// novos estilos para read-only e biografia
@@ -467,5 +550,90 @@ const styles = StyleSheet.create({
 	profileInfoMetaSeparator: {
 		color: 'rgba(245,245,245,0.45)',
 		marginHorizontal: 8,
+	},
+	profileCityInput: {
+		minWidth: 100,
+		maxWidth: 140,
+		paddingHorizontal: 8,
+		paddingVertical: 4,
+		borderRadius: 6,
+		backgroundColor: '#2A2A2A',
+		color: '#F5F5F5',
+		textAlign: 'center',
+	},
+	tagsContainer: {
+		alignSelf: 'stretch',     // ocupa toda a largura do container pai
+		marginHorizontal: 5,     // folga lateral dentro do pai
+		backgroundColor: '#2A2A2A',
+		paddingVertical: 13,
+		borderRadius: 20,
+		marginTop: 24,            // distancia maior do botão "Editar Perfil"
+		justifyContent: 'center',
+		alignItems: 'center',
+	},
+	tagsPlaceholder: {
+		color: 'rgba(245,245,245,0.45)',
+		fontSize: 14,
+	},
+	tagsList: {
+		flexDirection: 'row',
+		flexWrap: 'wrap',
+		justifyContent: 'center',
+		gap: 8,
+	},
+	tag: {
+		backgroundColor: '#E76F51',
+		paddingHorizontal: 10,
+		paddingVertical: 6,
+		borderRadius: 16,
+	},
+	tagText: {
+		color: '#fff',
+		fontWeight: '700',
+		fontSize: 12,
+	},
+
+	// novos estilos para o modal
+	tagsHeader: {
+		color: '#F5F5F5',
+		fontWeight: '700',
+		fontSize: 15,
+		alignSelf: 'flex-start',
+		marginLeft: 12,
+		marginTop: 8,
+		marginBottom: 6,
+	},
+	modalTagsGrid: {
+		flexDirection: 'row',
+		flexWrap: 'wrap',
+		justifyContent: 'space-between',
+		paddingHorizontal: 8,
+	},
+	modalTag: {
+		backgroundColor: '#4a4a4a', // cor sem destaque
+		paddingVertical: 8,
+		paddingHorizontal: 6,
+		borderRadius: 12,
+		width: '30%',               // três por linha (aprox)
+		justifyContent: 'center',
+		alignItems: 'center',
+		marginBottom: 8,
+	},
+	modalTagSelected: {
+		backgroundColor: '#E76F51', // laranja quando selecionada
+	},
+	modalTagText: {
+		color: '#dcdcdc',
+		fontWeight: '600',
+	},
+	modalTagTextSelected: {
+		color: '#fff',
+	},
+	fullscreenModal: {
+		flex: 1,
+		backgroundColor: '#1E1E1E',
+	},
+	modalScroll: {
+		flex: 1,
 	},
 });

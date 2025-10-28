@@ -86,7 +86,7 @@ export default function LoginScreen() {
     setShowLoadingModal(true);
 
     try {
-      const response = await fetch('http://192.168.0.4:3333/api/login', {
+      const response = await fetch('http://10.1.143.111:3333/api/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
