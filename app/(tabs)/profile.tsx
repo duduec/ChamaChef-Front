@@ -1,11 +1,17 @@
-import { Ionicons } from '@expo/vector-icons'; // adicionado
+import { Ionicons } from '@expo/vector-icons'; // já existe no topo
 import React, { useState } from 'react';
-import { Image, Modal, Pressable, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, Modal, Pressable, SafeAreaView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'; // adiciona TextInput
 
 export default function ProfileScreen() {
   const [bannerUrl] = useState('https://via.placeholder.com/1200x400/264653/ffffff?text=Banner');
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null); // inicializado como null para mostrar ícone por padrão
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [modalVisible, setModalVisible] = useState(false);
+
+  // placeholders — futuramente virão da API
+  const [age] = useState('28 anos');
+  const [city] = useState('São Paulo');
+  const [bio, setBio] = useState('Escreva a sua biografia');
+  const [bioDraft, setBioDraft] = useState(bio);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -29,18 +35,22 @@ export default function ProfileScreen() {
 
           {/* idade e cidade (placeholders — serão preenchidos pela API) */}
           <View style={styles.metaRow}>
-            <Text style={styles.metaText}>28 anos</Text>
+            <Text style={styles.metaText}>{age}</Text>
             <Text style={styles.metaSeparator}>•</Text>
-            <Text style={styles.metaText}>São Paulo</Text>
+            <Text style={styles.metaText}>{city}</Text>
           </View>
 
-          {/* biografia de exemplo (substituir pela API depois) */}
-          <Text style={styles.bio}>
-            Esta é uma biografia de exemplo. Aqui o usuário poderá descrever suas experiências, especialidades e uma breve apresentação.
-          </Text>
+          {/* biografia (usa estado para permitir edição via modal) */}
+          <Text style={styles.bio}>{bio}</Text>
 
-          {/* botão Editar Perfil agora abaixo da biografia */}
-          <TouchableOpacity style={styles.editButton} onPress={() => setModalVisible(true)}>
+          {/* botão Editar Perfil agora inicializa rascunho e abre modal */}
+          <TouchableOpacity
+            style={styles.editButton}
+            onPress={() => {
+              setBioDraft(bio);
+              setModalVisible(true);
+            }}
+          >
             <Text style={styles.editButtonText}>Editar Perfil</Text>
           </TouchableOpacity>
         </View>
@@ -79,6 +89,57 @@ export default function ProfileScreen() {
               {/* subtítulo removido */}
               <TouchableOpacity style={styles.sectionButton} onPress={() => console.log('Mudar Perfil')}>
                 <Text style={styles.sectionButtonText}>Selecionar Foto</Text>
+              </TouchableOpacity>
+
+              {/* --- Read-only: idade e cidade (visível que não é editável) */}
+              <View style={styles.readOnlyRow}>
+                <Text style={styles.readOnlyLabel}>Idade</Text>
+                <Text style={styles.readOnlyValue}>{age}</Text>
+              </View>
+              <View style={styles.readOnlyRow}>
+                <Text style={styles.readOnlyLabel}>Cidade</Text>
+                <Text style={styles.readOnlyValue}>{city}</Text>
+              </View>
+            </View>
+
+            <View style={styles.divider} />
+
+            {/* Mudar Biografia: caixa com o conteúdo atual (pode editar) */}
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Biografia</Text>
+
+              <View style={styles.bioInputWrapper}>
+                <TextInput
+                  style={styles.bioInput}
+                  multiline
+                  value={bioDraft}
+                  onChangeText={(t) => {
+                    // garante limite de 100 caracteres
+                    if (t.length <= 100) setBioDraft(t);
+                    else setBioDraft(t.slice(0, 100));
+                  }}
+                  placeholder="Escreva aqui a sua biografia..."
+                  placeholderTextColor="rgba(245,245,245,0.35)"
+                  maxLength={100}
+                />
+
+                {/* contador + ícone no canto inferior direito */}
+                <View style={styles.bioCounter}>
+                  <Ionicons name="ios-pencil" size={14} color="rgba(245,245,245,0.6)" />
+                  <Text style={[styles.bioCounterText, bioDraft.length >= 100 && styles.bioCounterAlert]}>
+                    {bioDraft.length}/100
+                  </Text>
+                </View>
+              </View>
+
+              <TouchableOpacity
+                style={styles.saveButton}
+                onPress={() => {
+                  setBio(bioDraft);
+                  setModalVisible(false);
+                }}
+              >
+                <Text style={styles.saveButtonText}>Salvar</Text>
               </TouchableOpacity>
             </View>
           </Pressable>
@@ -274,5 +335,69 @@ const styles = StyleSheet.create({
   divider: {
     height: 1,
     backgroundColor: '#2a2a2a',
+  },
+
+  // novos estilos para read-only e biografia
+  readOnlyRow: {
+    width: '100%',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 12,
+    paddingHorizontal: 8,
+  },
+  readOnlyLabel: {
+    color: 'rgba(245,245,245,0.6)',
+    fontSize: 13,
+  },
+  readOnlyValue: {
+    color: 'rgba(245,245,245,0.35)',
+    fontSize: 13,
+  },
+  bioInput: {
+    width: '100%',
+    minHeight: 80,
+    maxHeight: 160,
+    backgroundColor: '#2A2A2A',
+    color: '#F5F5F5',
+    borderRadius: 8,
+    padding: 12,
+    marginTop: 10,
+    textAlignVertical: 'top',
+  },
+  bioInputWrapper: {
+    width: '100%',
+    position: 'relative', // necessário para posicionar contador absoluto
+  },
+  bioCounter: {
+    position: 'absolute',
+    right: 10,
+    bottom: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    // leve fundo para legibilidade (opcional)
+    backgroundColor: 'transparent',
+  },
+  bioCounterText: {
+    color: 'rgba(245,245,245,0.6)',
+    fontSize: 12,
+    marginLeft: 6,
+  },
+  bioCounterAlert: {
+    color: '#E76F51', // cor de alerta quando atinge limite
+  },
+  saveButton: {
+    marginTop: 12,
+    alignSelf: 'center',
+    backgroundColor: '#E76F51',
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 8,
+  },
+  saveButtonText: {
+    color: '#fff',
+    fontWeight: '700',
   },
 });
