@@ -349,8 +349,8 @@ const styles = StyleSheet.create({
 	},
 	modalScrollContent: {
 		paddingHorizontal: 16, // mantém espaçamentos internos como antes
-		paddingVertical: 12,
-		paddingTop: 60,        // aumentado: espaço maior antes de aparecer o X e o título do modal
+		paddingVertical: 8,    // reduzido para compactar verticalmente
+		paddingTop: 24,        // reduzido: menos espaço antes do header para puxar conteúdo pra cima
 		minHeight: '100%',     // garante que o conteúdo ocupe toda a área e permita scroll se necessário
 	},
 	modalHeader: {
@@ -386,7 +386,7 @@ const styles = StyleSheet.create({
 
 	section: {
 		paddingHorizontal: 16,
-		paddingVertical: 18,        // um pouco mais de espaço vertical
+		paddingVertical: 12,        // reduzido para compactar conteúdo
 		backgroundColor: '#1E1E1E',
 		alignItems: 'center',       // centraliza título e botão
 	},
@@ -479,7 +479,7 @@ const styles = StyleSheet.create({
 		color: '#E76F51', // cor de alerta quando atinge limite
 	},
 	saveButton: {
-		marginTop: 24,
+		marginTop: 12,            // reduzido para aproximar do conteúdo acima
 		alignSelf: 'center',
 		backgroundColor: '#E76F51',
 		paddingHorizontal: 18,
@@ -502,9 +502,9 @@ const styles = StyleSheet.create({
 
 	// estilos para small sections (botões/textos menores e mais próximos)
 	smallSection: {
-		paddingVertical: 8, // mantém espaço interno
-		marginTop: 12,      // espaço entre a linha/divider acima e o título/botão
-		marginBottom: 12,   // espaço entre o botão e a linha/divider abaixo
+		paddingVertical: 6, // reduzido para compactar
+		marginTop: 8,       // reduzido
+		marginBottom: 8,    // reduzido
 	},
 	smallSectionTitle: {
 		fontSize: 14,
