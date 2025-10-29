@@ -45,8 +45,6 @@ export default function RegisterSecondStepScreen() {
   const [phoneFocused, setPhoneFocused] = useState(false);
 
   // Estados de modais
-  const [showBirthInfo, setShowBirthInfo] = useState(false);
-  const [showPhoneInfo, setShowPhoneInfo] = useState(false);
   const [showProfileInfo, setShowProfileInfo] = useState(false);
   const [roleSelectOpen, setRoleSelectOpen] = useState(false);
 
@@ -253,7 +251,7 @@ export default function RegisterSecondStepScreen() {
                 birthDateFocused && !isBirthDateInvalid && !isBirthDateValid && !validateBirthDateInRealTime(birthDate) && styles.focusedBorder,
                 isBirthDateValid && styles.validBorder
               ]}
-              placeholder="data de nascimento:"
+              placeholder="data de nascimento: DD/MM/AAAA"
               value={birthDate}
               onChangeText={text => {
                 setBirthDate(text);
@@ -270,9 +268,7 @@ export default function RegisterSecondStepScreen() {
               autoCorrect={false}
               keyboardType="numeric"
             />
-            <TouchableOpacity style={styles.infoIcon} onPress={() => setShowBirthInfo(true)}>
-              <AntDesign name="info-circle" size={20} color="#F5F5F5" />
-            </TouchableOpacity>
+            {/* Ícone info removido conforme solicitado */}
           </View>
         </View>
 
@@ -290,7 +286,7 @@ export default function RegisterSecondStepScreen() {
                 phoneFocused && !isPhoneInvalid && !isPhoneValid && !validatePhoneInRealTime(phone) && styles.focusedBorder,
                 isPhoneValid && styles.validBorder
               ]}
-              placeholder="telefone:"
+              placeholder="telefone: (XX) XXXXX-XXXX"
               value={phone}
               onChangeText={text => {
                 setPhone(text);
@@ -307,9 +303,7 @@ export default function RegisterSecondStepScreen() {
               keyboardType="phone-pad"
               autoCorrect={false}
             />
-            <TouchableOpacity style={styles.infoIcon} onPress={() => setShowPhoneInfo(true)}>
-              <AntDesign name="info-circle" size={20} color="#F5F5F5" />
-            </TouchableOpacity>
+            {/* Ícone info removido conforme solicitado */}
           </View>
         </View>
 
@@ -400,50 +394,7 @@ export default function RegisterSecondStepScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* Modal Info Nascimento */}
-      <Modal
-        visible={showBirthInfo}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowBirthInfo(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>
-              Requisitos para{"\n"}
-              <Text style={{ color: '#E76F51' }}>Data de nascimento</Text>
-            </Text>
-            <Text style={styles.modalText}>
-              • Ter no mínimo 18 anos{"\n"}
-              • Data no formato DD/MM/AAAA
-            </Text>
-            <TouchableOpacity style={styles.closeModalButton} onPress={() => setShowBirthInfo(false)}>
-              <Text style={styles.closeModalButtonText}>Fechar</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
-
-      {/* Modal Info Telefone */}
-      <Modal
-        visible={showPhoneInfo}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowPhoneInfo(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>
-              Requisitos para{"\n"}
-              <Text style={{ color: '#E76F51' }}>Telefone</Text>
-            </Text>
-            <Text style={styles.modalText}>• Informar DDD e número</Text>
-            <TouchableOpacity style={styles.closeModalButton} onPress={() => setShowPhoneInfo(false)}>
-              <Text style={styles.closeModalButtonText}>Fechar</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+      {/* Modais de info de nascimento e telefone removidos conforme solicitado */}
 
       {/* Modal Info Tipos de Perfil */}
       <Modal
@@ -585,22 +536,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     position: 'relative',
   },
-  infoIcon: {
-    position: 'absolute',
-    right: 16,
-    top: '50%',
-    transform: [{ translateY: -10 }],
-    zIndex: 2,
-    justifyContent: 'center',
-    alignItems: 'center',
-    height: 20,
-  },
-  infoIconImage: {
-    width: 22,
-    height: 22,
-    resizeMode: 'contain',
-    tintColor: '#F5F5F5',
-  },
+  // estilos de ícone de info removidos
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.7)',
