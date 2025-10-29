@@ -1,9 +1,9 @@
 import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import type { NavigationHelpers, ParamListBase } from '@react-navigation/native';
+// Tipos detalhados removidos para evitar conflitos de resolução de módulos; usaremos tipagem flexível
 import { Tabs } from 'expo-router';
 import React, { useEffect, useRef } from 'react';
-import { Animated, Dimensions, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Alert, Animated, Dimensions, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { useAuth } from '../../contexts/AuthContext';
 
 const TAB_ICONS = [
   { name: 'home', icon: 'home-outline', iconLib: 'Ionicons' },
@@ -18,14 +18,8 @@ const INDICATOR_SIZE = 44;
 const INDICATOR_COLOR = '#232323';
 const INDICATOR_RADIUS = 12;
 
-// Tipagem explícita para CustomTabBar
-interface CustomTabBarProps extends BottomTabBarProps {
-  state: any;
-  descriptors: any;
-  navigation: NavigationHelpers<ParamListBase>;
-}
-
-function CustomTabBar({ state, descriptors, navigation }: CustomTabBarProps) {
+function CustomTabBar({ state, descriptors, navigation }: any) {
+  const { isGuest } = useAuth();
   const width = Dimensions.get('window').width;
   const tabWidth = width / TAB_ICONS.length;
   const translateX = useRef(new Animated.Value(state.index * tabWidth)).current;
@@ -62,17 +56,23 @@ function CustomTabBar({ state, descriptors, navigation }: CustomTabBarProps) {
         const focused = state.index === idx;
         const iconName = TAB_ICONS[idx].icon as any;
         const iconLib = TAB_ICONS[idx].iconLib;
-        const color = focused ? '#E76F51' : '#fff';
+  const restricted = route.name === 'profile' || route.name === 'new' || route.name === 'chat';
+        const isDisabled = isGuest && restricted;
+        const color = isDisabled ? '#888' : focused ? '#E76F51' : '#fff';
         return (
           <TouchableOpacity
             key={route.key}
             accessibilityRole="button"
-            accessibilityState={focused ? { selected: true } : {}}
+            accessibilityState={focused ? { selected: true } : isDisabled ? { disabled: true } : {}}
             onPress={() => {
+              if (isDisabled) {
+                Alert.alert('Acesso restrito', 'Entre para acessar esta área.');
+                return;
+              }
               if (!focused) navigation.navigate(route.name);
             }}
             style={[styles.tab, { width: tabWidth, height: TAB_BAR_HEIGHT }]}
-            activeOpacity={0.7}
+            activeOpacity={isDisabled ? 1 : 0.7}
           >
             <View style={{ alignItems: 'center', justifyContent: 'center', height: INDICATOR_SIZE }}>
               {iconLib === 'Ionicons' ? (
@@ -93,7 +93,7 @@ function CustomTabBar({ state, descriptors, navigation }: CustomTabBarProps) {
 export default function TabsLayout() {
   return (
     <Tabs
-      tabBar={props => <CustomTabBar {...props} />}
+      tabBar={(props: any) => <CustomTabBar {...props} />}
       screenOptions={{
         headerShown: false,
       }}

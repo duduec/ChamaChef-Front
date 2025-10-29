@@ -271,7 +271,7 @@ export default function RegisterSecondStepScreen() {
               keyboardType="numeric"
             />
             <TouchableOpacity style={styles.infoIcon} onPress={() => setShowBirthInfo(true)}>
-              <AntDesign name="infocirlceo" size={20} color="#F5F5F5" />
+              <AntDesign name="info-circle" size={20} color="#F5F5F5" />
             </TouchableOpacity>
           </View>
         </View>
@@ -308,7 +308,7 @@ export default function RegisterSecondStepScreen() {
               autoCorrect={false}
             />
             <TouchableOpacity style={styles.infoIcon} onPress={() => setShowPhoneInfo(true)}>
-              <AntDesign name="infocirlceo" size={20} color="#F5F5F5" />
+              <AntDesign name="info-circle" size={20} color="#F5F5F5" />
             </TouchableOpacity>
           </View>
         </View>
@@ -368,7 +368,7 @@ export default function RegisterSecondStepScreen() {
                   style={styles.profileInfoIcon} 
                   onPress={() => setShowProfileInfo(true)}
                 >
-                  <AntDesign name="infocirlceo" size={20} color="#F5F5F5" />
+                  <AntDesign name="info-circle" size={20} color="#F5F5F5" />
                 </TouchableOpacity>
                 {roleSelectOpen ? (
                   <MaterialIcons name="keyboard-arrow-up" size={24} color="#F5F5F5" />

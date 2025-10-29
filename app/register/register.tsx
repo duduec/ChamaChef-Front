@@ -4,7 +4,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  Modal,
   ScrollView,
   StyleSheet,
   Text,
@@ -51,7 +50,6 @@ export default function RegisterStartScreen() {
   // Estados de visibilidade e modal
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [isConfirmPasswordVisible, setIsConfirmPasswordVisible] = useState(false);
-  const [showPasswordInfo, setShowPasswordInfo] = useState(false);
   const [isCheckingEmail, setIsCheckingEmail] = useState(false);
   const [showEmailExistsModal, setShowEmailExistsModal] = useState(false);
 
@@ -74,6 +72,13 @@ export default function RegisterStartScreen() {
     
     return true;
   };
+
+  // Requisitos derivados para checklist visual (abaixo de confirmar senha)
+  const hasMinLength = password.length >= 8;
+  const hasUppercase = /[A-Z]/.test(password);
+  const hasNumber = /[0-9]/.test(password);
+  const hasSpecialChar = /[!@#$%^&*()_+]/.test(password);
+  const passwordsMatch = password.length > 0 && confirmPassword.length > 0 && password === confirmPassword;
 
   // Função de validação de email
   const validateEmail = (email: string) => {
@@ -390,9 +395,6 @@ export default function RegisterStartScreen() {
                 <Octicons name="eye-closed" size={20} color="#F5F5F5" />
               )}
             </TouchableOpacity>
-            <TouchableOpacity style={styles.infoIcon} onPress={() => setShowPasswordInfo(true)}>
-              <AntDesign name="infocirlceo" size={20} color="#F5F5F5" />
-            </TouchableOpacity>
           </View>
         </View>
 
@@ -432,9 +434,30 @@ export default function RegisterStartScreen() {
                 <Octicons name="eye-closed" size={20} color="#F5F5F5" />
               )}
             </TouchableOpacity>
-            <TouchableOpacity style={styles.infoIcon} onPress={() => setShowPasswordInfo(true)}>
-              <AntDesign name="infocircleo" size={20} color="#F5F5F5" />
-            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* Checklist de requisitos da senha (igual ao reset) */}
+        <View style={styles.requirementsContainer}>
+          <View style={styles.requirementRow}>
+            <Octicons name={hasMinLength ? 'check' : 'x'} size={16} color={hasMinLength ? '#22c55e' : 'rgb(255, 65, 65)'} />
+            <Text style={[styles.requirementText, hasMinLength ? styles.requirementTextMet : styles.requirementTextUnmet]}>Mínimo de 8 caracteres</Text>
+          </View>
+          <View style={styles.requirementRow}>
+            <Octicons name={hasUppercase ? 'check' : 'x'} size={16} color={hasUppercase ? '#22c55e' : 'rgb(255, 65, 65)'} />
+            <Text style={[styles.requirementText, hasUppercase ? styles.requirementTextMet : styles.requirementTextUnmet]}>Pelo menos 1 letra maiúscula</Text>
+          </View>
+          <View style={styles.requirementRow}>
+            <Octicons name={hasNumber ? 'check' : 'x'} size={16} color={hasNumber ? '#22c55e' : 'rgb(255, 65, 65)'} />
+            <Text style={[styles.requirementText, hasNumber ? styles.requirementTextMet : styles.requirementTextUnmet]}>Pelo menos 1 número</Text>
+          </View>
+          <View style={styles.requirementRow}>
+            <Octicons name={passwordsMatch ? 'check' : 'x'} size={16} color={passwordsMatch ? '#22c55e' : 'rgb(255, 65, 65)'} />
+            <Text style={[styles.requirementText, passwordsMatch ? styles.requirementTextMet : styles.requirementTextUnmet]}>As senhas devem coincidir</Text>
+          </View>
+          <View style={styles.requirementRow}>
+            <Octicons name={hasSpecialChar ? 'check' : 'x'} size={16} color={hasSpecialChar ? '#22c55e' : 'rgb(255, 65, 65)'} />
+            <Text style={[styles.requirementText, hasSpecialChar ? styles.requirementTextMet : styles.requirementTextUnmet]}>Pelo menos 1 caractere especial (!@#$%^&*()_+)</Text>
           </View>
         </View>
       </ScrollView>
@@ -452,32 +475,7 @@ export default function RegisterStartScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* Modal de requisitos de senha */}
-      <Modal
-        visible={showPasswordInfo}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowPasswordInfo(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>
-              Requisitos para{"\n"}
-              <Text style={{ color: '#E76F51' }}>Senha</Text>
-            </Text>
-            <Text style={styles.modalText}>
-              • Mínimo de 8 caracteres{"\n"}
-              • Pelo menos 1 letra maiúscula{"\n"}
-              • Pelo menos 1 número{"\n"}
-              • As senhas devem coincidir{"\n"}
-              • Pelo menos 1 caractere especial (!@#$%^&*()_+)
-            </Text>
-            <TouchableOpacity style={styles.closeModalButton} onPress={() => setShowPasswordInfo(false)}>
-              <Text style={styles.closeModalButtonText}>Fechar</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+      {/* Modal de requisitos removido conforme solicitado */}
 
       {/* Modal de email já existente */}
       <SuccessModal 
@@ -578,11 +576,11 @@ const styles = StyleSheet.create({
     color: '#F5F5F5',
     borderWidth: 1,
     borderColor: 'transparent',
-    paddingRight: 110,
+    paddingRight: 50,
   },
   eyeIcon: {
     position: 'absolute',
-    right: 55,
+    right: 16,
     top: '50%',
     transform: [{ translateY: -12 }],
   },
@@ -591,18 +589,28 @@ const styles = StyleSheet.create({
     height: 24,
     resizeMode: 'contain',
   },
-  infoIcon: {
-    position: 'absolute',
-    right: 16,
-    top: '50%',
-    transform: [{ translateY: -12 }],
-    zIndex: 2,
+  
+  requirementsContainer: {
+    width: '100%',
+    marginTop: 8,
+    marginBottom: 4,
+    paddingHorizontal: 4,
   },
-  infoIconImage: {
-    width: 22,
-    height: 22,
-    resizeMode: 'contain',
-    tintColor: '#F5F5F5',
+  requirementRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 6,
+  },
+  requirementText: {
+    fontSize: 13,
+    color: '#F5F5F5',
+  },
+  requirementTextMet: {
+    opacity: 1,
+  },
+  requirementTextUnmet: {
+    opacity: 0.7,
   },
   bottomContainer: {
     position: 'absolute',

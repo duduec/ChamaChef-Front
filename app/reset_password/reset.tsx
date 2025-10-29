@@ -3,11 +3,11 @@ import Octicons from '@expo/vector-icons/Octicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View
 } from 'react-native';
 import SuccessModal from '../../components/SuccessModal';
 
@@ -20,8 +20,7 @@ export default function RedefinirSenhaScreen() {
   const [isConfirmInvalid, setIsConfirmInvalid] = useState(false);
   const [isPasswordValid, setIsPasswordValid] = useState(false);
   const [isConfirmPasswordValid, setIsConfirmPasswordValid] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [showPasswordInfo, setShowPasswordInfo] = useState(false);
+  
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [isConfirmPasswordVisible, setIsConfirmPasswordVisible] = useState(false);
   const [passwordFocused, setPasswordFocused] = useState(false);
@@ -32,6 +31,13 @@ export default function RedefinirSenhaScreen() {
   const [showSuccessState, setShowSuccessState] = useState(false);
   const [showErrorModal, setShowErrorModal] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+
+  // Validações derivadas para exibir checklist de requisitos
+  const hasMinLength = password.length >= 8;
+  const hasUppercase = /[A-Z]/.test(password);
+  const hasNumber = /[0-9]/.test(password);
+  const hasSpecialChar = /[!@#$%^&*()_+]/.test(password);
+  const passwordsMatch = password.length > 0 && confirmPassword.length > 0 && password === confirmPassword;
 
   const validatePassword = (password: string) => {
     // Mínimo de 8 caracteres
@@ -76,7 +82,7 @@ export default function RedefinirSenhaScreen() {
       // Aguarda um tempo para mostrar o loading
       await new Promise(resolve => setTimeout(resolve, 1500));
       
-      const res = await fetch('http://10.1.143.111:3333/api/reset-password', {
+      const res = await fetch('http://192.168.0.4:3333/api/reset-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, code, newPassword: password }),
@@ -142,7 +148,7 @@ export default function RedefinirSenhaScreen() {
                 passwordFocused && !isPasswordInvalid && !isPasswordValid && styles.focusedBorder,
                 isPasswordInvalid && styles.errorBorder, 
                 isPasswordValid && styles.validBorder, 
-                { paddingRight: 110 }
+                { paddingRight: 50 }
               ]}
               value={password}
               onChangeText={text => {
@@ -176,9 +182,6 @@ export default function RedefinirSenhaScreen() {
                 <Octicons name="eye-closed" size={20} color="#F5F5F5" />
               )}
             </TouchableOpacity>
-            <TouchableOpacity style={styles.infoIcon} onPress={() => setShowPasswordInfo(true)}>
-              <AntDesign name="infocirlceo" size={20} color="#F5F5F5" />
-            </TouchableOpacity>
           </View>
         </View>
         <View style={styles.inputWrapper}>
@@ -191,7 +194,7 @@ export default function RedefinirSenhaScreen() {
                 confirmPasswordFocused && !isConfirmInvalid && !isConfirmPasswordValid && styles.focusedBorder,
                 isConfirmInvalid && styles.errorBorder, 
                 isConfirmPasswordValid && styles.validBorder, 
-                { paddingRight: 110 }
+                { paddingRight: 50 }
               ]}
               value={confirmPassword}
               onChangeText={handleConfirmPasswordChange}
@@ -207,9 +210,49 @@ export default function RedefinirSenhaScreen() {
                 <Octicons name="eye-closed" size={20} color="#F5F5F5" />
               )}
             </TouchableOpacity>
-            <TouchableOpacity style={styles.infoIcon} onPress={() => setShowPasswordInfo(true)}>
-              <AntDesign name="infocirlceo" size={20} color="#F5F5F5" />
-            </TouchableOpacity>
+          </View>
+        </View>
+        {/* Checklist de requisitos da senha */}
+        <View style={styles.requirementsContainer}>
+          <View style={styles.requirementRow}>
+            <Octicons
+              name={hasMinLength ? 'check' : 'x'}
+              size={16}
+              color={hasMinLength ? '#22c55e' : 'rgb(255, 65, 65)'}
+            />
+            <Text style={[styles.requirementText, hasMinLength ? styles.requirementTextMet : styles.requirementTextUnmet]}>Mínimo de 8 caracteres</Text>
+          </View>
+          <View style={styles.requirementRow}>
+            <Octicons
+              name={hasUppercase ? 'check' : 'x'}
+              size={16}
+              color={hasUppercase ? '#22c55e' : 'rgb(255, 65, 65)'}
+            />
+            <Text style={[styles.requirementText, hasUppercase ? styles.requirementTextMet : styles.requirementTextUnmet]}>Pelo menos 1 letra maiúscula</Text>
+          </View>
+          <View style={styles.requirementRow}>
+            <Octicons
+              name={hasNumber ? 'check' : 'x'}
+              size={16}
+              color={hasNumber ? '#22c55e' : 'rgb(255, 65, 65)'}
+            />
+            <Text style={[styles.requirementText, hasNumber ? styles.requirementTextMet : styles.requirementTextUnmet]}>Pelo menos 1 número</Text>
+          </View>
+          <View style={styles.requirementRow}>
+            <Octicons
+              name={passwordsMatch ? 'check' : 'x'}
+              size={16}
+              color={passwordsMatch ? '#22c55e' : 'rgb(255, 65, 65)'}
+            />
+            <Text style={[styles.requirementText, passwordsMatch ? styles.requirementTextMet : styles.requirementTextUnmet]}>As senhas devem coincidir</Text>
+          </View>
+          <View style={styles.requirementRow}>
+            <Octicons
+              name={hasSpecialChar ? 'check' : 'x'}
+              size={16}
+              color={hasSpecialChar ? '#22c55e' : 'rgb(255, 65, 65)'}
+            />
+            <Text style={[styles.requirementText, hasSpecialChar ? styles.requirementTextMet : styles.requirementTextUnmet]}>Pelo menos 1 caractere especial (!@#$%^&*()_+)</Text>
           </View>
         </View>
       </View>
@@ -219,27 +262,7 @@ export default function RedefinirSenhaScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* Modal de requisitos de senha */}
-      {showPasswordInfo && (
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContentInfoSenha}>
-            <Text style={styles.modalTitleInfoSenha}>
-              Requisitos para{"\n"}
-              <Text style={{ color: '#E76F51' }}>Senha</Text>
-            </Text>
-            <Text style={styles.modalTextInfoSenha}>
-              • Mínimo de 8 caracteres{"\n"}
-              • Pelo menos 1 letra maiúscula{"\n"}
-              • Pelo menos 1 número{"\n"}
-              • As senhas devem coincidir{"\n"}
-              • Pelo menos 1 caractere especial (!@#$%^&*()_+)
-            </Text>
-            <TouchableOpacity style={styles.closeModalButtonInfoSenha} onPress={() => setShowPasswordInfo(false)}>
-              <Text style={styles.closeModalButtonTextInfoSenha}>Fechar</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      )}
+      
 
       {/* Modal de Loading/Sucesso */}
       <SuccessModal
@@ -247,8 +270,8 @@ export default function RedefinirSenhaScreen() {
         onClose={() => {}}
         title={showSuccessState ? "Nova senha criada!" : "Redefinindo senha..."}
         message={
-          showSuccessState 
-            ? "Sua senha foi redefinida com sucesso!" 
+          showSuccessState
+            ? "Sua senha foi redefinida com sucesso!"
             : "Aguarde enquanto processamos a sua nova senha."
         }
         buttonText=""
@@ -293,7 +316,7 @@ const styles = StyleSheet.create({
   },
   formContainer: {
     width: '100%',
-    marginTop: 120,
+    marginTop: 100,
     alignItems: 'center',
   },
   inputWrapper: {
@@ -304,18 +327,10 @@ const styles = StyleSheet.create({
   },
   eyeIcon: {
     position: 'absolute',
-    right: 45,
-    top: '50%',
-    transform: [{ translateY: -10 }], 
-    zIndex: 2,
-  },
-  infoIcon: {
-    position: 'absolute',
-    right: 12,
+    right: 15,
     top: '50%',
     transform: [{ translateY: -10 }],
     zIndex: 2,
-    fontSize: 18,
   },
   input: {
     width: '100%',
@@ -328,7 +343,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'transparent',
     marginBottom: 1,
-    paddingRight: 110, 
+    paddingRight: 50,
   },
   button: {
     width: 280,
@@ -359,59 +374,29 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   validBorder: {
-    borderColor: '#22c55e', 
+    borderColor: '#22c55e',
     borderWidth: 1,
   },
-  modalOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: 'rgba(0,0,0,0.7)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    zIndex: 10,
-  },
-  modalContentInfoSenha: {
-    backgroundColor: '#232323',
-    borderRadius: 16,
-    padding: 32,
-    width: 340,
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.5,
-    shadowRadius: 16,
-    elevation: 12,
-  },
-  modalTitleInfoSenha: {
-    fontSize: 22,
-    fontWeight: 'bold',
-    marginBottom: 20,
-    color: '#F5F5F5',
-    textAlign: 'center',
-  },
-  modalTextInfoSenha: {
-    fontSize: 18,
-    color: '#F5F5F5',
-    marginBottom: 32,
-    textAlign: 'left',
-    alignSelf: 'flex-start',
-  },
-  closeModalButtonInfoSenha: {
-    width: 140,
-    height: 44,
-    backgroundColor: '#fff',
-    borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 0,
+  requirementsContainer: {
+    width: '100%',
     marginTop: 8,
+    marginBottom: 4,
+    paddingHorizontal: 4,
   },
-  closeModalButtonTextInfoSenha: {
-    color: '#000',
-    fontSize: 17,
-    fontWeight: 'bold',
+  requirementRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 6,
+  },
+  requirementText: {
+    fontSize: 13,
+    color: '#F5F5F5',
+  },
+  requirementTextMet: {
+    opacity: 1,
+  },
+  requirementTextUnmet: {
+    opacity: 0.7,
   },
 });

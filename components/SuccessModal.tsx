@@ -1,4 +1,4 @@
-import { AntDesign } from '@expo/vector-icons';
+import Octicons from '@expo/vector-icons/Octicons';
 import React, { useEffect, useRef } from 'react';
 import {
   ActivityIndicator,
@@ -106,9 +106,9 @@ export default function SuccessModal({
               {isLoading ? (
                 <ActivityIndicator size={60} color="#4CAF50" />
               ) : isError ? (
-                <AntDesign name="closecircle" size={60} color="#FF4141" />
+                <Octicons name="x" size={60} color="#FF4141" />
               ) : (
-                <AntDesign name="checkcircle" size={60} color="#4CAF50" />
+                <Octicons name="check" size={60} color="#4CAF50" />
               )}
             </View>
 

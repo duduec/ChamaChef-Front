@@ -3,22 +3,42 @@ import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
-    Alert,
-    Image,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  Alert,
+  Image,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native';
+import { useAuth } from '../../contexts/AuthContext';
 
 export default function NewPostScreen() {
+  const { isGuest } = useAuth();
   const [caption, setCaption] = useState('');
   const [image, setImage] = useState<string | null>(null);
   const [tags, setTags] = useState<string[]>([]);
   const [userId, setUserId] = useState<string | null>(null);
   const [userType, setUserType] = useState<'chef' | 'contratante' | 'estabelecimento'>('chef');
   const router = useRouter();
+
+  if (isGuest) {
+    return (
+      <View style={{ flex: 1, backgroundColor: '#1E1E1E', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24 }}>
+        <Text style={{ color: '#fff', fontSize: 16, marginBottom: 16, textAlign: 'center' }}>
+          Faça login para criar uma nova publicação.
+        </Text>
+        <View style={{ flexDirection: 'row', gap: 12 }}>
+          <TouchableOpacity onPress={() => router.replace('/login')} style={{ backgroundColor: '#fff', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 8 }}>
+            <Text style={{ color: '#111', fontWeight: '700' }}>Ir para login</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={() => router.replace('/(tabs)/home')} style={{ borderColor: '#fff', borderWidth: 1, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 8 }}>
+            <Text style={{ color: '#fff', fontWeight: '700' }}>Voltar ao feed</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
+  }
 
   useEffect(() => {
     const loadUserInfo = async () => {
@@ -72,7 +92,7 @@ export default function NewPostScreen() {
     }
 
     try {
-      await fetch('http://10.1.143.111:3333/api/posts', {
+      await fetch('http://192.168.0.4:3333/api/posts', {
         method: 'POST',
         body: formData,
       });

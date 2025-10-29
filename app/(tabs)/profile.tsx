@@ -1,8 +1,30 @@
 import { Ionicons } from '@expo/vector-icons'; // já existe no topo
+import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Image, Modal, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'; // adiciona TextInput e ScrollView
+import { useAuth } from '../../contexts/AuthContext';
 
 export default function ProfileScreen() {
+	const { isGuest } = useAuth();
+	const router = useRouter();
+
+	if (isGuest) {
+		return (
+			<SafeAreaView style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+				<Text style={{ color: '#fff', fontSize: 16, marginBottom: 16, textAlign: 'center', paddingHorizontal: 24 }}>
+					Faça login para acessar o seu perfil.
+				</Text>
+				<View style={{ flexDirection: 'row', gap: 12 }}>
+					<TouchableOpacity onPress={() => router.replace('/login')} style={{ backgroundColor: '#fff', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 8 }}>
+						<Text style={{ color: '#111', fontWeight: '700' }}>Ir para login</Text>
+					</TouchableOpacity>
+					<TouchableOpacity onPress={() => router.replace('/(tabs)/home')} style={{ borderColor: '#fff', borderWidth: 1, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 8 }}>
+						<Text style={{ color: '#fff', fontWeight: '700' }}>Voltar ao feed</Text>
+					</TouchableOpacity>
+				</View>
+			</SafeAreaView>
+		);
+	}
 	const [bannerUrl] = useState('https://via.placeholder.com/1200x400/264653/ffffff?text=Banner');
 	const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
 	const [modalVisible, setModalVisible] = useState(false);

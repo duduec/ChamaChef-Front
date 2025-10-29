@@ -3,13 +3,14 @@ import Octicons from '@expo/vector-icons/Octicons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View
 } from 'react-native';
 import SuccessModal from '../components/SuccessModal';
+import { useAuth } from '../contexts/AuthContext';
 import { useRegisterFlowDetector } from '../hooks/useRegisterFlowDetector';
 
 export default function LoginScreen() {
@@ -18,6 +19,7 @@ export default function LoginScreen() {
 
   // Hooks de navegação e estado
   const router = useRouter();
+  const { setGuest } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -86,7 +88,7 @@ export default function LoginScreen() {
     setShowLoadingModal(true);
 
     try {
-      const response = await fetch('http://10.1.143.111:3333/api/login', {
+      const response = await fetch('http://192.168.0.4:3333/api/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
@@ -121,7 +123,8 @@ export default function LoginScreen() {
       }
 
       // Login bem-sucedido - mostrar mensagem de sucesso
-      setIsLoading(false);
+  setIsLoading(false);
+  setGuest(false); // garante que não está em modo visitante após login
       
       // Limpar qualquer estado de erro anterior
       setIsEmailInvalid(false);
@@ -138,7 +141,7 @@ export default function LoginScreen() {
         setIsLoading(false);
         setLoadingMessage('');
         setUserName('');
-        router.replace('/home');
+        router.replace('/(tabs)/home');
       }, 2000);
 
     } catch (err) {
@@ -152,6 +155,11 @@ export default function LoginScreen() {
       setErrorMessage('Erro de conexão. Tente novamente.');
       setShowErrorModal(true);
     }
+  };
+
+  const handleGuest = () => {
+    setGuest(true);
+    router.replace('/(tabs)/home');
   };
 
   // Função para validar requisitos da senha
@@ -263,7 +271,7 @@ export default function LoginScreen() {
       </View>
       {/* Bloco esqueceu a senha logo acima do botão */}
       <View style={styles.forgotPasswordContainerRight}>
-        <TouchableOpacity onPress={() => router.push('/reset_password/reset')}>
+        <TouchableOpacity onPress={() => router.push('/reset_password/forgot_password')}>
           <Text style={[styles.forgotPasswordText, { color: 'rgba(245,245,245,0.7)', textDecorationLine: 'underline', fontWeight: 'normal' }]}>esqueceu a senha?</Text>
         </TouchableOpacity>
       </View>
@@ -272,12 +280,24 @@ export default function LoginScreen() {
           <Text style={styles.buttonText}>Entrar</Text>
         </TouchableOpacity>
       </View>
+      {/* Entrar como visitante */}
+      <View style={styles.guestContainer}>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <Text style={[
+            styles.registerText,
+            { marginRight: 6, fontWeight: 'normal', color: 'rgba(245,245,245,0.7)' }
+          ]}>quer um petisco?</Text>
+          <TouchableOpacity onPress={handleGuest}>
+            <Text style={styles.registerLink}>Entre como visitante</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
       {/* Bloco de registro posicionado mais abaixo */}
       <View style={styles.registerAbsoluteContainer}>
         <View style={styles.registerContainer}>
-          <Text style={[styles.registerText, { color: 'rgba(245,245,245,0.7)' }]}>não tem uma conta? </Text>
+          <Text style={[styles.registerText, { color: 'rgba(245,245,245,0.7)' }]}>quer um prato cheio? </Text>
           <TouchableOpacity onPress={() => router.push('/register/register')}>
-            <Text style={styles.registerLink}>Criar Conta</Text>
+            <Text style={styles.registerLink}>Crie uma conta</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -408,16 +428,27 @@ const styles = StyleSheet.create({
   },
   bottomContainer: {
     position: 'absolute',
-    bottom: 60, 
+    bottom: 90, 
     left: 0,
     right: 0,
     alignItems: 'center',
+  },
+  guestContainer: {
+    position: 'absolute',
+    bottom: 80,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+  },
+  guestText: {
+    color: 'rgba(245,245,245,0.8)',
+    fontSize: 15,
   },
   registerAbsoluteContainer: {
     position: 'absolute',
     left: 0,
     right: 0,
-    bottom: 60, 
+    bottom: 50, 
     alignItems: 'center',
   },
   button: {
