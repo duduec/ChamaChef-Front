@@ -285,19 +285,19 @@ export default function LoginScreen() {
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <Text style={[
             styles.registerText,
-            { marginRight: 6, fontWeight: 'normal', color: 'rgba(245,245,245,0.7)' }
+            { marginRight: 2, fontWeight: 'normal', color: 'rgba(245,245,245,0.7)' }
           ]}>quer um petisco?</Text>
           <TouchableOpacity onPress={handleGuest}>
-            <Text style={styles.registerLink}>Entre como visitante</Text>
+            <Text style={[styles.registerLink, { marginLeft: 2 }]}>entre como visitante</Text>
           </TouchableOpacity>
         </View>
       </View>
       {/* Bloco de registro posicionado mais abaixo */}
       <View style={styles.registerAbsoluteContainer}>
         <View style={styles.registerContainer}>
-          <Text style={[styles.registerText, { color: 'rgba(245,245,245,0.7)' }]}>quer um prato cheio? </Text>
+          <Text style={[styles.registerText, { color: 'rgba(245,245,245,0.7)', marginRight: 2 }]}>quer um prato cheio?</Text>
           <TouchableOpacity onPress={() => router.push('/register/register')}>
-            <Text style={styles.registerLink}>Crie uma conta</Text>
+            <Text style={[styles.registerLink, { marginLeft: 2 }]}>crie uma conta</Text>
           </TouchableOpacity>
         </View>
       </View>
