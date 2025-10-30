@@ -1,12 +1,4 @@
-import axios from 'axios';
-
-const api = axios.create({
-  baseURL: 'http://192.168.0.4:3333/api', 
-  timeout: 30000,
-  headers: {
-    'Content-Type': 'application/json',
-  },
-});
+import { api } from './api';
 
 export async function registerUser(data: {
   name: string;

@@ -9,6 +9,7 @@ import {
   TouchableOpacity,
   View
 } from 'react-native';
+import { api } from '../../services/api';
 import SuccessModal from '../../components/SuccessModal';
 
 export default function RedefinirSenhaScreen() {
@@ -82,12 +83,8 @@ export default function RedefinirSenhaScreen() {
       // Aguarda um tempo para mostrar o loading
       await new Promise(resolve => setTimeout(resolve, 1500));
       
-      const res = await fetch('http://192.168.0.4:3333/api/reset-password', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, code, newPassword: password }),
-      });
-      const data = await res.json();
+      const response = await api.post('/reset-password', { email, code, newPassword: password });
+      const data = response.data;
       
       if (data.success) {
         // Mostra estado de sucesso por 2 segundos
@@ -99,15 +96,19 @@ export default function RedefinirSenhaScreen() {
           router.replace('/login');
         }, 2000);
       } else {
-        // Mostra modal de erro
+        // This case might not be reached if the API throws an error for non-success
         setShowSuccessModal(false);
         setErrorMessage(data.error || 'Não foi possível redefinir a senha.');
         setShowErrorModal(true);
       }
-    } catch (err) {
+    } catch (err: any) {
       // Mostra modal de erro
       setShowSuccessModal(false);
-      setErrorMessage('Erro ao redefinir senha.');
+      if (err.response && err.response.data && err.response.data.error) {
+        setErrorMessage(err.response.data.error);
+      } else {
+        setErrorMessage('Erro ao redefinir senha.');
+      }
       setShowErrorModal(true);
     }
   };

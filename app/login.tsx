@@ -12,6 +12,8 @@ import {
 import SuccessModal from '../components/SuccessModal';
 import { useAuth } from '../contexts/AuthContext';
 import { useRegisterFlowDetector } from '../hooks/useRegisterFlowDetector';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { api } from '../services/api';
 
 export default function LoginScreen() {
   // Hook para detectar saída do fluxo de registro
@@ -71,7 +73,7 @@ export default function LoginScreen() {
   // Handler de login
   const handleLogin = async () => {
     // Limpar estados anteriores
-    setIsEmailInvalid
+    setIsEmailInvalid(false);
     setIsPasswordInvalid(false);
     setIsPasswordWeak(false);
     setShowErrorModal(false);
@@ -101,34 +103,73 @@ export default function LoginScreen() {
     if (hasError) return;
 
     // Mostrar modal de carregamento com animação do Chef imediatamente
-  setIsLoading(true);
-  setLoadingMessage('');
-  setShowLoadingModal(true);
-  setShowChefLoader(true);
-  setChefExit(false);
-  setChefMinTimerDone(false);
-  setLoginOutcome('pending');
-  loginOutcomeRef.current = 'pending';
-  setLoginErrorText('');
-  if (chefTimerRef.current) clearTimeout(chefTimerRef.current);
-  // Duração mínima da animação: 1000ms (conta a partir do clique em Entrar)
-  chefTimerRef.current = setTimeout(() => {
-    setChefMinTimerDone(true);
-    if (loginOutcomeRef.current !== 'pending') {
-      setChefExit(true);
-    }
-  }, 1000);
+    setIsLoading(true);
+    setLoadingMessage('');
+    setShowLoadingModal(true);
+    setShowChefLoader(true);
+    setChefExit(false);
+    setChefMinTimerDone(false);
+    setLoginOutcome('pending');
+    loginOutcomeRef.current = 'pending';
+    setLoginErrorText('');
+    if (chefTimerRef.current) clearTimeout(chefTimerRef.current);
+    // Duração mínima da animação: 1000ms (conta a partir do clique em Entrar)
+    chefTimerRef.current = setTimeout(() => {
+      setChefMinTimerDone(true);
+      if (loginOutcomeRef.current !== 'pending') {
+        setChefExit(true);
+      }
+    }, 1000);
 
     try {
-      const response = await fetch('http://192.168.0.4:3333/api/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      });
-      const data = await response.json();
-      
-      if (!response.ok) {
-        // Não fecha o modal; guarda mensagem e aguarda fim da animação
+      const response = await api.post('/login', { email, password });
+      const data = response.data;
+
+      if (data.success && data.user && data.token) {
+        await AsyncStorage.setItem('userId', data.user.id.toString());
+        await AsyncStorage.setItem('userToken', data.token);
+        await AsyncStorage.setItem('userType', data.user.role);
+
+        // Login bem-sucedido — mantém isLoading para bloquear fechamento durante a animação
+        setIsLoading(true);
+        setGuest(false); // garante que não está em modo visitante após login
+            
+        // Limpar qualquer estado de erro anterior
+        setIsEmailInvalid(false);
+        setIsPasswordInvalid(false);
+        setShowErrorModal(false);
+        setErrorMessage('');
+            
+        const name = data.user?.name || data.name || 'Chef';
+        setUserName(name);
+        setLoginOutcome('success');
+        loginOutcomeRef.current = 'success';
+        if (chefMinTimerDone) {
+          setChefExit(true);
+        }
+      } else {
+        const errorMessage = data.message || 'Erro de login desconhecido';
+        if (errorMessage.includes('não encontrado') || errorMessage.includes('não cadastrado')) {
+          setLoginErrorText('Email não cadastrado. Crie uma conta ou revise o email digitado.');
+          setIsEmailInvalid(true);
+        } else if (errorMessage.includes('senha incorreta') || errorMessage.includes('inválida')) {
+          setLoginErrorText('Senha incorreta. Revise a senha digitada ou redefina a sua senha.');
+          setIsPasswordInvalid(true);
+        } else {
+          setLoginErrorText(errorMessage);
+          setIsEmailInvalid(true);
+          setIsPasswordInvalid(true);
+        }
+        setLoginOutcome('error');
+        loginOutcomeRef.current = 'error';
+        if (chefMinTimerDone) {
+          setChefExit(true);
+        }
+      }
+
+    } catch (err: any) {
+      if (err.response) {
+        const data = err.response.data;
         if (data.error && (data.error.includes('não encontrado') || data.error.includes('não cadastrado') || data.error.includes('Email não encontrado'))) {
           setLoginErrorText('Email não cadastrado. Crie uma conta ou revise o email digitado.');
           setIsEmailInvalid(true);
@@ -139,41 +180,16 @@ export default function LoginScreen() {
         } 
         else {
           // Outros erros genéricos
-          setLoginErrorText('Erro no login. Verifique seus dados.');
+          setLoginErrorText(data.error || 'Erro no login. Verifique seus dados.');
           setIsEmailInvalid(true);
           setIsPasswordInvalid(true);
         }
-        setLoginOutcome('error');
-        loginOutcomeRef.current = 'error';
-        if (chefMinTimerDone) {
-          setChefExit(true);
-        }
-        return;
+      } else {
+        // Erro de conexão
+        setIsEmailInvalid(true);
+        setIsPasswordInvalid(true);
+        setLoginErrorText('Erro de conexão. Tente novamente.');
       }
-
-    // Login bem-sucedido — mantém isLoading para bloquear fechamento durante a animação
-  setIsLoading(true);
-  setGuest(false); // garante que não está em modo visitante após login
-      
-      // Limpar qualquer estado de erro anterior
-      setIsEmailInvalid(false);
-      setIsPasswordInvalid(false);
-      setShowErrorModal(false);
-      setErrorMessage('');
-      
-  const name = data.user?.name || data.name || 'Chef';
-  setUserName(name);
-  setLoginOutcome('success');
-  loginOutcomeRef.current = 'success';
-  if (chefMinTimerDone) {
-    setChefExit(true);
-  }
-
-    } catch (err) {
-      // Erro de conexão — armazena e aguarda fim da animação
-      setIsEmailInvalid(true);
-      setIsPasswordInvalid(true);
-      setLoginErrorText('Erro de conexão. Tente novamente.');
       setLoginOutcome('error');
       loginOutcomeRef.current = 'error';
       if (chefMinTimerDone) {

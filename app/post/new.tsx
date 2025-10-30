@@ -12,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import { useAuth } from '../../contexts/AuthContext';
+import { api } from '../../services/api';
 
 export default function NewPostScreen() {
   const { isGuest } = useAuth();
@@ -92,9 +93,10 @@ export default function NewPostScreen() {
     }
 
     try {
-      await fetch('http://192.168.0.4:3333/api/posts', {
-        method: 'POST',
-        body: formData,
+      await api.post('/posts', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
       });
 
       setCaption('');

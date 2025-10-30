@@ -11,6 +11,7 @@ import {
   TouchableOpacity,
   View
 } from 'react-native';
+import { api } from '../../services/api';
 import SuccessModal from '../../components/SuccessModal';
 
 export default function ForgotPasswordScreen() {
@@ -66,16 +67,11 @@ export default function ForgotPasswordScreen() {
       // Primeiro mostra "Verificando email cadastrado..." por pelo menos 1 segundo
       await new Promise(resolve => setTimeout(resolve, 1000));
       
-      const res = await fetch('http://192.168.0.4:3333/api/forgot-password', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
-      });
-      
-      const data = await res.json();
+      const response = await api.post('/forgot-password', { email });
+      const data = response.data;
       
       // Verificar se foi sucesso
-      if (res.ok && data.success === true) {
+      if (data.success === true) {
         // Muda para "Enviando código..." por mais 1 segundo
         setLoadingStep('sending');
         await new Promise(resolve => setTimeout(resolve, 1000));
@@ -94,17 +90,25 @@ export default function ForgotPasswordScreen() {
           setShowLoadingModal(false);
         }, 1500);
       } else {
+        // This case might not be reached if the API throws an error for non-success
+        // but it is kept for safety.
+        await new Promise(resolve => setTimeout(resolve, 500));
+        setShowLoadingModal(false);
+        setShowEmailNotFoundModal(true);
+      }
+    } catch (err: any) {
+      if (err.response) {
         // Email não encontrado - aguarda mais um pouco antes de mostrar o erro
         await new Promise(resolve => setTimeout(resolve, 500));
         // Esconde o modal de loading ANTES de mostrar o modal de erro
         setShowLoadingModal(false);
         // Mostra o modal de email não cadastrado
         setShowEmailNotFoundModal(true);
+      } else {
+        console.error('Erro na requisição:', err);
+        setShowLoadingModal(false);
+        alert('Erro ao enviar código. Tente novamente.');
       }
-    } catch (err) {
-      console.error('Erro na requisição:', err);
-      setShowLoadingModal(false);
-      alert('Erro ao enviar código. Tente novamente.');
     }
   };
 
@@ -113,20 +117,20 @@ export default function ForgotPasswordScreen() {
     setIsVerifying(true);
     setCodeError('');
     try {
-      const res = await fetch('http://192.168.0.4:3333/api/verify-reset-code', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, code: inputCode || code }),
-      });
-      const data = await res.json();
+      const response = await api.post('/verify-reset-code', { email, code: inputCode || code });
+      const data = response.data;
       if (data.valid) {
         setModalVisible(false);
         router.push({ pathname: '/reset_password/reset', params: { email, code: inputCode || code } });
       } else {
         setCodeError('Código incorreto.');
       }
-    } catch (err) {
-      setCodeError('Erro ao verificar código.');
+    } catch (err: any) {
+      if (err.response && err.response.data && err.response.data.error) {
+        setCodeError(err.response.data.error);
+      } else {
+        setCodeError('Erro ao verificar código.');
+      }
     }
     setIsVerifying(false);
   };
@@ -190,11 +194,7 @@ export default function ForgotPasswordScreen() {
   const handleResendCode = async () => {
     setTimer(60);
     try {
-      await fetch('http://192.168.0.4:3333/api/forgot-password', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
-      });
+      await api.post('/forgot-password', { email });
     } catch (err) {
       alert('Erro ao reenviar código. Tente novamente.');
     }
