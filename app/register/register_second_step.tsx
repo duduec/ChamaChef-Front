@@ -4,7 +4,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
-  Modal,
   ScrollView,
   StyleSheet,
   Text,
@@ -44,8 +43,7 @@ export default function RegisterSecondStepScreen() {
   const [birthDateFocused, setBirthDateFocused] = useState(false);
   const [phoneFocused, setPhoneFocused] = useState(false);
 
-  // Estados de modais
-  const [showProfileInfo, setShowProfileInfo] = useState(false);
+  // Estados de modais (apenas seletor)
   const [roleSelectOpen, setRoleSelectOpen] = useState(false);
 
   // Funções de validação
@@ -59,7 +57,7 @@ export default function RegisterSecondStepScreen() {
     if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return 'Data inválida';
     const now = new Date();
     if (date > now) return 'Data futura não permitida';
-    const age = now.getFullYear() - year - (now.getMonth() + 1 < month || (now.getMonth() + 1 === month && now.getDate() < day) ? 1 : 0);
+    const age = now.getFullYear() - year - ( (now.getMonth() + 1 < month) || ( (now.getMonth() + 1 === month) && (now.getDate() < day) ) ? 1 : 0);
     if (age < 18) return 'É necessário ter mais de 18 anos';
     if (age > 200) return 'Ano muito antigo';
     return null;
@@ -79,50 +77,37 @@ export default function RegisterSecondStepScreen() {
     return isValidBirthDate(dateStr) === null;
   };
 
-  // Função para validação em tempo real da data conforme o usuário digita
+  // Validação em tempo real da data
   const validateBirthDateInRealTime = (dateStr: string) => {
     if (!dateStr) return false;
-    
-    // Se tem pelo menos 2 caracteres, verifica o dia
     if (dateStr.length >= 2) {
       const dayPart = dateStr.substring(0, 2);
       const day = parseInt(dayPart);
-      if (isNaN(day) || day < 1 || day > 31) return true; // Erro
+      if (isNaN(day) || day < 1 || day > 31) return true;
     }
-    
-    // Se tem pelo menos 5 caracteres (DD/MM), verifica o mês
     if (dateStr.length >= 5) {
       const monthPart = dateStr.substring(3, 5);
       const month = parseInt(monthPart);
-      if (isNaN(month) || month < 1 || month > 12) return true; // Erro
+      if (isNaN(month) || month < 1 || month > 12) return true;
     }
-    
-    // Se tem a data completa (DD/MM/YYYY), faz validação completa
     if (dateStr.length === 10) {
-      return isValidBirthDate(dateStr) !== null; // Erro se retornar uma mensagem de erro
+      return isValidBirthDate(dateStr) !== null;
     }
-    
-    return false; // Sem erro
+    return false;
   };
 
-  // Função para validação em tempo real do telefone conforme o usuário digita
+  // Validação em tempo real do telefone
   const validatePhoneInRealTime = (phone: string) => {
     if (!phone) return false;
-    
-    // Se tem pelo menos 4 caracteres (DD), verifica o DDD
     if (phone.length >= 4) {
-      const dddPart = phone.substring(1, 3); // Remove o "(" e pega os 2 dígitos
+      const dddPart = phone.substring(1, 3);
       const ddd = parseInt(dddPart);
-      // DDDs válidos no Brasil (11-99, exceto alguns números específicos)
-      if (isNaN(ddd) || ddd < 11 || ddd > 99) return true; // Erro
+      if (isNaN(ddd) || ddd < 11 || ddd > 99) return true;
     }
-    
-    // Validação completa se o telefone estiver completamente preenchido
-    if (phone.length >= 14) { // Formato mínimo: (XX) XXXX-XXXX
-      return isValidPhone(phone) !== null; // Erro se retornar uma mensagem de erro
+    if (phone.length >= 14) {
+      return isValidPhone(phone) !== null;
     }
-    
-    return false; // Sem erro
+    return false;
   };
 
   const validatePhone = (phone: string) => {
@@ -141,7 +126,6 @@ export default function RegisterSecondStepScreen() {
   };
 
   const goToRolePage = () => {
-    // Garante que name, email e password estão presentes
     const { name, email, password } = params;
     const allParams = {
       name,
@@ -152,20 +136,11 @@ export default function RegisterSecondStepScreen() {
       phone,
     };
     if (selectedRole === 'chef') {
-      router.push({
-        pathname: '/register/chef',
-        params: { ...allParams, userType: 'chef' }
-      });
+      router.push({ pathname: '/register/chef', params: { ...allParams, userType: 'chef' } });
     } else if (selectedRole === 'contratante') {
-      router.push({
-        pathname: '/register/contractor',
-        params: { ...allParams, userType: 'contratante' }
-      });
+      router.push({ pathname: '/register/contractor', params: { ...allParams, userType: 'contratante' } });
     } else if (selectedRole === 'estabelecimento') {
-      router.push({
-        pathname: '/register/establishment',
-        params: { ...allParams, userType: 'estabelecimento' }
-      });
+      router.push({ pathname: '/register/establishment', params: { ...allParams, userType: 'estabelecimento' } });
     }
   };
 
@@ -358,12 +333,6 @@ export default function RegisterSecondStepScreen() {
                   }[selectedRole] : 'Selecione...'}
               </Text>
               <View style={styles.inputIconsContainer}>
-                <TouchableOpacity 
-                  style={styles.profileInfoIcon} 
-                  onPress={() => setShowProfileInfo(true)}
-                >
-                  <AntDesign name="info-circle" size={20} color="#F5F5F5" />
-                </TouchableOpacity>
                 {roleSelectOpen ? (
                   <MaterialIcons name="keyboard-arrow-up" size={24} color="#F5F5F5" />
                 ) : (
@@ -376,13 +345,14 @@ export default function RegisterSecondStepScreen() {
             visible={roleSelectOpen}
             onClose={() => setRoleSelectOpen(false)}
             options={[
-              { label: 'Chef', value: 'chef' },
-              { label: 'Contratante', value: 'contratante' },
-              { label: 'Estabelecimento', value: 'estabelecimento' },
+              { label: 'Chef', value: 'chef', description: 'Para cozinheiros, garçons, confeiteiros e profissionais da culinária' },
+              { label: 'Contratante', value: 'contratante', description: 'Para pessoas que querem encontrar seu chef para festas, eventos e ocasiões especiais' },
+              { label: 'Estabelecimento', value: 'estabelecimento', description: 'Para restaurantes, lanchonetes, padarias e outros negócios gastronômicos' },
             ]}
             value={selectedRole || ''}
             onSelect={handleRoleSelect}
             title="Escolha um tipo de perfil"
+            showSeparators={true}
           />
         </View>
       </ScrollView>
@@ -396,56 +366,7 @@ export default function RegisterSecondStepScreen() {
 
       {/* Modais de info de nascimento e telefone removidos conforme solicitado */}
 
-      {/* Modal Info Tipos de Perfil */}
-      <Modal
-        visible={showProfileInfo}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowProfileInfo(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>
-              Tipos de Perfil
-            </Text>
-            <View style={styles.profileInfoContainer}>
-              <View style={styles.profileSection}>
-                <Text style={styles.profileSubtitle}>Chef</Text>
-                <Text style={styles.profileDescription}>
-                  Para cozinheiros, garçons, confeiteiros e profissionais da culinária
-                </Text>
-              </View>
-              
-              <View style={styles.profileDivider} />
-              
-              <View style={styles.profileSection}>
-                <Text style={styles.profileSubtitle}>Contratante</Text>
-                <Text style={styles.profileDescription}>
-                  Para pessoas que querem encontrar seu chef para festas, eventos e ocasiões especiais
-                </Text>
-              </View>
-              
-              <View style={styles.profileDivider} />
-              
-              <View style={styles.profileSection}>
-                <Text style={styles.profileSubtitle}>Estabelecimento</Text>
-                <Text style={styles.profileDescription}>
-                  Para restaurantes, lanchonetes, padarias e outros negócios gastronômicos
-                </Text>
-              </View>
-              
-              <View style={styles.profileObservation}>
-                <Text style={styles.profileObservationText}>
-                  <Text style={{ fontWeight: 'bold' }}>Obs:</Text> Não será possível alterar o tipo de perfil após a criação da conta.
-                </Text>
-              </View>
-            </View>
-            <TouchableOpacity style={styles.closeModalButton} onPress={() => setShowProfileInfo(false)}>
-              <Text style={styles.closeModalButtonText}>Fechar</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+      {/* Modal de Tipos de Perfil removido conforme solicitado */}
     </View>
   );
 }
@@ -536,54 +457,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     position: 'relative',
   },
-  // estilos de ícone de info removidos
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.7)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  modalContent: {
-    backgroundColor: '#232323',
-    borderRadius: 16,
-    padding: 32,
-    width: 340,
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.5,
-    shadowRadius: 16,
-    elevation: 12,
-  },
-  modalTitle: {
-    fontSize: 22,
-    fontWeight: 'bold',
-    marginBottom: 20,
-    color: '#F5F5F5',
-    textAlign: 'center',
-  },
-  modalText: {
-    fontSize: 18,
-    color: '#F5F5F5',
-    marginBottom: 32,
-    textAlign: 'center',
-    alignSelf: 'center',
-  },
-  closeModalButton: {
-    width: 140,
-    height: 44,
-    backgroundColor: '#fff',
-    borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 0,
-    marginTop: 8,
-  },
-  closeModalButtonText: {
-    color: '#000',
-    fontSize: 17,
-    fontWeight: 'bold',
-  },
+  // estilos de ícone e modais removidos
   errorText: {
     color: 'rgb(255, 65, 65)',
     fontSize: 15,
@@ -633,48 +507,5 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-  },
-  profileInfoIcon: {
-    justifyContent: 'center',
-    alignItems: 'center',
-    height: 20,
-  },
-  profileInfoContainer: {
-    width: '100%',
-    marginBottom: 24,
-  },
-  profileSection: {
-    paddingVertical: 12,
-  },
-  profileSubtitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#E76F51',
-    marginBottom: 8,
-    textAlign: 'center',
-  },
-  profileDescription: {
-    fontSize: 16,
-    color: '#F5F5F5',
-    lineHeight: 22,
-    textAlign: 'center',
-  },
-  profileDivider: {
-    height: 1,
-    backgroundColor: 'rgba(245, 245, 245, 0.2)',
-    marginVertical: 8,
-    width: '100%',
-  },
-  profileObservation: {
-    marginTop: 16,
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(245, 245, 245, 0.1)',
-  },
-  profileObservationText: {
-    fontSize: 14,
-    color: 'rgba(245, 245, 245, 0.8)',
-    textAlign: 'center',
-    lineHeight: 20,
   },
 });

@@ -1,17 +1,18 @@
 import React from 'react';
 import {
-    FlatList,
-    Modal,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    TouchableWithoutFeedback,
-    View
+  FlatList,
+  Modal,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  TouchableWithoutFeedback,
+  View
 } from 'react-native';
 
 interface Option {
   label: string;
   value: string;
+  description?: string;
 }
 
 interface CustomSelectProps {
@@ -23,48 +24,58 @@ interface CustomSelectProps {
   title: string;
   highlightText?: string;
   highlightColor?: string;
+  showSeparators?: boolean;
+  separatorColor?: string;
 }
 
-const CustomSelect: React.FC<CustomSelectProps> = ({ visible, onClose, options, value, onSelect, title, highlightText, highlightColor = '#E76F51' }) => (
-  <Modal
-    visible={visible}
-    transparent
-    animationType="fade"
-    onRequestClose={onClose}
-  >
-    <TouchableWithoutFeedback onPress={onClose}>
-      <View style={styles.modalOverlay} />
-    </TouchableWithoutFeedback>
-    <View style={styles.modalContainer}>
-      {/* Título com destaque opcional */}
-      {highlightText ? (
-        <Text style={styles.modalTitle}>
-          {title}
-          {"\n"}
-          <Text style={{ color: highlightColor }}>{highlightText}</Text>
-        </Text>
-      ) : (
-        <Text style={styles.modalTitle}>{title}</Text>
-      )}
-      <View style={styles.modalSeparator} />
-      <FlatList
-        data={options}
-        keyExtractor={item => item.value}
-        renderItem={({ item }) => (
-          <TouchableOpacity
-            style={[styles.modalOption, value === item.value && styles.modalOptionSelected]}
-            onPress={() => {
-              onSelect(item.value);
-              onClose();
-            }}
-          >
-            <Text style={[styles.modalOptionText, value === item.value && styles.modalOptionTextSelected]}>{item.label}</Text>
-          </TouchableOpacity>
+const CustomSelect: React.FC<CustomSelectProps> = ({ visible, onClose, options, value, onSelect, title, highlightText, highlightColor = '#E76F51', showSeparators = false, separatorColor = 'rgba(245,245,245,0.15)' }) => {
+  const Separator = () => <View style={[styles.itemSeparator, { backgroundColor: separatorColor }]} />;
+
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={onClose}
+    >
+      <TouchableWithoutFeedback onPress={onClose}>
+        <View style={styles.modalOverlay} />
+      </TouchableWithoutFeedback>
+      <View style={styles.modalContainer}>
+        {/* Título com destaque opcional */}
+        {highlightText ? (
+          <Text style={styles.modalTitle}>
+            {title}
+            {"\n"}
+            <Text style={{ color: highlightColor }}>{highlightText}</Text>
+          </Text>
+        ) : (
+          <Text style={styles.modalTitle}>{title}</Text>
         )}
-      />
-    </View>
-  </Modal>
-);
+        <View style={styles.modalSeparator} />
+        <FlatList
+          data={options}
+          keyExtractor={item => item.value}
+          ItemSeparatorComponent={showSeparators ? Separator : undefined}
+          renderItem={({ item }) => (
+            <TouchableOpacity
+              style={[styles.modalOption, value === item.value && styles.modalOptionSelected]}
+              onPress={() => {
+                onSelect(item.value);
+                onClose();
+              }}
+            >
+              <Text style={[styles.modalOptionText, value === item.value && styles.modalOptionTextSelected]}>{item.label}</Text>
+              {item.description ? (
+                <Text style={styles.modalOptionDescription}>{item.description}</Text>
+              ) : null}
+            </TouchableOpacity>
+          )}
+        />
+      </View>
+    </Modal>
+  );
+};
 
 const styles = StyleSheet.create({
   modalOverlay: {
@@ -116,6 +127,18 @@ const styles = StyleSheet.create({
   modalOptionTextSelected: {
     color: '#E76F51',
     fontWeight: 'bold',
+  },
+  modalOptionDescription: {
+    color: 'rgba(245,245,245,0.8)',
+    fontSize: 13,
+    marginTop: 6,
+    textAlign: 'center',
+    lineHeight: 18,
+  },
+  itemSeparator: {
+    width: '100%',
+    height: 1,
+    marginVertical: 6,
   },
 });
 
