@@ -355,9 +355,9 @@ export default function RegisterSecondStepScreen() {
               <Text style={[styles.customInputText, !selectedRole && styles.customInputPlaceholder]}>
                 {selectedRole ?
                   {
-                    chef: 'Sou um Chef',
-                    contratante: 'Sou um Contratante',
-                    estabelecimento: 'Sou um Estabelecimento',
+                    chef: 'Chef',
+                    contratante: 'Contratante',
+                    estabelecimento: 'Estabelecimento',
                   }[selectedRole] : 'Selecione...'}
               </Text>
               <View style={styles.inputIconsContainer}>
@@ -381,8 +381,8 @@ export default function RegisterSecondStepScreen() {
             onSelect={handleRoleSelect}
             title="Escolha um tipo de perfil"
             showSeparators={true}
-            requireConfirm={true}
             fitContent={true}
+            autoCloseOnSelectDelayMs={500}
           />
         </View>
       </ScrollView>

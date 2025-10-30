@@ -31,23 +31,43 @@ interface CustomSelectProps {
   requireConfirm?: boolean;
   confirmButtonLabel?: string;
   fitContent?: boolean; // Deixa o modal apenas com espaço necessário para conteúdo
+  showConfirmWhenSelectedOnly?: boolean; // Renderiza o botão apenas após selecionar
+  autoCloseOnSelectDelayMs?: number; // Fecha automaticamente após selecionar (ms)
 }
 
-const CustomSelect: React.FC<CustomSelectProps> = ({ visible, onClose, options, value, onSelect, title, highlightText, highlightColor = '#E76F51', showSeparators = false, separatorColor = 'rgba(245,245,245,0.15)', requireConfirm = false, confirmButtonLabel = 'Selecionar', fitContent = false }) => {
+const CustomSelect: React.FC<CustomSelectProps> = ({ visible, onClose, options, value, onSelect, title, highlightText, highlightColor = '#E76F51', showSeparators = false, separatorColor = 'rgba(245,245,245,0.15)', requireConfirm = false, confirmButtonLabel = 'Selecionar', fitContent = false, showConfirmWhenSelectedOnly = false, autoCloseOnSelectDelayMs }) => {
   const Separator = () => <View style={[styles.itemSeparator, { backgroundColor: separatorColor }]} />;
   const [pendingValue, setPendingValue] = useState<string>(value);
   const hasSelection = !!pendingValue;
   const scaleAnim = useRef(new Animated.Value(1)).current;
   const checkOpacity = useRef(new Animated.Value(0)).current;
+  // Animação de entrada/saída do container
+  const appearOpacity = useRef(new Animated.Value(1)).current;
+  const appearScale = useRef(new Animated.Value(1)).current;
+  const closeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (visible) {
+      // Ao abrir o modal, sincroniza o valor atual e reseta animações
       setPendingValue(value);
-      // Resetar animações ao abrir
       checkOpacity.setValue(0);
       scaleAnim.setValue(1);
+      // Limpa timeout apenas no momento da abertura (não em toda mudança de value)
+      if (closeTimeoutRef.current) {
+        clearTimeout(closeTimeoutRef.current);
+        closeTimeoutRef.current = null;
+      }
+      // Animação de entrada
+      appearOpacity.setValue(0);
+      appearScale.setValue(0.98);
+      Animated.parallel([
+        Animated.timing(appearOpacity, { toValue: 1, duration: 150, useNativeDriver: true }),
+        Animated.spring(appearScale, { toValue: 1, useNativeDriver: true })
+      ]).start();
     }
-  }, [visible, value, checkOpacity, scaleAnim]);
+    // Intencionalmente não incluímos `value` nas deps para não cancelar o timeout ao selecionar
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible]);
 
   useEffect(() => {
     if (requireConfirm) {
@@ -68,6 +88,27 @@ const CustomSelect: React.FC<CustomSelectProps> = ({ visible, onClose, options, 
     }
   }, [hasSelection, requireConfirm, scaleAnim, checkOpacity]);
 
+  // Limpa timeout quando modal for fechado
+  useEffect(() => {
+    if (!visible && closeTimeoutRef.current) {
+      clearTimeout(closeTimeoutRef.current);
+      closeTimeoutRef.current = null;
+    }
+  }, [visible]);
+
+  const handleClose = () => {
+    if (closeTimeoutRef.current) {
+      clearTimeout(closeTimeoutRef.current);
+      closeTimeoutRef.current = null;
+    }
+    Animated.parallel([
+      Animated.timing(appearOpacity, { toValue: 0, duration: 160, useNativeDriver: true }),
+      Animated.timing(appearScale, { toValue: 0.98, duration: 160, useNativeDriver: true })
+    ]).start(() => {
+      onClose();
+    });
+  };
+
   return (
     <Modal
       visible={visible}
@@ -75,12 +116,13 @@ const CustomSelect: React.FC<CustomSelectProps> = ({ visible, onClose, options, 
       animationType="fade"
       onRequestClose={onClose}
     >
-      <TouchableWithoutFeedback onPress={onClose}>
+      <TouchableWithoutFeedback onPress={handleClose}>
         <View style={styles.modalOverlay} />
       </TouchableWithoutFeedback>
-      <View style={[
+      <Animated.View style={[
         styles.modalContainer,
-        fitContent && { top: '18%', maxHeight: undefined }
+        fitContent && { top: '18%', maxHeight: undefined },
+        { opacity: appearOpacity, transform: [{ scale: appearScale }] }
       ]}>
         {/* Título com destaque opcional */}
         {highlightText ? (
@@ -99,25 +141,38 @@ const CustomSelect: React.FC<CustomSelectProps> = ({ visible, onClose, options, 
           ItemSeparatorComponent={showSeparators ? Separator : undefined}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: requireConfirm ? (fitContent ? 8 : 72) : 8 }}
+          contentContainerStyle={{ paddingBottom: requireConfirm ? ((showConfirmWhenSelectedOnly && !hasSelection) ? 8 : (fitContent ? 8 : 72)) : 8 }}
           renderItem={({ item }) => (
             <TouchableOpacity
               style={[
                 styles.modalOption,
-                (requireConfirm ? pendingValue === item.value : value === item.value) && styles.modalOptionSelected
+                ((requireConfirm || autoCloseOnSelectDelayMs) ? pendingValue === item.value : value === item.value) && styles.modalOptionSelected
               ]}
               onPress={() => {
+                // Fluxo com fechamento automático após seleção
+                if (autoCloseOnSelectDelayMs) {
+                  onSelect(item.value);
+                  // Atualiza seleção local para destaque imediato caso parent demore a refletir
+                  setPendingValue(item.value);
+                  if (closeTimeoutRef.current) clearTimeout(closeTimeoutRef.current);
+                  closeTimeoutRef.current = setTimeout(() => {
+                    handleClose();
+                  }, autoCloseOnSelectDelayMs);
+                  return;
+                }
+                // Fluxo de confirmação manual
                 if (requireConfirm) {
                   setPendingValue(item.value);
-                } else {
-                  onSelect(item.value);
-                  onClose();
+                  return;
                 }
+                // Fluxo padrão (seleciona e fecha na hora)
+                onSelect(item.value);
+                handleClose();
               }}
             >
               <Text style={[
                 styles.modalOptionText,
-                (requireConfirm ? pendingValue === item.value : value === item.value) && styles.modalOptionTextSelected
+                ((requireConfirm || autoCloseOnSelectDelayMs) ? pendingValue === item.value : value === item.value) && styles.modalOptionTextSelected
               ]}>{item.label}</Text>
               {item.description ? (
                 <Text style={styles.modalOptionDescription}>{item.description}</Text>
@@ -125,14 +180,14 @@ const CustomSelect: React.FC<CustomSelectProps> = ({ visible, onClose, options, 
             </TouchableOpacity>
           )}
         />
-        {requireConfirm && (
+        {requireConfirm && !autoCloseOnSelectDelayMs && (!showConfirmWhenSelectedOnly || hasSelection) && (
           <Animated.View style={{ transform: [{ scale: scaleAnim }] }}>
             <TouchableOpacity
               style={[styles.confirmButton, !hasSelection && styles.confirmButtonDisabled]}
               onPress={() => {
                 if (pendingValue) {
                   onSelect(pendingValue);
-                  onClose();
+                  handleClose();
                 }
               }}
               activeOpacity={hasSelection ? 0.8 : 1}
@@ -145,13 +200,11 @@ const CustomSelect: React.FC<CustomSelectProps> = ({ visible, onClose, options, 
                   </Animated.View>
                   <Text style={styles.confirmButtonText}>pronto</Text>
                 </Animated.View>
-              ) : (
-                <Text style={[styles.confirmButtonText, styles.confirmButtonTextDisabled]}>escolha um perfil</Text>
-              )}
+              ) : null}
             </TouchableOpacity>
           </Animated.View>
         )}
-      </View>
+  </Animated.View>
     </Modal>
   );
 };
