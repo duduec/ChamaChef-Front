@@ -1,7 +1,7 @@
 import AntDesign from '@expo/vector-icons/AntDesign';
 import Octicons from '@expo/vector-icons/Octicons';
 import { useFocusEffect, useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   StyleSheet,
   Text,
@@ -38,6 +38,14 @@ export default function LoginScreen() {
   const [isLoading, setIsLoading] = useState(false);
   const [loadingMessage, setLoadingMessage] = useState('');
   const [userName, setUserName] = useState('');
+  const [showChefLoader, setShowChefLoader] = useState(false);
+  const [chefExit, setChefExit] = useState(false);
+  const [chefMinTimerDone, setChefMinTimerDone] = useState(false);
+  const chefTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [loginOutcome, setLoginOutcome] = useState<'pending' | 'success' | 'error'>('pending');
+  const [loginErrorText, setLoginErrorText] = useState('');
+  const loginOutcomeRef = useRef<'pending' | 'success' | 'error'>('pending');
+  
 
   // Limpa os erros ao focar na tela
   useFocusEffect(
@@ -47,6 +55,16 @@ export default function LoginScreen() {
       setIsPasswordWeak(false);
       setShowErrorModal(false);
       setShowLoadingModal(false);
+      setShowChefLoader(false);
+      setChefExit(false);
+      setChefMinTimerDone(false);
+      setLoginOutcome('pending');
+      loginOutcomeRef.current = 'pending';
+      setLoginErrorText('');
+      if (chefTimerRef.current) {
+        clearTimeout(chefTimerRef.current);
+        chefTimerRef.current = null;
+      }
     }, [])
   );
 
@@ -82,10 +100,24 @@ export default function LoginScreen() {
     
     if (hasError) return;
 
-    // Mostrar modal de carregamento
-    setIsLoading(true);
-    setLoadingMessage('Verificando dados...');
-    setShowLoadingModal(true);
+    // Mostrar modal de carregamento com animação do Chef imediatamente
+  setIsLoading(true);
+  setLoadingMessage('');
+  setShowLoadingModal(true);
+  setShowChefLoader(true);
+  setChefExit(false);
+  setChefMinTimerDone(false);
+  setLoginOutcome('pending');
+  loginOutcomeRef.current = 'pending';
+  setLoginErrorText('');
+  if (chefTimerRef.current) clearTimeout(chefTimerRef.current);
+  // Duração mínima da animação: 1000ms (conta a partir do clique em Entrar)
+  chefTimerRef.current = setTimeout(() => {
+    setChefMinTimerDone(true);
+    if (loginOutcomeRef.current !== 'pending') {
+      setChefExit(true);
+    }
+  }, 1000);
 
     try {
       const response = await fetch('http://192.168.0.4:3333/api/login', {
@@ -96,34 +128,31 @@ export default function LoginScreen() {
       const data = await response.json();
       
       if (!response.ok) {
-        // Fechar modal de carregamento
-        setShowLoadingModal(false);
-        setIsLoading(false);
-        
-        // Verifica se é erro de email não cadastrado
+        // Não fecha o modal; guarda mensagem e aguarda fim da animação
         if (data.error && (data.error.includes('não encontrado') || data.error.includes('não cadastrado') || data.error.includes('Email não encontrado'))) {
-          setErrorMessage('Email não cadastrado. Crie uma conta ou revise o email digitado.');
-          setShowErrorModal(true);
+          setLoginErrorText('Email não cadastrado. Crie uma conta ou revise o email digitado.');
           setIsEmailInvalid(true);
         } 
-        // Verifica se é erro de senha incorreta
         else if (data.error && (data.error.includes('senha incorreta') || data.error.includes('Senha incorreta') || data.error.includes('senha inválida') || data.error.includes('Senha inválida') || data.error.includes('senha errada'))) {
-          setErrorMessage('Senha incorreta. Revise a senha digitada ou redefina a sua senha.');
-          setShowErrorModal(true);
+          setLoginErrorText('Senha incorreta. Revise a senha digitada ou redefina a sua senha.');
           setIsPasswordInvalid(true);
         } 
         else {
           // Outros erros genéricos
-          setErrorMessage('Erro no login. Verifique seus dados.');
-          setShowErrorModal(true);
+          setLoginErrorText('Erro no login. Verifique seus dados.');
           setIsEmailInvalid(true);
           setIsPasswordInvalid(true);
+        }
+        setLoginOutcome('error');
+        loginOutcomeRef.current = 'error';
+        if (chefMinTimerDone) {
+          setChefExit(true);
         }
         return;
       }
 
-      // Login bem-sucedido - mostrar mensagem de sucesso
-  setIsLoading(false);
+    // Login bem-sucedido — mantém isLoading para bloquear fechamento durante a animação
+  setIsLoading(true);
   setGuest(false); // garante que não está em modo visitante após login
       
       // Limpar qualquer estado de erro anterior
@@ -132,28 +161,24 @@ export default function LoginScreen() {
       setShowErrorModal(false);
       setErrorMessage('');
       
-      setUserName(data.user?.name || data.name || 'Chef'); 
-      setLoadingMessage(`Login concluído!\nBem-vindo ${data.user?.name || data.name || 'Chef'}!`);
-      
-      // Aguardar 2 segundos antes de redirecionar
-      setTimeout(() => {
-        setShowLoadingModal(false);
-        setIsLoading(false);
-        setLoadingMessage('');
-        setUserName('');
-        router.replace('/(tabs)/home');
-      }, 2000);
+  const name = data.user?.name || data.name || 'Chef';
+  setUserName(name);
+  setLoginOutcome('success');
+  loginOutcomeRef.current = 'success';
+  if (chefMinTimerDone) {
+    setChefExit(true);
+  }
 
     } catch (err) {
-      // Fechar modal de carregamento
-      setShowLoadingModal(false);
-      setIsLoading(false);
-      
-      // Mostra bordas vermelhas nos inputs quando há erro de conexão
+      // Erro de conexão — armazena e aguarda fim da animação
       setIsEmailInvalid(true);
       setIsPasswordInvalid(true);
-      setErrorMessage('Erro de conexão. Tente novamente.');
-      setShowErrorModal(true);
+      setLoginErrorText('Erro de conexão. Tente novamente.');
+      setLoginOutcome('error');
+      loginOutcomeRef.current = 'error';
+      if (chefMinTimerDone) {
+        setChefExit(true);
+      }
     }
   };
 
@@ -307,9 +332,35 @@ export default function LoginScreen() {
         <SuccessModal
           visible={showLoadingModal}
           onClose={handleCloseLoadingModal}
-          title={isLoading ? "Verificando..." : "Sucesso!"}
-          message={loadingMessage}
+          title={showChefLoader ? '' : (isLoading ? "Verificando..." : "")}
+          message={showChefLoader ? '' : loadingMessage}
           isLoading={isLoading}
+          messageBold={false}
+          messageLarge={false}
+          successVariant={!isLoading && !showChefLoader ? 'messageCheckLogo' : undefined}
+          successLogoSource={require('../assets/images/Chef.png')}
+          loaderVariant={showChefLoader ? 'chefLoader' : undefined}
+          loaderShouldExit={chefExit}
+          onLoaderExitComplete={() => {
+            if (chefTimerRef.current) {
+              clearTimeout(chefTimerRef.current);
+              chefTimerRef.current = null;
+            }
+            setShowChefLoader(false);
+            setShowLoadingModal(false);
+            setIsLoading(false);
+            setLoadingMessage('');
+            setChefExit(false);
+            const outcome = loginOutcome;
+            setLoginOutcome('pending');
+            if (outcome === 'success') {
+              setUserName('');
+              router.replace('/(tabs)/home');
+            } else {
+              setErrorMessage(loginErrorText || 'Erro no login. Verifique seus dados.');
+              setShowErrorModal(true);
+            }
+          }}
         />
       )}
       

@@ -4,6 +4,9 @@ import {
   ActivityIndicator,
   Animated,
   Dimensions,
+  Easing,
+  Image,
+  ImageSourcePropType,
   Modal,
   StyleSheet,
   Text,
@@ -22,6 +25,20 @@ interface SuccessModalProps {
   isEmailAlreadyRegistered?: boolean;
   onGoToRegister?: () => void;
   onGoToLogin?: () => void;
+  messageBold?: boolean;
+  messageLarge?: boolean;
+  // Variante de layout para sucesso: mensagem em cima, check abaixo, e logo abaixo do check
+  successVariant?: 'messageCheckLogo';
+  successLogoSource?: ImageSourcePropType;
+  // Variante loader com Chef no centro e círculo girando
+  // Ignora title/message e exibe apenas a animação
+  // Use quando desejar transitar para próxima tela após um curto período
+  // Ex.: successVariant="chefLoader"
+  loaderVariant?: 'chefLoader';
+  // Sinaliza para executar animação de saída do loader do Chef
+  loaderShouldExit?: boolean;
+  // Callback chamado ao finalizar a animação de saída
+  onLoaderExitComplete?: () => void;
 }
 
 const { width } = Dimensions.get('window');
@@ -36,10 +53,23 @@ export default function SuccessModal({
   isError = false,
   isEmailAlreadyRegistered = false,
   onGoToRegister,
-  onGoToLogin
+  onGoToLogin,
+  messageBold = false,
+  messageLarge = false,
+  successVariant,
+  successLogoSource,
+  loaderVariant,
+  loaderShouldExit,
+  onLoaderExitComplete,
 }: SuccessModalProps) {
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(0.8)).current;
+  const rotateAnim = useRef(new Animated.Value(0)).current;
+  const pulseAnim = useRef(new Animated.Value(0)).current;
+  const rotateLoopRef = useRef<Animated.CompositeAnimation | null>(null);
+  const pulseLoopRef = useRef<Animated.CompositeAnimation | null>(null);
+  const loaderInnerScale = useRef(new Animated.Value(1)).current;
+  const loaderInnerOpacity = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
     if (visible) {
@@ -76,6 +106,77 @@ export default function SuccessModal({
     }
   }, [visible, fadeAnim, scaleAnim]);
 
+  // Efeitos para o loader do Chef (círculo girando + pulsar)
+  useEffect(() => {
+    const isChefLoader = visible && loaderVariant === 'chefLoader';
+    if (isChefLoader) {
+      rotateAnim.setValue(0);
+      pulseAnim.setValue(0);
+      loaderInnerScale.setValue(1);
+      loaderInnerOpacity.setValue(1);
+
+      rotateLoopRef.current = Animated.loop(
+        Animated.timing(rotateAnim, {
+          toValue: 1,
+          duration: 1200,
+          easing: Easing.linear,
+          useNativeDriver: true,
+        })
+      );
+      pulseLoopRef.current = Animated.loop(
+        Animated.sequence([
+          Animated.timing(pulseAnim, {
+            toValue: 1,
+            duration: 600,
+            easing: Easing.inOut(Easing.ease),
+            useNativeDriver: true,
+          }),
+          Animated.timing(pulseAnim, {
+            toValue: 0,
+            duration: 600,
+            easing: Easing.inOut(Easing.ease),
+            useNativeDriver: true,
+          }),
+        ])
+      );
+      rotateLoopRef.current.start();
+      pulseLoopRef.current.start();
+    }
+
+    return () => {
+      // parar loops ao esconder
+      if (rotateLoopRef.current) rotateLoopRef.current.stop();
+      if (pulseLoopRef.current) pulseLoopRef.current.stop();
+    };
+  }, [visible, loaderVariant, rotateAnim, pulseAnim]);
+
+  // Animação de saída do loader do Chef
+  useEffect(() => {
+    if (visible && loaderVariant === 'chefLoader' && loaderShouldExit) {
+      // interrompe rotações e pulsos e anima fade/scale do conteúdo
+      if (rotateLoopRef.current) rotateLoopRef.current.stop();
+      if (pulseLoopRef.current) pulseLoopRef.current.stop();
+      Animated.parallel([
+        Animated.timing(loaderInnerOpacity, {
+          toValue: 0,
+          duration: 260,
+          easing: Easing.out(Easing.quad),
+          useNativeDriver: true,
+        }),
+        Animated.timing(loaderInnerScale, {
+          toValue: 0.8,
+          duration: 260,
+          easing: Easing.out(Easing.quad),
+          useNativeDriver: true,
+        }),
+      ]).start(({ finished }) => {
+        if (finished) {
+          onLoaderExitComplete && onLoaderExitComplete();
+        }
+      });
+    }
+  }, [visible, loaderVariant, loaderShouldExit, loaderInnerOpacity, loaderInnerScale, onLoaderExitComplete]);
+
   return visible ? (
     <Modal
       transparent={true}
@@ -102,18 +203,86 @@ export default function SuccessModal({
               },
             ]}
           >
-            <View style={styles.iconContainer}>
-              {isLoading ? (
-                <ActivityIndicator size={60} color="#4CAF50" />
-              ) : isError ? (
-                <Octicons name="x" size={60} color="#FF4141" />
-              ) : (
-                <Octicons name="check" size={60} color="#4CAF50" />
-              )}
-            </View>
-
-            <Text style={styles.title}>{title}</Text>
-            <Text style={styles.message}>{message}</Text>
+            {loaderVariant === 'chefLoader' ? (
+              // Loader do Chef: só animação (sem título/mensagem)
+              <Animated.View style={[styles.loaderContainer, { opacity: loaderInnerOpacity, transform: [{ scale: loaderInnerScale }] }]}>
+                <View style={styles.loaderRingBase} />
+                <Animated.View
+                  style={[
+                    styles.loaderRingSpinner,
+                    {
+                      transform: [
+                        {
+                          rotate: rotateAnim.interpolate({
+                            inputRange: [0, 1],
+                            outputRange: ['0deg', '360deg'],
+                          }),
+                        },
+                      ],
+                      opacity: fadeAnim,
+                    },
+                  ]}
+                />
+                {successLogoSource ? (
+                  <Animated.Image
+                    source={successLogoSource}
+                    style={[
+                      styles.loaderLogo,
+                      {
+                        transform: [
+                          { translateX: -1 },
+                          { translateY: 2 },
+                          {
+                            scale: pulseAnim.interpolate({
+                              inputRange: [0, 1],
+                              outputRange: [0.92, 1.06],
+                            }),
+                          },
+                        ],
+                        opacity: fadeAnim,
+                      },
+                    ]}
+                  />
+                ) : null}
+              </Animated.View>
+            ) : (!isLoading && !isError && successVariant === 'messageCheckLogo') ? (
+              <>
+                {title && title.trim() !== '' ? (
+                  <Text style={styles.title}>{title}</Text>
+                ) : null}
+                <Text style={[
+                  styles.message,
+                  messageBold && styles.messageBold,
+                  messageLarge && styles.messageLarge,
+                ]}>{message}</Text>
+                <View style={[styles.iconContainer, { marginTop: 0, marginBottom: 16 }]}> 
+                  <Octicons name="check" size={60} color="#4CAF50" />
+                </View>
+                {successLogoSource ? (
+                  <Image source={successLogoSource} style={styles.successLogo} />
+                ) : null}
+              </>
+            ) : (
+              <>
+                <View style={styles.iconContainer}>
+                  {isLoading ? (
+                    <ActivityIndicator size={60} color="#4CAF50" />
+                  ) : isError ? (
+                    <Octicons name="x" size={60} color="#FF4141" />
+                  ) : (
+                    <Octicons name="check" size={60} color="#4CAF50" />
+                  )}
+                </View>
+                {title && title.trim() !== '' ? (
+                  <Text style={styles.title}>{title}</Text>
+                ) : null}
+                <Text style={[
+                  styles.message,
+                  messageBold && styles.messageBold,
+                  messageLarge && styles.messageLarge,
+                ]}>{message}</Text>
+              </>
+            )}
             
             {isEmailAlreadyRegistered ? (
               <View style={styles.buttonContainer}>
@@ -183,6 +352,43 @@ const styles = StyleSheet.create({
   iconContainer: {
     marginBottom: 20,
   },
+  successLogo: {
+    width: 120,
+    height: 120,
+    resizeMode: 'contain',
+    marginTop: 4,
+  },
+  loaderContainer: {
+    width: 160,
+    height: 160,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  loaderRingBase: {
+    position: 'absolute',
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    borderWidth: 4,
+    borderColor: 'rgba(245,245,245,0.15)',
+  },
+  loaderRingSpinner: {
+    position: 'absolute',
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    borderWidth: 4,
+    borderTopColor: '#E76F51',
+    borderRightColor: 'transparent',
+    borderBottomColor: 'transparent',
+    borderLeftColor: 'transparent',
+    backgroundColor: 'transparent',
+  },
+  loaderLogo: {
+    width: 80,
+    height: 80,
+    resizeMode: 'contain',
+  },
   title: {
     fontSize: 24,
     fontWeight: 'bold',
@@ -196,6 +402,14 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 22,
     marginBottom: 30,
+  },
+  messageBold: {
+    fontWeight: 'bold',
+  },
+  messageLarge: {
+    fontSize: 22,
+    lineHeight: 28,
+    color: '#FFFFFF',
   },
   buttonContainer: {
     flexDirection: 'column',
