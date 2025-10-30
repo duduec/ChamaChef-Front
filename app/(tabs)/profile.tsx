@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'; // já existe no topo
 import { useRouter } from 'expo-router';
-import React, { useState } from 'react';
-import { Image, Modal, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'; // adiciona TextInput e ScrollView
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Image, KeyboardAvoidingView, Modal, Platform, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'; // adiciona TextInput e ScrollView
 import { useAuth } from '../../contexts/AuthContext';
 
 export default function ProfileScreen() {
@@ -43,6 +43,18 @@ export default function ProfileScreen() {
 	const defaultTagNames = ['Tag 1','Tag 2','Tag 3','Tag 4','Tag 5','Tag 6','Tag 7','Tag 8','Tag 9'];
 	// estado de seleção temporário no modal
 	const [selectedTags, setSelectedTags] = useState<Set<string>>(new Set(tags.length ? tags : []));
+
+	// animação para contador de tags (aparecer/desaparecer)
+	const counterAnim = useRef(new Animated.Value(0)).current;
+	useEffect(() => {
+		const toValue = selectedTags.size > 0 ? 1 : 0;
+		Animated.timing(counterAnim, {
+			toValue,
+			duration: 200,
+			easing: Easing.out(Easing.quad),
+			useNativeDriver: false, // animamos maxHeight e translateY
+		}).start();
+	}, [selectedTags.size]);
 
 	// considera mudança também nas tags selecionadas
 	const tagsChanged = tags.length !== selectedTags.size || tags.some((t) => !selectedTags.has(t));
@@ -116,134 +128,152 @@ export default function ProfileScreen() {
 				visible={modalVisible}
 				onRequestClose={() => setModalVisible(false)}
 			>
-				{/* Modal full-screen: ocupa toda a tela */}
-				<View style={styles.fullscreenModal}>
-					<ScrollView style={styles.modalScroll} contentContainerStyle={styles.modalScrollContent} keyboardShouldPersistTaps="handled">
+				{/* Modal full-screen com SafeArea e KeyboardAvoiding para evitar conteúdo cortado */}
+				<SafeAreaView style={styles.fullscreenModal}>
+					<KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+						{/* Header fixo no topo do modal */}
 						<View style={styles.modalHeader}>
-							{/* X à esquerda */}
-							<TouchableOpacity onPress={() => setModalVisible(false)} style={styles.closeButton}>
-								<Text style={styles.closeButtonText}>X</Text>
+							<TouchableOpacity
+								onPress={() => {
+									if (!isDirty) setModalVisible(false);
+								}}
+								disabled={isDirty}
+								style={[styles.closeButton, isDirty && styles.closeButtonDisabled]}
+							>
+								<Text style={[styles.closeButtonText, isDirty && styles.closeButtonTextDisabled]}>X</Text>
 							</TouchableOpacity>
-
-							{/* Título à direita */}
 							<Text style={styles.modalTitle}>Editar Perfil</Text>
-						</View>
-
-						{/* Seção com nome cadastrado + idade/cidade (colocada no topo do modal) */}
-						<View style={styles.profileInfoSection}>
-							<Text style={styles.profileInfoName}>{displayName}</Text>
-							<View style={styles.profileInfoMeta}>
-								<Text style={styles.profileInfoMetaText}>{age}</Text>
-								<Text style={styles.profileInfoMetaSeparator}>•</Text>
-								{/* cidade agora editável */}
-								<TextInput
-									value={cityDraft}
-									onChangeText={setCityDraft}
-									style={styles.profileCityInput}
-									placeholder="Cidade"
-									placeholderTextColor="rgba(245,245,245,0.35)"
-								/>
-							</View>
-						</View>
-
-						{/* divider após informações do perfil */}
-						<View style={styles.divider} />
-
-						<View style={[styles.section, styles.smallSection, styles.smallSectionGap]}>
-							<Text style={[styles.sectionTitle, styles.smallSectionTitle]}>Mudar foto de Capa</Text>
-							<TouchableOpacity style={[styles.sectionButton, styles.smallSectionButton]} onPress={() => console.log('Mudar Banner')}>
-								<Text style={[styles.sectionButtonText, styles.smallSectionButtonText]}>Selecionar Foto</Text>
-							</TouchableOpacity>
-						</View>
-
-						<View style={[styles.section, styles.smallSection]}>
-							<Text style={[styles.sectionTitle, styles.smallSectionTitle]}>Mudar foto de Perfil</Text>
-							<TouchableOpacity style={[styles.sectionButton, styles.smallSectionButton]} onPress={() => console.log('Mudar Perfil')}>
-								<Text style={[styles.sectionButtonText, styles.smallSectionButtonText]}>Selecionar Foto</Text>
-							</TouchableOpacity>
-						</View>
-
-						{/* divider entre os botões de seleção de foto e a biografia */}
-						<View style={styles.divider} />
-
-						{/* Mudar Biografia: caixa com o conteúdo atual (pode editar) */}
-						<View style={styles.section}>
-							<Text style={styles.sectionTitle}>Biografia</Text>
-
-							<View style={styles.bioInputWrapper}>
-								<TextInput
-									style={styles.bioInput}
-									multiline
-									value={bioDraft}
-									onChangeText={(t) => {
-										// garante limite de 100 caracteres
-										if (t.length <= 100) setBioDraft(t);
-										else setBioDraft(t.slice(0, 100));
+							{isDirty && (
+								<TouchableOpacity
+									onPress={() => {
+										setBio(bioDraft);
+										setCity(cityDraft);
+										const newTags = defaultTagNames.filter((n) => selectedTags.has(n));
+										setTags(newTags);
+										setModalVisible(false);
 									}}
-									placeholder="Escreva aqui a sua biografia..."
-									placeholderTextColor="rgba(245,245,245,0.35)"
-									maxLength={100}
-								/>
+									style={styles.confirmButton}
+								>
+									<Ionicons name="checkmark" size={22} color="#F5F5F5" />
+								</TouchableOpacity>
+							)}
+						</View>
 
-								{/* contador no canto inferior direito (ícone removido) */}
-								<View style={styles.bioCounter}>
-									<Text style={[styles.bioCounterText, bioDraft.length >= 100 && styles.bioCounterAlert]}>
-										{bioDraft.length}/100
-									</Text>
+						<ScrollView
+							style={styles.modalScroll}
+							contentContainerStyle={styles.modalScrollContent}
+							keyboardShouldPersistTaps="handled"
+							contentInsetAdjustmentBehavior="automatic"
+						>
+							{/* Seção com nome cadastrado + idade/cidade */}
+							<View style={styles.profileInfoSection}>
+								<Text style={styles.profileInfoName}>{displayName}</Text>
+								<View style={styles.profileInfoMeta}>
+									<Text style={styles.profileInfoMetaText}>{age}</Text>
+									<Text style={styles.profileInfoMetaSeparator}>•</Text>
+									<TextInput
+										value={cityDraft}
+										onChangeText={setCityDraft}
+										style={styles.profileCityInput}
+										placeholder="Cidade"
+										placeholderTextColor="rgba(245,245,245,0.35)"
+									/>
 								</View>
 							</View>
-						</View>
 
-						{/* divisória (ocupa toda a largura como as demais) */}
-						<View style={styles.divider} />
+							<View style={styles.divider} />
 
-						{/* Tags: nova seção (mantém padding/visual igual às seções) */}
-						<View style={styles.section}>
-							<Text style={styles.tagsHeader}>Tags</Text>
-							<View style={styles.modalTagsGrid}>
-								{defaultTagNames.map((name) => {
-									const selected = selectedTags.has(name);
-									return (
-										<TouchableOpacity
-											key={name}
-											style={[styles.modalTag, selected && styles.modalTagSelected]}
-											onPress={() => {
-												const next = new Set(selectedTags);
-												if (next.has(name)) next.delete(name);
-												else next.add(name);
-												setSelectedTags(next);
-											}}
-										>
-											<Text style={[styles.modalTagText, selected && styles.modalTagTextSelected]}>{name}</Text>
-										</TouchableOpacity>
-									);
-								})}
+							<View style={[styles.section, styles.smallSection, styles.smallSectionGap]}>
+								<Text style={[styles.sectionTitle, styles.smallSectionTitle]}>Mudar foto de capa</Text>
+								<TouchableOpacity style={[styles.sectionButton, styles.smallSectionButton, styles.photoWideButton]} onPress={() => console.log('Mudar Banner')}>
+									<Text style={[styles.sectionButtonText, styles.smallSectionButtonText, styles.photoWideButtonText]}>selecionar foto</Text>
+								</TouchableOpacity>
 							</View>
-						</View>
 
-						{/* divisória entre tags e botão Salvar (igual às outras) */}
-						<View style={styles.divider} />
+							<View style={[styles.section, styles.smallSection]}>
+								<Text style={[styles.sectionTitle, styles.smallSectionTitle]}>Mudar foto de perfil</Text>
+								<TouchableOpacity style={[styles.sectionButton, styles.smallSectionButton, styles.photoWideButton]} onPress={() => console.log('Mudar Perfil')}>
+									<Text style={[styles.sectionButtonText, styles.smallSectionButtonText, styles.photoWideButtonText]}>selecionar foto</Text>
+								</TouchableOpacity>
+							</View>
 
-						{/* seção apenas para o botão Salvar (centralizado) */}
-						<View style={styles.section}>
-							<TouchableOpacity
-								style={[styles.saveButton, !isDirty && styles.saveButtonDisabled]}
-								disabled={!isDirty}
-								onPress={() => {
-									if (!isDirty) return;
-									setBio(bioDraft);
-									setCity(cityDraft);
-									// salva tags selecionadas (mantém a ordem padrão filtrada)
-									const newTags = defaultTagNames.filter((n) => selectedTags.has(n));
-									setTags(newTags);
-									setModalVisible(false);
-								}}
-							>
-								<Text style={[styles.saveButtonText, !isDirty && styles.saveButtonTextDisabled]}>Salvar</Text>
-							</TouchableOpacity>
-						</View>
-					</ScrollView>
-				</View>
+							<View style={styles.divider} />
+
+							{/* Biografia */}
+							<View style={styles.section}>
+								<Text style={styles.sectionTitle}>Biografia</Text>
+								<View style={styles.bioInputWrapper}>
+									<TextInput
+										style={styles.bioInput}
+										multiline
+										value={bioDraft}
+										onChangeText={(t) => {
+											if (t.length <= 100) setBioDraft(t);
+											else setBioDraft(t.slice(0, 100));
+										}}
+										placeholder="Escreva aqui a sua biografia..."
+										placeholderTextColor="rgba(245,245,245,0.35)"
+										maxLength={100}
+									/>
+									<View style={styles.bioCounter}>
+										<Text style={[styles.bioCounterText, bioDraft.length >= 100 && styles.bioCounterAlert]}>
+											{bioDraft.length}/100
+										</Text>
+									</View>
+								</View>
+							</View>
+
+							<View style={styles.divider} />
+
+							{/* Tags */}
+							<View style={styles.section}>
+								<Text style={styles.tagsHeader}>Tags</Text>
+								<View style={styles.modalTagsGrid}>
+									{defaultTagNames.map((name) => {
+										const selected = selectedTags.has(name);
+										return (
+											<TouchableOpacity
+												key={name}
+												style={[styles.modalTag, selected && styles.modalTagSelected]}
+												onPress={() => {
+													const next = new Set(selectedTags);
+													if (next.has(name)) {
+														next.delete(name);
+													} else if (next.size < 3) {
+														next.add(name);
+													} else {
+														return; // limite de 3 tags
+													}
+													setSelectedTags(next);
+												}}
+											>
+												<Text style={[styles.modalTagText, selected && styles.modalTagTextSelected]}>{name}</Text>
+											</TouchableOpacity>
+										);
+									})}
+								</View>
+								{/* Contador de tags selecionadas (máx. 3) — com animação */}
+								<Animated.View
+									style={[
+										styles.tagsCounterWrapper,
+										{
+											opacity: counterAnim,
+											maxHeight: counterAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 24] }),
+											transform: [
+												{ translateY: counterAnim.interpolate({ inputRange: [0, 1], outputRange: [-4, 0] }) },
+											],
+										},
+									]}
+									pointerEvents={selectedTags.size > 0 ? 'auto' : 'none'}
+								>
+									<Text style={styles.tagsCounterText}>{selectedTags.size}/3</Text>
+								</Animated.View>
+							</View>
+
+							{/* sem botão Salvar: confirmação via ícone de check no header */}
+						</ScrollView>
+					</KeyboardAvoidingView>
+				</SafeAreaView>
 			</Modal>
 		</SafeAreaView>
 	);
@@ -372,8 +402,8 @@ const styles = StyleSheet.create({
 	modalScrollContent: {
 		paddingHorizontal: 16, // mantém espaçamentos internos como antes
 		paddingVertical: 8,
-		paddingTop: 120,       // aumentado: empurra header (X/título) mais para baixo
-		minHeight: '100%',
+		paddingTop: 8,        // reduzido para aproximar conteúdo do topo
+		paddingBottom: 96,    // espaço extra para não cortar botão de salvar
 	},
 	modalHeader: {
 		flexDirection: 'row',
@@ -404,6 +434,19 @@ const styles = StyleSheet.create({
 		color: '#F5F5F5',
 		fontWeight: '700',
 		fontSize: 18,
+	},
+	closeButtonDisabled: {
+		opacity: 0.4,
+	},
+	closeButtonTextDisabled: {
+		opacity: 0.7,
+	},
+	confirmButton: {
+		position: 'absolute',
+		right: 12,
+		paddingHorizontal: 8,
+		paddingVertical: 6,
+		zIndex: 2,
 	},
 
 	section: {
@@ -438,6 +481,18 @@ const styles = StyleSheet.create({
 		color: '#000000',           // texto preto
 		fontWeight: '700',
 		fontSize: 15,
+	},
+	photoWideButtonText: {
+		textAlign: 'center',
+		width: '100%',
+	},
+	photoWideButton: {
+		width: '92%',
+		maxWidth: 520,
+		alignSelf: 'center',
+		paddingVertical: 10, // ainda mais fino
+		minHeight: 40,
+		justifyContent: 'center', // centraliza verticalmente o conteúdo
 	},
 	divider: {
 		height: 1,
@@ -501,7 +556,7 @@ const styles = StyleSheet.create({
 		color: '#E76F51', // cor de alerta quando atinge limite
 	},
 	saveButton: {
-		marginTop: 40,            // aumentado para empurrar o botão "Salvar" para baixo
+		marginTop: 16,            // reduzido para aproximar o botão do conteúdo
 		alignSelf: 'center',
 		backgroundColor: '#E76F51',
 		paddingHorizontal: 18,
@@ -528,6 +583,12 @@ const styles = StyleSheet.create({
 		marginTop: 8,       // reduzido
 		marginBottom: 8,    // reduzido
 	},
+	compactSection: {
+		paddingVertical: 6,
+		marginTop: 4,
+		marginBottom: 4,
+		alignItems: 'stretch', // permite linha ocupar 100%
+	},
 	smallSectionTitle: {
 		fontSize: 14,
 		marginBottom: 6, // aumenta a distância entre o texto e o botão
@@ -548,6 +609,29 @@ const styles = StyleSheet.create({
 		marginBottom: 12,
 	},
 
+	// botões de fotos lado a lado
+	photoButtonsRow: {
+		flexDirection: 'column',
+		width: '100%',
+		justifyContent: 'flex-start',
+	},
+	photoButton: {
+		backgroundColor: '#FFFFFF',
+		paddingHorizontal: 16,
+		paddingVertical: 12,
+		borderRadius: 8,
+		alignItems: 'center',
+		minHeight: 44,
+		width: '100%',
+		marginVertical: 6, // ficam colados verticalmente com pequena folga
+	},
+	photoButtonText: {
+		color: '#000000',
+		fontWeight: '700',
+		fontSize: 14,
+		textAlign: 'center',
+	},
+
 	// seção separada com nome + meta
 	profileInfoSection: {
 		paddingHorizontal: 16,
@@ -559,7 +643,7 @@ const styles = StyleSheet.create({
 		color: '#F5F5F5',
 		fontSize: 16,
 		fontWeight: '700',
-		marginBottom: 6,
+		marginBottom: 12, // espaço maior entre nome e a linha de idade/cidade
 	},
 	profileInfoMeta: {
 		flexDirection: 'row',
@@ -620,10 +704,10 @@ const styles = StyleSheet.create({
 		color: '#F5F5F5',
 		fontWeight: '700',
 		fontSize: 15,
-		alignSelf: 'flex-start',
-		marginLeft: 12,
+		alignSelf: 'center',
+		textAlign: 'center',
 		marginTop: 8,
-		marginBottom: 6,
+		marginBottom: 14,
 	},
 	modalTagsGrid: {
 		flexDirection: 'row',
@@ -650,6 +734,17 @@ const styles = StyleSheet.create({
 	},
 	modalTagTextSelected: {
 		color: '#fff',
+	},
+	tagsCounterWrapper: {
+		alignItems: 'center',
+		justifyContent: 'center',
+		marginTop: 6,
+		overflow: 'hidden',
+	},
+	tagsCounterText: {
+		color: 'rgba(245,245,245,0.6)',
+		fontSize: 12,
+		fontWeight: '600',
 	},
 	fullscreenModal: {
 		flex: 1,
