@@ -39,8 +39,18 @@ export default function ProfileScreen() {
 	const [cityDraft, setCityDraft] = useState(city);            // rascunho editável da cidade
 	const [tags, setTags] = useState<string[]>([]); // tags inicialmente vazias
 
-	// default das 9 tags (nomes padrões — você pode editar depois)
-	const defaultTagNames = ['Tag 1','Tag 2','Tag 3','Tag 4','Tag 5','Tag 6','Tag 7','Tag 8','Tag 9'];
+	// default das 9 tags (nomes atualizados)
+	const defaultTagNames = [
+		'Cozinheiro',
+		'Auxiliar',
+		'Chef',
+		'Confeiteiro',
+		'Garçom',
+		'Outros',
+		'Freelancer',
+		'Emprego fixo',
+		'Ambos',
+	];
 	// estado de seleção temporário no modal
 	const [selectedTags, setSelectedTags] = useState<Set<string>>(new Set(tags.length ? tags : []));
 
@@ -126,7 +136,13 @@ export default function ProfileScreen() {
 				animationType="slide"
 				transparent={false}
 				visible={modalVisible}
-				onRequestClose={() => setModalVisible(false)}
+				onRequestClose={() => {
+					// cancelar alterações e fechar
+					setBioDraft(bio);
+					setCityDraft(city);
+					setSelectedTags(new Set(tags));
+					setModalVisible(false);
+				}}
 			>
 				{/* Modal full-screen com SafeArea e KeyboardAvoiding para evitar conteúdo cortado */}
 				<SafeAreaView style={styles.fullscreenModal}>
@@ -135,12 +151,15 @@ export default function ProfileScreen() {
 						<View style={styles.modalHeader}>
 							<TouchableOpacity
 								onPress={() => {
-									if (!isDirty) setModalVisible(false);
+									// cancelar alterações e fechar
+									setBioDraft(bio);
+									setCityDraft(city);
+									setSelectedTags(new Set(tags));
+									setModalVisible(false);
 								}}
-								disabled={isDirty}
-								style={[styles.closeButton, isDirty && styles.closeButtonDisabled]}
+								style={styles.closeButton}
 							>
-								<Text style={[styles.closeButtonText, isDirty && styles.closeButtonTextDisabled]}>X</Text>
+								<Text style={styles.closeButtonText}>X</Text>
 							</TouchableOpacity>
 							<Text style={styles.modalTitle}>Editar Perfil</Text>
 							{isDirty && (
@@ -714,13 +733,16 @@ const styles = StyleSheet.create({
 		flexWrap: 'wrap',
 		justifyContent: 'space-between',
 		paddingHorizontal: 8,
+		// leve aumento no espaço entre colunas mantendo 3 por linha
+		columnGap: 6,
+		rowGap: 8,
 	},
 	modalTag: {
 		backgroundColor: '#4a4a4a', // cor sem destaque
 		paddingVertical: 8,
 		paddingHorizontal: 6,
 		borderRadius: 12,
-		width: '30%',               // três por linha (aprox)
+		width: '32%',              // levemente menor para comportar o gap maior
 		justifyContent: 'center',
 		alignItems: 'center',
 		marginBottom: 8,
