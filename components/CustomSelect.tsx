@@ -1,5 +1,7 @@
-import React from 'react';
+import AntDesign from '@expo/vector-icons/AntDesign';
+import React, { useEffect, useRef, useState } from 'react';
 import {
+  Animated,
   FlatList,
   Modal,
   StyleSheet,
@@ -26,10 +28,45 @@ interface CustomSelectProps {
   highlightColor?: string;
   showSeparators?: boolean;
   separatorColor?: string;
+  requireConfirm?: boolean;
+  confirmButtonLabel?: string;
+  fitContent?: boolean; // Deixa o modal apenas com espaço necessário para conteúdo
 }
 
-const CustomSelect: React.FC<CustomSelectProps> = ({ visible, onClose, options, value, onSelect, title, highlightText, highlightColor = '#E76F51', showSeparators = false, separatorColor = 'rgba(245,245,245,0.15)' }) => {
+const CustomSelect: React.FC<CustomSelectProps> = ({ visible, onClose, options, value, onSelect, title, highlightText, highlightColor = '#E76F51', showSeparators = false, separatorColor = 'rgba(245,245,245,0.15)', requireConfirm = false, confirmButtonLabel = 'Selecionar', fitContent = false }) => {
   const Separator = () => <View style={[styles.itemSeparator, { backgroundColor: separatorColor }]} />;
+  const [pendingValue, setPendingValue] = useState<string>(value);
+  const hasSelection = !!pendingValue;
+  const scaleAnim = useRef(new Animated.Value(1)).current;
+  const checkOpacity = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (visible) {
+      setPendingValue(value);
+      // Resetar animações ao abrir
+      checkOpacity.setValue(0);
+      scaleAnim.setValue(1);
+    }
+  }, [visible, value, checkOpacity, scaleAnim]);
+
+  useEffect(() => {
+    if (requireConfirm) {
+      if (hasSelection) {
+        // Animação de sucesso ao selecionar: pulso + aparecer check
+        Animated.parallel([
+          Animated.sequence([
+            Animated.timing(scaleAnim, { toValue: 1.06, duration: 120, useNativeDriver: true }),
+            Animated.spring(scaleAnim, { toValue: 1, useNativeDriver: true })
+          ]),
+          Animated.timing(checkOpacity, { toValue: 1, duration: 180, useNativeDriver: true })
+        ]).start();
+      } else {
+        // Sem seleção, esconder check e resetar escala
+        checkOpacity.setValue(0);
+        scaleAnim.setValue(1);
+      }
+    }
+  }, [hasSelection, requireConfirm, scaleAnim, checkOpacity]);
 
   return (
     <Modal
@@ -41,7 +78,10 @@ const CustomSelect: React.FC<CustomSelectProps> = ({ visible, onClose, options, 
       <TouchableWithoutFeedback onPress={onClose}>
         <View style={styles.modalOverlay} />
       </TouchableWithoutFeedback>
-      <View style={styles.modalContainer}>
+      <View style={[
+        styles.modalContainer,
+        fitContent && { top: '18%', maxHeight: undefined }
+      ]}>
         {/* Título com destaque opcional */}
         {highlightText ? (
           <Text style={styles.modalTitle}>
@@ -57,21 +97,60 @@ const CustomSelect: React.FC<CustomSelectProps> = ({ visible, onClose, options, 
           data={options}
           keyExtractor={item => item.value}
           ItemSeparatorComponent={showSeparators ? Separator : undefined}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingBottom: requireConfirm ? (fitContent ? 8 : 72) : 8 }}
           renderItem={({ item }) => (
             <TouchableOpacity
-              style={[styles.modalOption, value === item.value && styles.modalOptionSelected]}
+              style={[
+                styles.modalOption,
+                (requireConfirm ? pendingValue === item.value : value === item.value) && styles.modalOptionSelected
+              ]}
               onPress={() => {
-                onSelect(item.value);
-                onClose();
+                if (requireConfirm) {
+                  setPendingValue(item.value);
+                } else {
+                  onSelect(item.value);
+                  onClose();
+                }
               }}
             >
-              <Text style={[styles.modalOptionText, value === item.value && styles.modalOptionTextSelected]}>{item.label}</Text>
+              <Text style={[
+                styles.modalOptionText,
+                (requireConfirm ? pendingValue === item.value : value === item.value) && styles.modalOptionTextSelected
+              ]}>{item.label}</Text>
               {item.description ? (
                 <Text style={styles.modalOptionDescription}>{item.description}</Text>
               ) : null}
             </TouchableOpacity>
           )}
         />
+        {requireConfirm && (
+          <Animated.View style={{ transform: [{ scale: scaleAnim }] }}>
+            <TouchableOpacity
+              style={[styles.confirmButton, !hasSelection && styles.confirmButtonDisabled]}
+              onPress={() => {
+                if (pendingValue) {
+                  onSelect(pendingValue);
+                  onClose();
+                }
+              }}
+              activeOpacity={hasSelection ? 0.8 : 1}
+              disabled={!hasSelection}
+            >
+              {hasSelection ? (
+                <Animated.View style={styles.confirmContent}>
+                  <Animated.View style={{ opacity: checkOpacity, marginRight: 8 }}>
+                    <AntDesign name="check-circle" size={18} color="#22c55e" />
+                  </Animated.View>
+                  <Text style={styles.confirmButtonText}>pronto</Text>
+                </Animated.View>
+              ) : (
+                <Text style={[styles.confirmButtonText, styles.confirmButtonTextDisabled]}>escolha um perfil</Text>
+              )}
+            </TouchableOpacity>
+          </Animated.View>
+        )}
       </View>
     </Modal>
   );
@@ -84,14 +163,14 @@ const styles = StyleSheet.create({
   },
   modalContainer: {
     position: 'absolute',
-    top: '30%',
+    top: '8%',
     left: '8%',
     right: '8%',
     backgroundColor: '#232323',
     borderRadius: 16,
     padding: 24,
     zIndex: 10,
-    maxHeight: '50%',
+    maxHeight: '82%',
   },
   modalTitle: {
     marginLeft: 0,
@@ -139,6 +218,30 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 1,
     marginVertical: 6,
+  },
+  confirmButton: {
+    marginTop: 12,
+    backgroundColor: '#fff',
+    borderRadius: 10,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  confirmContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  confirmButtonDisabled: {
+    backgroundColor: 'rgba(255,255,255,0.3)',
+  },
+  confirmButtonText: {
+    color: '#000',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  confirmButtonTextDisabled: {
+    color: 'rgba(0,0,0,0.6)',
   },
 });
 

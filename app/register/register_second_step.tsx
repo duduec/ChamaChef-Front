@@ -1,7 +1,7 @@
 import AntDesign from '@expo/vector-icons/AntDesign';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
   ScrollView,
@@ -16,6 +16,7 @@ import CustomSelect from '../../components/CustomSelect';
 
 export default function RegisterSecondStepScreen() {
   const router = useRouter();
+  const navigation = useNavigation();
   const params = useLocalSearchParams();
 
   // Estados dos campos
@@ -174,9 +175,36 @@ export default function RegisterSecondStepScreen() {
 
   const saveSecondStepData = async () => {
     try {
-      await AsyncStorage.setItem('registerSecondStep', JSON.stringify({ city, birthDate, phone, selectedRole }));
+      // Requisito: sempre zerar o tipo de perfil ao sair desta página
+      // Portanto, persistimos os demais campos e mantemos selectedRole como null
+      await AsyncStorage.setItem('registerSecondStep', JSON.stringify({ city, birthDate, phone, selectedRole: null }));
     } catch (e) {}
   };
+
+  // Sempre que esta tela perder o foco (saída/navegação), zerar o tipo de perfil
+  useEffect(() => {
+    const unsubscribe = (navigation as any).addListener?.('blur', () => {
+      // Limpa estados locais
+      setSelectedRole(null);
+      setIsRoleValid(false);
+      setIsRoleInvalid(false);
+      // Atualiza persistência para refletir limpeza
+      AsyncStorage.getItem('registerSecondStep')
+        .then(saved => {
+          if (saved) {
+            try {
+              const data = JSON.parse(saved);
+              const updated = { ...data, selectedRole: null };
+              AsyncStorage.setItem('registerSecondStep', JSON.stringify(updated)).catch(() => {});
+            } catch {}
+          } else {
+            AsyncStorage.setItem('registerSecondStep', JSON.stringify({ city, birthDate, phone, selectedRole: null })).catch(() => {});
+          }
+        })
+        .catch(() => {});
+    });
+    return unsubscribe;
+  }, [navigation, city, birthDate, phone]);
 
   // Validação dos campos e navegação
   const validateFields = async () => {
@@ -353,6 +381,8 @@ export default function RegisterSecondStepScreen() {
             onSelect={handleRoleSelect}
             title="Escolha um tipo de perfil"
             showSeparators={true}
+            requireConfirm={true}
+            fitContent={true}
           />
         </View>
       </ScrollView>
