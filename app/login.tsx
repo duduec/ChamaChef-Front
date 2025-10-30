@@ -183,8 +183,25 @@ export default function LoginScreen() {
   };
 
   const handleGuest = () => {
+    // Inicia fluxo de visitante com animação do Chef (500ms)
     setGuest(true);
-    router.replace('/(tabs)/home');
+    setShowErrorModal(false);
+    setErrorMessage('');
+    setShowLoadingModal(true);
+    setIsLoading(true);
+    setLoadingMessage('');
+    setShowChefLoader(true);
+    setChefExit(false);
+    setChefMinTimerDone(false);
+    setLoginOutcome('success');
+    loginOutcomeRef.current = 'success';
+    if (chefTimerRef.current) {
+      clearTimeout(chefTimerRef.current);
+      chefTimerRef.current = null;
+    }
+    chefTimerRef.current = setTimeout(() => {
+      setChefExit(true);
+    }, 500);
   };
 
   // Função para validar requisitos da senha

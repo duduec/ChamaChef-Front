@@ -2,7 +2,7 @@ import AntDesign from '@expo/vector-icons/AntDesign';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import CustomSelect from '../../components/CustomSelect';
 import SuccessModal from '../../components/SuccessModal';
+import { useAuth } from '../../contexts/AuthContext';
 import { registerUser } from '../../services/auth';
 
 export default function CozinheiroRoleScreen() {
@@ -28,8 +29,16 @@ export default function CozinheiroRoleScreen() {
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [isClosingModal, setIsClosingModal] = useState(false);
   const [isRegistering, setIsRegistering] = useState(false);
+  const [showChefLoader, setShowChefLoader] = useState(false);
+  const [chefExit, setChefExit] = useState(false);
+  const chefTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const registerOutcomeRef = useRef<'pending' | 'success' | 'error'>('pending');
+  const [chefMinTimerDone, setChefMinTimerDone] = useState(false);
+  const [registerOutcome, setRegisterOutcome] = useState<'pending' | 'success' | 'error'>('pending');
+  const [registerErrorText, setRegisterErrorText] = useState('');
 
   const router = useRouter();
+  const { setGuest } = useAuth();
   const {
     name,
     email,
@@ -57,8 +66,22 @@ export default function CozinheiroRoleScreen() {
     if (!interest) { setIsInterestInvalid(true); hasError = true; } else { setIsInterestInvalid(false); }
     if (hasError) return;
 
-    setIsRegistering(true);
-    setShowSuccessModal(true);
+  // Abre modal diretamente no loader do Chef e verifica em background
+  setShowSuccessModal(true);
+  setShowChefLoader(true);
+  setIsRegistering(false);
+  setChefExit(false);
+  setChefMinTimerDone(false);
+  setRegisterOutcome('pending');
+  registerOutcomeRef.current = 'pending';
+  setRegisterErrorText('');
+  if (chefTimerRef.current) clearTimeout(chefTimerRef.current);
+  chefTimerRef.current = setTimeout(() => {
+    setChefMinTimerDone(true);
+    if (registerOutcomeRef.current !== 'pending') {
+      setChefExit(true);
+    }
+  }, 1000);
 
     const dadosCadastro = {
       name: String(name),
@@ -81,17 +104,23 @@ export default function CozinheiroRoleScreen() {
         await AsyncStorage.setItem('userType', String(userType));
       }
 
-      setIsRegistering(false);
-      setTimeout(() => {
-        handleSuccessModalClose();
-      }, 2000);
+      // Marca sucesso; aguarda fim do tempo mínimo para sair
+      setRegisterOutcome('success');
+      registerOutcomeRef.current = 'success';
+      if (chefMinTimerDone) {
+        setChefExit(true);
+      }
     } catch (err: any) {
-      setShowSuccessModal(false);
-      setIsRegistering(false);
+      // Registra erro e aguarda o término do loader para exibir
       let msg = 'Não foi possível criar a conta.';
       if (err?.message) msg += ' ' + err.message;
       else if (err?.response?.data?.message) msg += ' ' + err.response.data.message;
-      Alert.alert('Erro', msg);
+      setRegisterErrorText(msg);
+      setRegisterOutcome('error');
+      registerOutcomeRef.current = 'error';
+      if (chefMinTimerDone) {
+        setChefExit(true);
+      }
     }
   };
 
@@ -216,9 +245,29 @@ export default function CozinheiroRoleScreen() {
         <SuccessModal
           visible={showSuccessModal}
           onClose={handleSuccessModalClose}
-          title="Sucesso!"
-          message="Conta criada com sucesso!"
-          isLoading={isRegistering}
+          title={showChefLoader ? '' : (isRegistering ? 'Verificando...' : '')}
+          message={''}
+          isLoading={showChefLoader ? false : isRegistering}
+          successVariant={undefined}
+          successLogoSource={require('../../assets/images/Chef.png')}
+          loaderVariant={showChefLoader ? 'chefLoader' : undefined}
+          loaderShouldExit={chefExit}
+          onLoaderExitComplete={() => {
+            if (chefTimerRef.current) {
+              clearTimeout(chefTimerRef.current);
+              chefTimerRef.current = null;
+            }
+            setShowChefLoader(false);
+            setShowSuccessModal(false);
+            setChefExit(false);
+            if (registerOutcome === 'success') {
+              setGuest(false);
+              try { AsyncStorage.multiRemove(['registerFirstStep', 'registerSecondStep']); } catch {}
+              router.replace('/(tabs)/home');
+            } else {
+              Alert.alert('Erro', registerErrorText || 'Não foi possível criar a conta.');
+            }
+          }}
         />
       )}
     </KeyboardAvoidingView>
