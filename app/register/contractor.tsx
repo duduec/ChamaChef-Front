@@ -43,6 +43,16 @@ export default function ContratanteRoleScreen() {
     city
   } = useLocalSearchParams();
 
+  // Sempre iniciar esta etapa zerada
+  React.useEffect(() => {
+    setRole('');
+    setInterest('');
+    setIsRoleInvalid(false);
+    setIsInterestInvalid(false);
+    setIsRoleValid(false);
+    setIsInterestValid(false);
+  }, []);
+
   // Funções de validação
   const validateRole = (role: string) => {
     return role !== null && role !== '';
@@ -173,6 +183,9 @@ export default function ContratanteRoleScreen() {
               setIsRoleValid(validateRole(v));
             }}
             title="Qual profissional você procura?"
+            centerModal={true}
+            showSeparators={true}
+            autoCloseOnSelectDelayMs={500}
           />
 
           <Text style={styles.inputLabel}>Qual emprego você oferece?</Text>
@@ -215,6 +228,9 @@ export default function ContratanteRoleScreen() {
               setIsInterestValid(validateInterest(v));
             }}
             title="Qual emprego você oferece?"
+            centerModal={true}
+            showSeparators={true}
+            autoCloseOnSelectDelayMs={500}
           />
         </View>
       </View>

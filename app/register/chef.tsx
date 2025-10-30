@@ -40,22 +40,16 @@ export default function CozinheiroRoleScreen() {
     city
   } = useLocalSearchParams();
 
+  // Sempre iniciar esta etapa zerada, independente de cadastros anteriores
   React.useEffect(() => {
-    (async () => {
-      const saved = await AsyncStorage.getItem('register_cozinheiro');
-      if (saved) {
-        const data = JSON.parse(saved);
-        setRole(data.role || '');
-        setInterest(data.interest || '');
-        if (data.role) setIsRoleValid(true);
-        if (data.interest) setIsInterestValid(true);
-      }
-    })();
+    setRole('');
+    setInterest('');
+    setIsRoleInvalid(false);
+    setIsInterestInvalid(false);
+    setIsRoleValid(false);
+    setIsInterestValid(false);
+    AsyncStorage.removeItem('register_cozinheiro').catch(() => {});
   }, []);
-
-  React.useEffect(() => {
-    AsyncStorage.setItem('register_cozinheiro', JSON.stringify({ role, interest }));
-  }, [role, interest]);
 
   const handleAdvance = async () => {
     let hasError = false;
@@ -112,7 +106,7 @@ export default function CozinheiroRoleScreen() {
     if (isClosingModal) return;
     setIsClosingModal(true);
     try {
-      await AsyncStorage.multiRemove(['registerFirstStep', 'registerSecondStep']);
+      await AsyncStorage.multiRemove(['registerFirstStep', 'registerSecondStep', 'register_cozinheiro']);
     } catch {}
     setShowSuccessModal(false);
     setIsRegistering(false);
@@ -168,6 +162,9 @@ export default function CozinheiroRoleScreen() {
             value={role}
             onSelect={v => { setRole(v); setIsRoleInvalid(false); setIsRoleValid(true); }}
             title="Qual é o seu cargo?"
+            centerModal={true}
+            showSeparators={true}
+            autoCloseOnSelectDelayMs={500}
           />
 
           <Text style={styles.inputLabel}>O que você busca?</Text>
@@ -202,6 +199,9 @@ export default function CozinheiroRoleScreen() {
             value={interest}
             onSelect={v => { setInterest(v); setIsInterestInvalid(false); setIsInterestValid(true); }}
             title="O que você busca?"
+            centerModal={true}
+            showSeparators={true}
+            autoCloseOnSelectDelayMs={500}
           />
         </View>
       </View>

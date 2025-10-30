@@ -40,6 +40,19 @@ export default function EstabelecimentoScreen() {
   const router = useRouter();
   const { name, email, phone, birthDate, password, userType, city } = useLocalSearchParams();
 
+  // Sempre iniciar esta etapa zerada
+  React.useEffect(() => {
+    setEstablishmentName('');
+    setRole('');
+    setInterest('');
+    setIsNameInvalid(false);
+    setIsRoleInvalid(false);
+    setIsInterestInvalid(false);
+    setIsNameValid(false);
+    setIsRoleValid(false);
+    setIsInterestValid(false);
+  }, []);
+
   // Funções de validação
   const validateEstablishmentName = (name: string) => {
     return name.trim().length >= 2;
@@ -139,7 +152,7 @@ export default function EstabelecimentoScreen() {
               establishmentNameFocused && !isNameInvalid && !isNameValid && styles.focusedBorder,
               isNameValid && styles.validBorder
             ]}
-            placeholder="Digite o nome do seu estabelecimento"
+            placeholder="Digite o nome do estabelecimento"
             placeholderTextColor="#999"
             value={establishmentName}
             onChangeText={t => { 
@@ -201,6 +214,9 @@ export default function EstabelecimentoScreen() {
               setIsRoleValid(validateRole(v));
             }}
             title="Qual profissional você procura?"
+            centerModal={true}
+            showSeparators={true}
+            autoCloseOnSelectDelayMs={500}
           />
           <Text style={styles.inputLabel}>Qual emprego você oferece?</Text>
           <TouchableOpacity
@@ -242,6 +258,9 @@ export default function EstabelecimentoScreen() {
               setIsInterestValid(validateInterest(v));
             }}
             title="Qual emprego você oferece?"
+            centerModal={true}
+            showSeparators={true}
+            autoCloseOnSelectDelayMs={500}
           />
         </View>
       </View>

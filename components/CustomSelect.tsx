@@ -33,9 +33,10 @@ interface CustomSelectProps {
   fitContent?: boolean; // Deixa o modal apenas com espaço necessário para conteúdo
   showConfirmWhenSelectedOnly?: boolean; // Renderiza o botão apenas após selecionar
   autoCloseOnSelectDelayMs?: number; // Fecha automaticamente após selecionar (ms)
+  centerModal?: boolean; // Centraliza o modal na tela
 }
 
-const CustomSelect: React.FC<CustomSelectProps> = ({ visible, onClose, options, value, onSelect, title, highlightText, highlightColor = '#E76F51', showSeparators = false, separatorColor = 'rgba(245,245,245,0.15)', requireConfirm = false, confirmButtonLabel = 'Selecionar', fitContent = false, showConfirmWhenSelectedOnly = false, autoCloseOnSelectDelayMs }) => {
+const CustomSelect: React.FC<CustomSelectProps> = ({ visible, onClose, options, value, onSelect, title, highlightText, highlightColor = '#E76F51', showSeparators = false, separatorColor = 'rgba(245,245,245,0.15)', requireConfirm = false, confirmButtonLabel = 'Selecionar', fitContent = false, showConfirmWhenSelectedOnly = false, autoCloseOnSelectDelayMs, centerModal = false }) => {
   const Separator = () => <View style={[styles.itemSeparator, { backgroundColor: separatorColor }]} />;
   const [pendingValue, setPendingValue] = useState<string>(value);
   const hasSelection = !!pendingValue;
@@ -119,92 +120,174 @@ const CustomSelect: React.FC<CustomSelectProps> = ({ visible, onClose, options, 
       <TouchableWithoutFeedback onPress={handleClose}>
         <View style={styles.modalOverlay} />
       </TouchableWithoutFeedback>
-      <Animated.View style={[
-        styles.modalContainer,
-        fitContent && { top: '18%', maxHeight: undefined },
-        { opacity: appearOpacity, transform: [{ scale: appearScale }] }
-      ]}>
-        {/* Título com destaque opcional */}
-        {highlightText ? (
-          <Text style={styles.modalTitle}>
-            {title}
-            {"\n"}
-            <Text style={{ color: highlightColor }}>{highlightText}</Text>
-          </Text>
-        ) : (
-          <Text style={styles.modalTitle}>{title}</Text>
-        )}
-        <View style={styles.modalSeparator} />
-        <FlatList
-          data={options}
-          keyExtractor={item => item.value}
-          ItemSeparatorComponent={showSeparators ? Separator : undefined}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: requireConfirm ? ((showConfirmWhenSelectedOnly && !hasSelection) ? 8 : (fitContent ? 8 : 72)) : 8 }}
-          renderItem={({ item }) => (
-            <TouchableOpacity
-              style={[
-                styles.modalOption,
-                ((requireConfirm || autoCloseOnSelectDelayMs) ? pendingValue === item.value : value === item.value) && styles.modalOptionSelected
-              ]}
-              onPress={() => {
-                // Fluxo com fechamento automático após seleção
-                if (autoCloseOnSelectDelayMs) {
-                  onSelect(item.value);
-                  // Atualiza seleção local para destaque imediato caso parent demore a refletir
-                  setPendingValue(item.value);
-                  if (closeTimeoutRef.current) clearTimeout(closeTimeoutRef.current);
-                  closeTimeoutRef.current = setTimeout(() => {
+      {centerModal ? (
+        <View style={styles.centerWrapper}>
+          <Animated.View style={[
+            styles.modalContainerCentered,
+            { opacity: appearOpacity, transform: [{ scale: appearScale }] }
+          ]}>
+            {/* Título com destaque opcional */}
+            {highlightText ? (
+              <Text style={styles.modalTitle}>
+                {title}
+                {"\n"}
+                <Text style={{ color: highlightColor }}>{highlightText}</Text>
+              </Text>
+            ) : (
+              <Text style={styles.modalTitle}>{title}</Text>
+            )}
+            <View style={styles.modalSeparator} />
+            <FlatList
+              data={options}
+              keyExtractor={item => item.value}
+              ItemSeparatorComponent={showSeparators ? Separator : undefined}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={{ paddingBottom: requireConfirm ? ((showConfirmWhenSelectedOnly && !hasSelection) ? 8 : 72) : 8 }}
+              renderItem={({ item }) => (
+                <TouchableOpacity
+                  style={[
+                    styles.modalOption,
+                    ((requireConfirm || autoCloseOnSelectDelayMs) ? pendingValue === item.value : value === item.value) && styles.modalOptionSelected
+                  ]}
+                  onPress={() => {
+                    if (autoCloseOnSelectDelayMs) {
+                      onSelect(item.value);
+                      setPendingValue(item.value);
+                      if (closeTimeoutRef.current) clearTimeout(closeTimeoutRef.current);
+                      closeTimeoutRef.current = setTimeout(() => {
+                        handleClose();
+                      }, autoCloseOnSelectDelayMs);
+                      return;
+                    }
+                    if (requireConfirm) {
+                      setPendingValue(item.value);
+                      return;
+                    }
+                    onSelect(item.value);
                     handleClose();
-                  }, autoCloseOnSelectDelayMs);
-                  return;
-                }
-                // Fluxo de confirmação manual
-                if (requireConfirm) {
-                  setPendingValue(item.value);
-                  return;
-                }
-                // Fluxo padrão (seleciona e fecha na hora)
-                onSelect(item.value);
-                handleClose();
-              }}
-            >
-              <Text style={[
-                styles.modalOptionText,
-                ((requireConfirm || autoCloseOnSelectDelayMs) ? pendingValue === item.value : value === item.value) && styles.modalOptionTextSelected
-              ]}>{item.label}</Text>
-              {item.description ? (
-                <Text style={styles.modalOptionDescription}>{item.description}</Text>
-              ) : null}
-            </TouchableOpacity>
-          )}
-        />
-        {requireConfirm && !autoCloseOnSelectDelayMs && (!showConfirmWhenSelectedOnly || hasSelection) && (
-          <Animated.View style={{ transform: [{ scale: scaleAnim }] }}>
-            <TouchableOpacity
-              style={[styles.confirmButton, !hasSelection && styles.confirmButtonDisabled]}
-              onPress={() => {
-                if (pendingValue) {
-                  onSelect(pendingValue);
-                  handleClose();
-                }
-              }}
-              activeOpacity={hasSelection ? 0.8 : 1}
-              disabled={!hasSelection}
-            >
-              {hasSelection ? (
-                <Animated.View style={styles.confirmContent}>
-                  <Animated.View style={{ opacity: checkOpacity, marginRight: 8 }}>
-                    <AntDesign name="check-circle" size={18} color="#22c55e" />
-                  </Animated.View>
-                  <Text style={styles.confirmButtonText}>pronto</Text>
-                </Animated.View>
-              ) : null}
-            </TouchableOpacity>
+                  }}
+                >
+                  <Text style={[
+                    styles.modalOptionText,
+                    ((requireConfirm || autoCloseOnSelectDelayMs) ? pendingValue === item.value : value === item.value) && styles.modalOptionTextSelected
+                  ]}>{item.label}</Text>
+                  {item.description ? (
+                    <Text style={styles.modalOptionDescription}>{item.description}</Text>
+                  ) : null}
+                </TouchableOpacity>
+              )}
+            />
+            {requireConfirm && !autoCloseOnSelectDelayMs && (!showConfirmWhenSelectedOnly || hasSelection) && (
+              <Animated.View style={{ transform: [{ scale: scaleAnim }] }}>
+                <TouchableOpacity
+                  style={[styles.confirmButton, !hasSelection && styles.confirmButtonDisabled]}
+                  onPress={() => {
+                    if (pendingValue) {
+                      onSelect(pendingValue);
+                      handleClose();
+                    }
+                  }}
+                  activeOpacity={hasSelection ? 0.8 : 1}
+                  disabled={!hasSelection}
+                >
+                  {hasSelection ? (
+                    <Animated.View style={styles.confirmContent}>
+                      <Animated.View style={{ opacity: checkOpacity, marginRight: 8 }}>
+                        <AntDesign name="check-circle" size={18} color="#22c55e" />
+                      </Animated.View>
+                      <Text style={styles.confirmButtonText}>pronto</Text>
+                    </Animated.View>
+                  ) : null}
+                </TouchableOpacity>
+              </Animated.View>
+            )}
           </Animated.View>
-        )}
-  </Animated.View>
+        </View>
+      ) : (
+        <Animated.View style={[
+          styles.modalContainer,
+          fitContent && { top: '18%', maxHeight: undefined },
+          { opacity: appearOpacity, transform: [{ scale: appearScale }] }
+        ]}>
+          {/* Título com destaque opcional */}
+          {highlightText ? (
+            <Text style={styles.modalTitle}>
+              {title}
+              {"\n"}
+              <Text style={{ color: highlightColor }}>{highlightText}</Text>
+            </Text>
+          ) : (
+            <Text style={styles.modalTitle}>{title}</Text>
+          )}
+          <View style={styles.modalSeparator} />
+          <FlatList
+            data={options}
+            keyExtractor={item => item.value}
+            ItemSeparatorComponent={showSeparators ? Separator : undefined}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingBottom: requireConfirm ? ((showConfirmWhenSelectedOnly && !hasSelection) ? 8 : (fitContent ? 8 : 72)) : 8 }}
+            renderItem={({ item }) => (
+              <TouchableOpacity
+                style={[
+                  styles.modalOption,
+                  ((requireConfirm || autoCloseOnSelectDelayMs) ? pendingValue === item.value : value === item.value) && styles.modalOptionSelected
+                ]}
+                onPress={() => {
+                  if (autoCloseOnSelectDelayMs) {
+                    onSelect(item.value);
+                    setPendingValue(item.value);
+                    if (closeTimeoutRef.current) clearTimeout(closeTimeoutRef.current);
+                    closeTimeoutRef.current = setTimeout(() => {
+                      handleClose();
+                    }, autoCloseOnSelectDelayMs);
+                    return;
+                  }
+                  if (requireConfirm) {
+                    setPendingValue(item.value);
+                    return;
+                  }
+                  onSelect(item.value);
+                  handleClose();
+                }}
+              >
+                <Text style={[
+                  styles.modalOptionText,
+                  ((requireConfirm || autoCloseOnSelectDelayMs) ? pendingValue === item.value : value === item.value) && styles.modalOptionTextSelected
+                ]}>{item.label}</Text>
+                {item.description ? (
+                  <Text style={styles.modalOptionDescription}>{item.description}</Text>
+                ) : null}
+              </TouchableOpacity>
+            )}
+          />
+          {requireConfirm && !autoCloseOnSelectDelayMs && (!showConfirmWhenSelectedOnly || hasSelection) && (
+            <Animated.View style={{ transform: [{ scale: scaleAnim }] }}>
+              <TouchableOpacity
+                style={[styles.confirmButton, !hasSelection && styles.confirmButtonDisabled]}
+                onPress={() => {
+                  if (pendingValue) {
+                    onSelect(pendingValue);
+                    handleClose();
+                  }
+                }}
+                activeOpacity={hasSelection ? 0.8 : 1}
+                disabled={!hasSelection}
+              >
+                {hasSelection ? (
+                  <Animated.View style={styles.confirmContent}>
+                    <Animated.View style={{ opacity: checkOpacity, marginRight: 8 }}>
+                      <AntDesign name="check-circle" size={18} color="#22c55e" />
+                    </Animated.View>
+                    <Text style={styles.confirmButtonText}>pronto</Text>
+                  </Animated.View>
+                ) : null}
+              </TouchableOpacity>
+            </Animated.View>
+          )}
+        </Animated.View>
+      )}
     </Modal>
   );
 };
@@ -213,6 +296,15 @@ const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.5)',
+  },
+  centerWrapper: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   modalContainer: {
     position: 'absolute',
@@ -224,6 +316,13 @@ const styles = StyleSheet.create({
     padding: 24,
     zIndex: 10,
     maxHeight: '82%',
+  },
+  modalContainerCentered: {
+    width: '84%',
+    maxHeight: '70%',
+    backgroundColor: '#232323',
+    borderRadius: 16,
+    padding: 24,
   },
   modalTitle: {
     marginLeft: 0,
