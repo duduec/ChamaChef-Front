@@ -55,6 +55,7 @@ export default function HomeScreen() {
   const [fireCounts, setFireCounts] = useState<{ [postId: string]: number }>({});
   const [fireAnims, setFireAnims] = useState<{ [postId: string]: Animated.Value }>({});
   const [likeCountAnims, setLikeCountAnims] = useState<{ [postId: string]: Animated.Value }>({});
+  const [likeCountWidthAnims, setLikeCountWidthAnims] = useState<{ [postId: string]: Animated.Value }>({});
 
   const fetchPosts = useCallback(async () => {
     setLoading(true);
@@ -107,6 +108,14 @@ export default function HomeScreen() {
       countAnimObjs[post.id] = likeCountAnims[post.id] || new Animated.Value(initial);
     });
     setLikeCountAnims(countAnimObjs);
+    // Inicializa animação de largura do contador
+    const widthAnimObjs: { [postId: string]: Animated.Value } = {};
+    posts.forEach(post => {
+      const countVal = (likeCounts[post.id] ?? 0);
+      const width = countVal === 0 ? 0 : (countVal > 99 ? 32 : (countVal >= 10 ? 24 : 18));
+      widthAnimObjs[post.id] = likeCountWidthAnims[post.id] || new Animated.Value(width);
+    });
+    setLikeCountWidthAnims(widthAnimObjs);
   }, [posts]);
 
   const onRefresh = useCallback(() => {
@@ -395,6 +404,16 @@ export default function HomeScreen() {
             useNativeDriver: true,
           }).start();
         }
+        // Anima largura do contador conforme quantidade de dígitos
+        if (likeCountWidthAnims[postId]) {
+          const targetWidth = newCount === 0 ? 0 : (newCount > 99 ? 32 : (newCount >= 10 ? 24 : 18));
+          Animated.timing(likeCountWidthAnims[postId], {
+            toValue: targetWidth,
+            duration: 160,
+            useNativeDriver: false,
+            easing: Easing.out(Easing.ease),
+          }).start();
+        }
         return { ...counts, [postId]: newCount };
       });
       // Animação pop
@@ -595,6 +614,19 @@ export default function HomeScreen() {
           const onlyImage = !!post.imageUrl && (!post.caption || post.caption.trim() === '');
           const heartColor = isGuest ? '#888' : (userLikes[post.id] ? '#E76F51' : '#fff');
           const fireColor = isGuest ? '#888' : (userFires[post.id] ? '#E76F51' : '#fff');
+          const likeCountValue = likeCounts[post.id] ?? 0;
+          const likeDisplay = likeCountValue > 99 ? '99+' : String(likeCountValue);
+          const likeLen = likeDisplay.length; // 1, 2, ou 3+
+          // Largura responsiva para manter o ícone de comentários mais próximo: 0 (sem curtidas), 18 (1 dígito), 24 (2 dígitos), 32 (99+)
+          const counterWidth = (likeCountValue === 0) ? 0 : (likeLen >= 3 ? 32 : likeLen === 2 ? 24 : 18);
+          // Aproximar um pouco o contador do ícone de curtida quando houver curtidas
+          const counterMarginLeft = likeCountValue > 0 ? -1 : 0;
+          // Margem do botão de comentários: 0 (1 dígito), 0 (2 dígitos), 1 (99+), 2 (sem curtidas)
+          const commentMarginLeft = (likeCountValue === 0)
+            ? 2
+            : (likeLen === 1 || likeLen === 2)
+              ? 0
+              : 1;
           return (
             <View style={[styles.post, isFirst ? styles.firstPost : null]} key={post.id}>
               <View style={styles.postHeader}>
@@ -652,8 +684,8 @@ export default function HomeScreen() {
                     />
                   </Animated.View>
                 </TouchableOpacity>
-                {/* Contador de curtidas com animação e largura fixa para não deslocar os ícones seguintes */}
-                <View style={{ marginLeft: 2, width: 32, alignItems: 'flex-start' }}>
+                {/* Contador de curtidas com animação e largura responsiva conforme quantidade de dígitos */}
+                <Animated.View pointerEvents="none" style={{ marginLeft: counterMarginLeft, width: likeCountWidthAnims[post.id] ?? counterWidth, alignItems: 'flex-start' }}>
                   <Animated.Text
                     style={[
                       styles.likeCount,
@@ -663,16 +695,17 @@ export default function HomeScreen() {
                         transform: [{ scale: likeCountAnims[post.id] || 0 }],
                       },
                     ]}
+                    numberOfLines={1}
                   >
-                    {(likeCounts[post.id] ?? 0) > 99 ? '99+' : (likeCounts[post.id] ?? 0)}
+                    {likeDisplay}
                   </Animated.Text>
-                </View>
+                </Animated.View>
 
                 {/* Comentários */}
                 <TouchableOpacity
                   onPress={() => { /* TODO: abrir modal de comentários */ }}
                   activeOpacity={0.7}
-                  style={[styles.actionButton, { marginLeft: 8 }]}
+                  style={[styles.actionButton, { marginLeft: commentMarginLeft }]}
                 >
                   <Feather name="message-circle" size={24} color="#fff" />
                 </TouchableOpacity>
