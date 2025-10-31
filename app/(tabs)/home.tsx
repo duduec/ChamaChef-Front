@@ -652,26 +652,27 @@ export default function HomeScreen() {
                     />
                   </Animated.View>
                 </TouchableOpacity>
-                {/* Contador de curtidas com animação de entrada/saída via opacity/scale */}
-                <Animated.Text
-                  style={[
-                    styles.likeCount,
-                    {
-                      marginLeft: 1,
-                      color: heartColor,
-                      opacity: likeCountAnims[post.id] || 0,
-                      transform: [{ scale: likeCountAnims[post.id] || 0 }],
-                    },
-                  ]}
-                >
-                  {likeCounts[post.id] ?? 0}
-                </Animated.Text>
+                {/* Contador de curtidas com animação e largura fixa para não deslocar os ícones seguintes */}
+                <View style={{ marginLeft: 2, width: 32, alignItems: 'flex-start' }}>
+                  <Animated.Text
+                    style={[
+                      styles.likeCount,
+                      {
+                        color: heartColor,
+                        opacity: likeCountAnims[post.id] || 0,
+                        transform: [{ scale: likeCountAnims[post.id] || 0 }],
+                      },
+                    ]}
+                  >
+                    {(likeCounts[post.id] ?? 0) > 99 ? '99+' : (likeCounts[post.id] ?? 0)}
+                  </Animated.Text>
+                </View>
 
                 {/* Comentários */}
                 <TouchableOpacity
                   onPress={() => { /* TODO: abrir modal de comentários */ }}
                   activeOpacity={0.7}
-                  style={[styles.actionButton, styles.actionButtonSpacing]}
+                  style={[styles.actionButton, { marginLeft: 8 }]}
                 >
                   <Feather name="message-circle" size={24} color="#fff" />
                 </TouchableOpacity>
