@@ -10,8 +10,13 @@ import {
   Animated as RNAnimated,
   ScrollView,
   Share,
+  Dimensions,
+  PanResponder,
+  KeyboardAvoidingView,
+  Platform,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -26,6 +31,13 @@ type Post = {
   caption?: string | null;
   createdAt: string;
   user?: { name?: string | null } | null;
+};
+
+type Comment = {
+  id: string;
+  userName: string;
+  text: string;
+  createdAt: string; // ISO
 };
 
 export default function HomeScreen() {
@@ -43,6 +55,7 @@ export default function HomeScreen() {
   const [menuActive, setMenuActive] = useState(false);
   const [showNotifModal, setShowNotifModal] = useState(false);
   const [showNotificationModal, setShowNotificationModal] = useState(false);
+  const [showCommentsModal, setShowCommentsModal] = useState(false);
   const notifBadaloAnim = React.useRef(new RNAnimated.Value(0)).current;
   const notifShakeAnim = React.useRef(new RNAnimated.Value(0)).current;
   const [bellColor, setBellColor] = useState('#fff');
@@ -56,6 +69,48 @@ export default function HomeScreen() {
   const [fireAnims, setFireAnims] = useState<{ [postId: string]: Animated.Value }>({});
   const [likeCountAnims, setLikeCountAnims] = useState<{ [postId: string]: Animated.Value }>({});
   const [likeCountWidthAnims, setLikeCountWidthAnims] = useState<{ [postId: string]: Animated.Value }>({});
+  const [commentsModalAnim] = useState(new RNAnimated.Value(0));
+  const [currentCommentsPostId, setCurrentCommentsPostId] = useState<string | null>(null);
+  const commentsDragY = React.useRef(new RNAnimated.Value(0)).current;
+  const { height: SCREEN_HEIGHT } = Dimensions.get('window');
+  const SHEET_HEIGHT = Math.round(SCREEN_HEIGHT * 0.5);
+  const [commentText, setCommentText] = useState('');
+  const [commentsByPost, setCommentsByPost] = useState<{ [postId: string]: Comment[] }>({});
+  const [commentsLoadingByPost, setCommentsLoadingByPost] = useState<{ [postId: string]: boolean }>({});
+
+  const commentsPanResponder = React.useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_evt, gesture) => gesture.dy > 4,
+      onPanResponderMove: (_evt, gesture) => {
+        if (gesture.dy > 0) {
+          commentsDragY.setValue(gesture.dy);
+        } else {
+          commentsDragY.setValue(0);
+        }
+      },
+      onPanResponderRelease: (_evt, gesture) => {
+        const shouldClose = gesture.dy > SHEET_HEIGHT * 0.25 || gesture.vy > 0.75;
+        if (shouldClose) {
+          RNAnimated.timing(commentsDragY, {
+            toValue: SHEET_HEIGHT,
+            duration: 220,
+            useNativeDriver: true,
+            easing: Easing.out(Easing.ease),
+          }).start(() => {
+            commentsDragY.setValue(0);
+            handleCloseCommentsModal();
+          });
+        } else {
+          RNAnimated.timing(commentsDragY, {
+            toValue: 0,
+            duration: 200,
+            useNativeDriver: true,
+            easing: Easing.out(Easing.ease),
+          }).start();
+        }
+      },
+    })
+  ).current;
 
   const fetchPosts = useCallback(async () => {
     setLoading(true);
@@ -459,6 +514,79 @@ export default function HomeScreen() {
     }
   };
 
+  // Comentários: abrir/fechar modal com animação de bottom sheet (metade da tela)
+  const handleOpenCommentsModal = (postId: string) => {
+    setCurrentCommentsPostId(postId);
+    setShowCommentsModal(true);
+    commentsDragY.setValue(0);
+    setCommentText('');
+    commentsModalAnim.setValue(0);
+    RNAnimated.timing(commentsModalAnim, {
+      toValue: 1,
+      duration: 280,
+      useNativeDriver: true,
+      easing: Easing.out(Easing.ease),
+    }).start();
+
+    // tenta carregar comentários (se o backend existir), senão mantém vazio
+    setCommentsLoadingByPost(prev => ({ ...prev, [postId]: true }));
+    (async () => {
+      try {
+        const res = await api.get(`/posts/${postId}/comments`);
+        if (Array.isArray(res.data)) {
+          const mapped: Comment[] = res.data.map((c: any, idx: number) => ({
+            id: String(c.id ?? idx),
+            userName: c.user?.name ?? 'Usuário',
+            text: c.text ?? c.message ?? '',
+            createdAt: c.createdAt ?? new Date().toISOString(),
+          }));
+          setCommentsByPost(prev => ({ ...prev, [postId]: mapped }));
+        } else {
+          setCommentsByPost(prev => ({ ...prev, [postId]: prev[postId] ?? [] }));
+        }
+      } catch (_e) {
+        setCommentsByPost(prev => ({ ...prev, [postId]: prev[postId] ?? [] }));
+      } finally {
+        setCommentsLoadingByPost(prev => ({ ...prev, [postId]: false }));
+      }
+    })();
+  };
+
+  const handleCloseCommentsModal = () => {
+    RNAnimated.timing(commentsModalAnim, {
+      toValue: 0,
+      duration: 260,
+      useNativeDriver: true,
+      easing: Easing.in(Easing.ease),
+    }).start(() => {
+      setShowCommentsModal(false);
+      setCurrentCommentsPostId(null);
+      setCommentText('');
+    });
+  };
+
+  const handleSendComment = async () => {
+    const text = commentText.trim();
+    if (!text || !currentCommentsPostId) return;
+    const postId = currentCommentsPostId;
+    const optimistic: Comment = {
+      id: `${Date.now()}`,
+      userName: 'Você',
+      text,
+      createdAt: new Date().toISOString(),
+    };
+    setCommentsByPost(prev => ({
+      ...prev,
+      [postId]: [optimistic, ...(prev[postId] ?? [])],
+    }));
+    setCommentText('');
+    try {
+      await api.post(`/posts/${postId}/comments`, { text });
+    } catch (_e) {
+      // mantém otimista por ora; em caso de erro poderíamos remover
+    }
+  };
+
   useEffect(() => {
     setMenuActive(false); 
     // Não tente atualizar estado após desmontar
@@ -607,7 +735,7 @@ export default function HomeScreen() {
             colors={["#fff"]}
           />
         }
-        scrollEnabled={!showModal}
+        scrollEnabled={!showModal && !showNotificationModal && !showCommentsModal}
       >
         {posts.map((post, idx) => {
           const isFirst = idx === 0;
@@ -703,7 +831,7 @@ export default function HomeScreen() {
 
                 {/* Comentários */}
                 <TouchableOpacity
-                  onPress={() => { /* TODO: abrir modal de comentários */ }}
+                  onPress={() => handleOpenCommentsModal(post.id)}
                   activeOpacity={0.7}
                   style={[styles.actionButton, { marginLeft: commentMarginLeft }]}
                 >
@@ -736,6 +864,97 @@ export default function HomeScreen() {
           );
         })}
       </ScrollView>
+      {/* Modal de Comentários: bottom sheet cobrindo da base até metade da tela */}
+      {showCommentsModal && (
+        <Modal visible={true} transparent animationType="none" onRequestClose={handleCloseCommentsModal}>
+          <View style={styles.commentsModalContainer}>
+            {/* Backdrop para fechar ao tocar fora */}
+            <TouchableOpacity style={styles.commentsBackdrop} activeOpacity={1} onPress={handleCloseCommentsModal} />
+            {/* Bottom Sheet */}
+            <RNAnimated.View
+              style={{
+                height: SHEET_HEIGHT,
+                width: '100%',
+                backgroundColor: '#242424',
+                borderTopLeftRadius: 16,
+                borderTopRightRadius: 16,
+                paddingTop: 12,
+                paddingHorizontal: 16,
+                paddingBottom: 12,
+                transform: [{
+                  translateY: RNAnimated.add(
+                    commentsModalAnim.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [SHEET_HEIGHT, 0],
+                    }),
+                    commentsDragY
+                  ),
+                }],
+              }}
+              {...commentsPanResponder.panHandlers}
+            >
+              <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+                {/* Handle */}
+                <View style={{ alignItems: 'center', marginBottom: 8 }}>
+                  <View style={{ width: 36, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.2)' }} />
+                </View>
+                {/* Header */}
+                <View style={styles.commentsHeader}>
+                  <Text style={styles.commentsTitle}>Comentários</Text>
+                </View>
+                {/* Lista de comentários */}
+                <View style={{ flex: 1 }}>
+                  <ScrollView
+                    contentContainerStyle={{ paddingBottom: 12, paddingTop: 4 }}
+                    keyboardShouldPersistTaps="handled"
+                  >
+                    {commentsLoadingByPost[currentCommentsPostId ?? ''] && (
+                      <Text style={{ color: '#bbb', textAlign: 'center', marginTop: 16 }}>Carregando comentários...</Text>
+                    )}
+                    {(commentsByPost[currentCommentsPostId ?? ''] ?? []).map((c) => (
+                      <View key={c.id} style={styles.commentItemRow}>
+                        <Ionicons name="person-circle-outline" size={28} color="#ccc" style={{ marginRight: 8 }} />
+                        <View style={{ flex: 1 }}>
+                          <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'nowrap' }}>
+                            <Text style={styles.commentUserName} numberOfLines={1}>{c.userName}</Text>
+                            <Text style={styles.commentDot}> · </Text>
+                            <Text style={styles.commentTime}>{relativeTime(c.createdAt)}</Text>
+                          </View>
+                          <Text style={styles.commentText}>{c.text}</Text>
+                        </View>
+                      </View>
+                    ))}
+                    {(!commentsLoadingByPost[currentCommentsPostId ?? ''] && (commentsByPost[currentCommentsPostId ?? ''] ?? []).length === 0) && (
+                      <Text style={{ color: '#bbb', textAlign: 'center', marginTop: 16 }}>Seja o primeiro a comentar</Text>
+                    )}
+                  </ScrollView>
+                </View>
+                {/* Barra de input (edge-to-edge) com botão embutido à direita */}
+                <View style={styles.commentInputRow}>
+                  <TextInput
+                    style={styles.commentInput}
+                    placeholder="Escreva um comentário..."
+                    placeholderTextColor="#888"
+                    value={commentText}
+                    onChangeText={setCommentText}
+                    returnKeyType="send"
+                    onSubmitEditing={handleSendComment}
+                  />
+                  {commentText.trim().length > 0 && (
+                    <TouchableOpacity
+                      onPress={handleSendComment}
+                      activeOpacity={0.7}
+                      style={{ position: 'absolute', right: 12, top: '50%', marginTop: -11 }}
+                    >
+                      <Ionicons name="paper-plane" size={22} color="#E76F51" />
+                    </TouchableOpacity>
+                  )}
+                </View>
+              </KeyboardAvoidingView>
+            </RNAnimated.View>
+          </View>
+        </Modal>
+      )}
     </View>
   );
 }
@@ -904,4 +1123,89 @@ const styles = StyleSheet.create({
     marginRight: 24, 
     marginBottom: 16,
   },
+  commentsModalContainer: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: 'transparent',
+  },
+  commentsBackdrop: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0,0,0,0.35)',
+  },
+  commentsHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+    paddingTop: 6,
+    marginBottom: 8,
+  },
+  commentsTitle: {
+    color: '#fff',
+    fontSize: 18,
+    fontWeight: '600',
+    textAlign: 'center',
+    alignSelf: 'center',
+  },
+  commentItemRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    paddingVertical: 8,
+  },
+  commentUserName: {
+    color: '#fff',
+    fontWeight: '700',
+    fontSize: 13,
+    maxWidth: '70%'
+  },
+  commentDot: {
+    color: '#777',
+    fontSize: 12,
+  },
+  commentTime: {
+    color: '#999',
+    fontSize: 12,
+  },
+  commentText: {
+    color: '#ddd',
+    marginTop: 2,
+    fontSize: 14,
+  },
+  commentInputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    width: '100%',
+    position: 'relative',
+    paddingTop: 8,
+    marginBottom: 8, // afasta um pouco da borda inferior para "subir" o input
+  },
+  commentInput: {
+    flex: 1,
+    height: 44,
+    borderRadius: 22,
+    paddingHorizontal: 12,
+    paddingRight: 44, // espaço para o botão de enviar embutido
+    backgroundColor: '#2E2E2E',
+    color: '#fff',
+  },
+  // commentSendButton removido (botão agora é embutido no input)
 });
+
+// Utilitário simples para tempo relativo em pt-BR
+function relativeTime(isoDate: string) {
+  const now = Date.now();
+  const t = new Date(isoDate).getTime();
+  const diff = Math.max(0, Math.floor((now - t) / 1000)); // em segundos
+  if (diff < 5) return 'agora';
+  if (diff < 60) return `${diff}s`;
+  const m = Math.floor(diff / 60);
+  if (m < 60) return `${m}min`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h`;
+  const d = Math.floor(h / 24);
+  return `${d}d`;
+}
