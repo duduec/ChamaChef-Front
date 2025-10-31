@@ -414,11 +414,7 @@ const styles = StyleSheet.create({
     left: 20,
     zIndex: 1,
   },
-  backImage: {
-    width: 30,
-    height: 25,
-    resizeMode: 'contain',
-  },
+
   title: {
     fontSize: 32,
     fontWeight: 'bold',

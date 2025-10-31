@@ -779,7 +779,8 @@ export default function HomeScreen() {
               {post.imageUrl && (
                 <View style={{ marginHorizontal: -16 }}>
                   <Image
-                    source={{ uri: `${apiBaseUrl}${post.imageUrl}` }}
+                    source={{ uri: post.imageUrl }}
+                    resizeMode="cover"
                     style={[
                       styles.postImage,
                       { marginTop: 0, marginBottom: 8 } 
@@ -1026,7 +1027,6 @@ const styles = StyleSheet.create({
     width: '100%',
     aspectRatio: 1,
     borderRadius: 0, 
-    resizeMode: 'cover',
     alignSelf: 'stretch',
   },
   likeRow: {

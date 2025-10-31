@@ -288,11 +288,7 @@ const styles = StyleSheet.create({
     left: 20,
     zIndex: 2,
   },
-  backImage: {
-    width: 30,
-    height: 25,
-    resizeMode: 'contain',
-  },
+
   innerContainer: {
     flex: 1,
     justifyContent: 'flex-start', 

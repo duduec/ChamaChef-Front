@@ -505,11 +505,7 @@ const styles = StyleSheet.create({
     left: 20,
     zIndex: 1,
   },
-  backImage: {
-    width: 30,
-    height: 25,
-    resizeMode: 'contain',
-  },
+
   title: {
     fontSize: 32,
     fontWeight: 'bold',
@@ -584,11 +580,7 @@ const styles = StyleSheet.create({
     top: '50%',
     transform: [{ translateY: -12 }],
   },
-  eyeIconImage: {
-    width: 24,
-    height: 24,
-    resizeMode: 'contain',
-  },
+
   
   requirementsContainer: {
     width: '100%',

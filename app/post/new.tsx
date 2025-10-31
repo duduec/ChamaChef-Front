@@ -156,7 +156,7 @@ export default function NewPostScreen() {
         </View>
         <TouchableOpacity style={styles.imageBox} onPress={pickImage}>
           {image ? (
-            <Image source={{ uri: image }} style={styles.image} />
+            <Image source={{ uri: image }} style={styles.image} resizeMode="cover" />
           ) : (
             <Text style={styles.plus}>+</Text>
           )}
@@ -257,7 +257,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     textAlignVertical: 'center',
   },
-  image: { width: '100%', height: '100%', borderRadius: 10, resizeMode: 'cover' },
+  image: { width: '100%', height: '100%', borderRadius: 10 },
   subtitle: { color: '#fff', marginBottom: 8 },
   captionCounter: {
     position: 'absolute',

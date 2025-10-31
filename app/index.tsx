@@ -253,7 +253,6 @@ const styles = StyleSheet.create({
   brandImage: {
     width: 320,
     height: 160,
-    resizeMode: 'contain',
   },
   descriptionCard: {
     backgroundColor: 'rgba(42, 42, 42, 0.6)',

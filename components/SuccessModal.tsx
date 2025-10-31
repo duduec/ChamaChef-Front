@@ -226,6 +226,7 @@ export default function SuccessModal({
                 {successLogoSource ? (
                   <Animated.Image
                     source={successLogoSource}
+                    resizeMode="contain"
                     style={[
                       styles.loaderLogo,
                       {
@@ -259,7 +260,7 @@ export default function SuccessModal({
                   <Octicons name="check" size={60} color="#4CAF50" />
                 </View>
                 {successLogoSource ? (
-                  <Image source={successLogoSource} style={styles.successLogo} />
+                  <Image source={successLogoSource} style={styles.successLogo} resizeMode="contain" />
                 ) : null}
               </>
             ) : (
@@ -355,7 +356,6 @@ const styles = StyleSheet.create({
   successLogo: {
     width: 120,
     height: 120,
-    resizeMode: 'contain',
     marginTop: 4,
   },
   loaderContainer: {
@@ -387,7 +387,6 @@ const styles = StyleSheet.create({
   loaderLogo: {
     width: 80,
     height: 80,
-    resizeMode: 'contain',
   },
   title: {
     fontSize: 24,
