@@ -817,12 +817,12 @@ export default function HomeScreen() {
                 </View>
               )}
 
-              {/* Linha de ações: ícones alinhados e com espaçamento igual */}
+              {/* Linha de ações: ícones alinhados e com espaçamento menor no rodapé */}
               <View
                 style={[
                   styles.likeRow,
                   {
-                    marginTop: 10,
+                    marginTop: 6,
                     alignSelf: 'flex-start',
                   },
                 ]}
@@ -836,7 +836,7 @@ export default function HomeScreen() {
                   <Animated.View style={{ transform: [{ scale: likeAnims[post.id] || 1 }] }}>
                     <MaterialCommunityIcons
                       name={userLikes[post.id] ? "heart" : "heart-outline"}
-                      size={24}
+                      size={26}
                       color={heartColor}
                     />
                   </Animated.View>
@@ -875,7 +875,7 @@ export default function HomeScreen() {
                 <TouchableOpacity
                   onPress={() => { if (isGuest) return; handleFire(post.id); }}
                   activeOpacity={isGuest ? 1 : 0.7}
-                  style={[styles.actionButton, styles.actionButtonSpacing]}
+                  style={[styles.actionButton, { marginLeft: 0 }]}
                 >
                   <Animated.View style={{ transform: [{ scale: fireAnims[post.id] || 1 }] }}>
                     {userFires[post.id]
@@ -888,7 +888,7 @@ export default function HomeScreen() {
                 <TouchableOpacity
                   onPress={() => handleShare(post)}
                   activeOpacity={0.7}
-                  style={[styles.actionButton, styles.actionButtonSpacing]}
+                  style={[styles.actionButton, { marginLeft: 0 }]}
                 >
                   <Ionicons name="paper-plane-outline" size={24} color="#fff" />
                 </TouchableOpacity>
@@ -1041,15 +1041,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 0,
   },
   post: {
-    marginBottom: 18, 
+    marginBottom: 8, 
     backgroundColor: '#2A2A2A',
-    padding: 16,
+    paddingTop: 16,
+    paddingBottom: 12,
+    paddingHorizontal: 16,
     marginHorizontal: 0,
     width: '100%',
     alignSelf: 'stretch',
   },
   firstPost: {
-    marginTop: 18, 
+    marginTop: 8, 
   },
   postHeader: {
     flexDirection: 'row',
@@ -1084,7 +1086,7 @@ const styles = StyleSheet.create({
   likeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 10,
+    marginTop: 6,
   },
   likeCount: {
     color: '#fff',
