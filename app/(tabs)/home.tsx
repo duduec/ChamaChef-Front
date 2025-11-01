@@ -930,26 +930,28 @@ export default function HomeScreen() {
                     )}
                   </ScrollView>
                 </View>
-                {/* Barra de input (edge-to-edge) com botão embutido à direita */}
-                <View style={styles.commentInputRow}>
-                  <TextInput
-                    style={styles.commentInput}
-                    placeholder="Escreva um comentário..."
-                    placeholderTextColor="#888"
-                    value={commentText}
-                    onChangeText={setCommentText}
-                    returnKeyType="send"
-                    onSubmitEditing={handleSendComment}
-                  />
-                  {commentText.trim().length > 0 && (
-                    <TouchableOpacity
-                      onPress={handleSendComment}
-                      activeOpacity={0.7}
-                      style={{ position: 'absolute', right: 12, top: '50%', marginTop: -11 }}
-                    >
-                      <Ionicons name="paper-plane" size={22} color="#E76F51" />
-                    </TouchableOpacity>
-                  )}
+                {/* Seção inferior (cinza mais escuro) para a área de digitar */}
+                <View style={styles.commentInputSection}>
+                  <View style={styles.commentInputRow}>
+                    <TextInput
+                      style={styles.commentInput}
+                      placeholder="Escreva um comentário..."
+                      placeholderTextColor="#888"
+                      value={commentText}
+                      onChangeText={setCommentText}
+                      returnKeyType="send"
+                      onSubmitEditing={handleSendComment}
+                    />
+                    {commentText.trim().length > 0 && (
+                      <TouchableOpacity
+                        onPress={handleSendComment}
+                        activeOpacity={0.7}
+                        style={{ position: 'absolute', right: 12, top: '50%', marginTop: -11 }}
+                      >
+                        <Ionicons name="paper-plane" size={22} color="#E76F51" />
+                      </TouchableOpacity>
+                    )}
+                  </View>
                 </View>
               </KeyboardAvoidingView>
             </RNAnimated.View>
@@ -1175,13 +1177,23 @@ const styles = StyleSheet.create({
     marginTop: 2,
     fontSize: 14,
   },
+  commentInputSection: {
+    backgroundColor: '#1E1E1E', // cinza mais escuro do app
+    marginHorizontal: -16,      // expande para as bordas do sheet
+    paddingHorizontal: 16,
+    paddingTop: 18,             // sobe mais o bloco cinza acima do input
+    paddingBottom: 24,          // sobe mais o input em relação à borda inferior
+    marginBottom: -12,          // estende o fundo até a borda inferior do sheet (cobre padding do container)
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: 'rgba(255,255,255,0.06)',
+  },
   commentInputRow: {
     flexDirection: 'row',
     alignItems: 'center',
     width: '100%',
     position: 'relative',
     paddingTop: 8,
-    marginBottom: 8, // afasta um pouco da borda inferior para "subir" o input
+    marginBottom: 0,
   },
   commentInput: {
     flex: 1,
