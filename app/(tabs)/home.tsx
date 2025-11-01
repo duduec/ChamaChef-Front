@@ -6,6 +6,7 @@ import {
   Dimensions,
   Easing,
   Image,
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   PanResponder,
@@ -73,6 +74,7 @@ export default function HomeScreen() {
   const [currentCommentsPostId, setCurrentCommentsPostId] = useState<string | null>(null);
   const commentsDragY = React.useRef(new RNAnimated.Value(0)).current;
   const sendBtnAnim = React.useRef(new RNAnimated.Value(0)).current; // animação do botão de enviar
+  const [kbHeight, setKbHeight] = useState(0);
   const { height: SCREEN_HEIGHT } = Dimensions.get('window');
   const SHEET_HEIGHT = Math.round(SCREEN_HEIGHT * 0.5);
   const [commentText, setCommentText] = useState('');
@@ -123,6 +125,20 @@ export default function HomeScreen() {
       easing: Easing.out(Easing.ease),
     }).start();
   }, [commentText]);
+
+  // Offset fino quando o teclado aparece (evita ficar muito colado)
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const onShow = (e: any) => setKbHeight(e?.endCoordinates?.height ?? 0);
+    const onHide = () => setKbHeight(0);
+    const subShow = Keyboard.addListener(showEvent as any, onShow);
+    const subHide = Keyboard.addListener(hideEvent as any, onHide);
+    return () => {
+      subShow?.remove?.();
+      subHide?.remove?.();
+    };
+  }, []);
 
   const fetchPosts = useCallback(async () => {
     setLoading(true);
@@ -906,7 +922,7 @@ export default function HomeScreen() {
               }}
               {...commentsPanResponder.panHandlers}
             >
-              <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+              <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
                 {/* Handle */}
                 <View style={{ alignItems: 'center', marginBottom: 8 }}>
                   <View style={{ width: 36, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.2)' }} />
@@ -915,6 +931,8 @@ export default function HomeScreen() {
                 <View style={styles.commentsHeader}>
                   <Text style={styles.commentsTitle}>Comentários</Text>
                 </View>
+                {/* Linha separadora abaixo do título, marcando o início da lista */}
+                <View style={styles.commentsSeparator} />
                 {/* Lista de comentários */}
                 <View style={{ flex: 1 }}>
                   <ScrollView
@@ -943,8 +961,13 @@ export default function HomeScreen() {
                   </ScrollView>
                 </View>
                 {/* Seção inferior (cinza mais escuro) para a área de digitar */}
-                <View style={styles.commentInputSection}>
+                <View style={[
+                  styles.commentInputSection,
+                  { paddingBottom: 24 + (kbHeight > 0 ? 8 : 0) }
+                ]}>
                   <View style={styles.commentInputRow}>
+                    {/* Avatar do usuário ao lado do input */}
+                    <Ionicons name="person-circle-outline" size={32} color="#ccc" style={{ marginRight: 8 }} />
                     <TextInput
                       style={styles.commentInput}
                       placeholder="Escreva um comentário..."
@@ -1175,6 +1198,13 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     textAlign: 'center',
     alignSelf: 'center',
+  },
+  commentsSeparator: {
+    height: 1,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    width: '100%',
+    marginTop: 12, // "mais em baixo" do título
+    marginBottom: 8,
   },
   commentItemRow: {
     flexDirection: 'row',
