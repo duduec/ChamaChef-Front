@@ -483,7 +483,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     position: 'relative',
   },
-  // estilos de ícone e modais removidos
   errorText: {
     color: 'rgb(255, 65, 65)',
     fontSize: 15,

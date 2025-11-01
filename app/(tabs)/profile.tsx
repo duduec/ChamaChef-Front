@@ -14,8 +14,8 @@ export default function ProfileScreen() {
 				<Text style={{ color: '#fff', fontSize: 16, marginBottom: 16, textAlign: 'center', paddingHorizontal: 24 }}>
 					Faça login para acessar o seu perfil.
 				</Text>
-				<View style={{ flexDirection: 'row', gap: 12 }}>
-					<TouchableOpacity onPress={() => router.replace('/login')} style={{ backgroundColor: '#fff', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 8 }}>
+				<View style={{ flexDirection: 'row' }}>
+						<TouchableOpacity onPress={() => router.replace('/login')} style={{ backgroundColor: '#fff', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 8, marginRight: 12 }}>
 						<Text style={{ color: '#111', fontWeight: '700' }}>Ir para login</Text>
 					</TouchableOpacity>
 					<TouchableOpacity onPress={() => router.replace('/(tabs)/home')} style={{ borderColor: '#fff', borderWidth: 1, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 8 }}>
@@ -33,11 +33,11 @@ export default function ProfileScreen() {
 	const [displayName] = useState('Nome do Usuário');
 	// placeholders — futuramente virão da API
 	const [age] = useState('28 anos');
-	const [city, setCity] = useState('São Paulo');                // agora mutável
+	const [city, setCity] = useState('São Paulo');
 	const [bio, setBio] = useState('Uma pitada de criatividade, um toque de paixão e sua jornada começa no ChamaChef.');
 	const [bioDraft, setBioDraft] = useState(bio);
-	const [cityDraft, setCityDraft] = useState(city);            // rascunho editável da cidade
-	const [tags, setTags] = useState<string[]>([]); // tags inicialmente vazias
+	const [cityDraft, setCityDraft] = useState(city);
+	const [tags, setTags] = useState<string[]>([]);
 
 	// default das 9 tags (nomes atualizados)
 	const defaultTagNames = [
@@ -57,18 +57,23 @@ export default function ProfileScreen() {
 	// animação para contador de tags (aparecer/desaparecer)
 	const counterAnim = useRef(new Animated.Value(0)).current;
 	useEffect(() => {
+		// mostra o contador quando houver pelo menos 1 seleção em qualquer grupo
 		const toValue = selectedTags.size > 0 ? 1 : 0;
 		Animated.timing(counterAnim, {
 			toValue,
 			duration: 200,
 			easing: Easing.out(Easing.quad),
-			useNativeDriver: false, // animamos maxHeight e translateY
+			useNativeDriver: false,
 		}).start();
-	}, [selectedTags.size]);
+	}, [selectedTags]);
 
 	// considera mudança também nas tags selecionadas
 	const tagsChanged = tags.length !== selectedTags.size || tags.some((t) => !selectedTags.has(t));
 	const isDirty = bioDraft !== bio || cityDraft !== city || tagsChanged;
+
+	// contagem por grupos (primeiras 6 tags = cargos; últimas 3 = serviço)
+	const cargoCount = defaultTagNames.slice(0, 6).filter((n) => selectedTags.has(n)).length;
+	const serviceCount = defaultTagNames.slice(6).filter((n) => selectedTags.has(n)).length;
 
 	return (
 		<SafeAreaView style={styles.container}>
@@ -82,7 +87,7 @@ export default function ProfileScreen() {
 						<Image source={{ uri: avatarUrl }} style={styles.avatar} />
 					) : (
 						<View style={styles.avatarPlaceholder}>
-							<Ionicons name="person" size={64} color="#1E1E1E" /> {/* ícone com a cor do fundo do app */}
+							<Ionicons name="person" size={64} color="#1E1E1E" />
 						</View>
 					)}
 				</View>
@@ -106,7 +111,6 @@ export default function ProfileScreen() {
 						onPress={() => {
 							setBioDraft(bio);
 							setCityDraft(city);
-							// iniciar seleção com as tags atuais (ou vazio)
 							setSelectedTags(new Set(tags));
 							setModalVisible(true);
 						}}
@@ -120,11 +124,14 @@ export default function ProfileScreen() {
 							<Text style={styles.tagsPlaceholder}>adicione as tags</Text>
 						) : (
 							<View style={styles.tagsList}>
-								{tags.map((t) => (
-									<View key={t} style={styles.tag}>
-										<Text style={styles.tagText}>{t}</Text>
-									</View>
-								))}
+								{tags.map((t) => {
+									const isService = defaultTagNames.slice(6).includes(t);
+									return (
+										<View key={t} style={[styles.tag, isService && styles.tagService]}>
+											<Text style={[styles.tagText, isService && styles.tagServiceText]}>{t}</Text>
+										</View>
+									);
+								})}
 							</View>
 						)}
 					</View>
@@ -137,7 +144,6 @@ export default function ProfileScreen() {
 				transparent={false}
 				visible={modalVisible}
 				onRequestClose={() => {
-					// cancelar alterações e fechar
 					setBioDraft(bio);
 					setCityDraft(city);
 					setSelectedTags(new Set(tags));
@@ -151,7 +157,6 @@ export default function ProfileScreen() {
 						<View style={styles.modalHeader}>
 							<TouchableOpacity
 								onPress={() => {
-									// cancelar alterações e fechar
 									setBioDraft(bio);
 									setCityDraft(city);
 									setSelectedTags(new Set(tags));
@@ -248,25 +253,41 @@ export default function ProfileScreen() {
 							<View style={styles.section}>
 								<Text style={styles.tagsHeader}>Tags</Text>
 								<View style={styles.modalTagsGrid}>
-									{defaultTagNames.map((name) => {
+									{defaultTagNames.map((name, idx) => {
 										const selected = selectedTags.has(name);
+										const isCargo = idx < 6;
 										return (
 											<TouchableOpacity
 												key={name}
-												style={[styles.modalTag, selected && styles.modalTagSelected]}
+												style={[
+													styles.modalTag,
+													selected && (isCargo ? styles.modalTagSelected : styles.modalTagServiceSelected),
+												]}
 												onPress={() => {
 													const next = new Set(selectedTags);
 													if (next.has(name)) {
 														next.delete(name);
-													} else if (next.size < 3) {
-														next.add(name);
-													} else {
-														return; // limite de 3 tags
+														setSelectedTags(next);
+														return;
 													}
+
+													// limites: até 2 cargos (0..5) e até 1 serviço (6..8)
+													if (isCargo) {
+														const currentCargoCount = defaultTagNames.slice(0, 6).filter((n) => next.has(n)).length;
+														if (currentCargoCount >= 2) return;
+													} else {
+														const currentServiceCount = defaultTagNames.slice(6).filter((n) => next.has(n)).length;
+														if (currentServiceCount >= 1) return;
+													}
+
+													next.add(name);
 													setSelectedTags(next);
 												}}
 											>
-												<Text style={[styles.modalTagText, selected && styles.modalTagTextSelected]}>{name}</Text>
+												<Text style={[
+													styles.modalTagText,
+													selected && (isCargo ? styles.modalTagTextSelected : styles.modalTagTextServiceSelected),
+												]}>{name}</Text>
 											</TouchableOpacity>
 										);
 									})}
@@ -285,11 +306,9 @@ export default function ProfileScreen() {
 									]}
 									pointerEvents={selectedTags.size > 0 ? 'auto' : 'none'}
 								>
-									<Text style={styles.tagsCounterText}>{selectedTags.size}/3</Text>
+									<Text style={styles.tagsCounterText}>Cargos: {cargoCount}/2 · Serviço: {serviceCount}/1</Text>
 								</Animated.View>
 							</View>
-
-							{/* sem botão Salvar: confirmação via ícone de check no header */}
 						</ScrollView>
 					</KeyboardAvoidingView>
 				</SafeAreaView>
@@ -305,7 +324,7 @@ const styles = StyleSheet.create({
 	},
 	bannerWrapper: {
 		width: '100%',
-		height: 140, // reduzido de 200 para 140
+		height: 140,
 		backgroundColor: '#2a2a2a',
 	},
 	banner: {
@@ -314,19 +333,18 @@ const styles = StyleSheet.create({
 	},
 	profileWrapper: {
 		alignItems: 'center',
-		paddingTop: 0, // ajustado
-		marginTop: 0,  // ajustado para fluxo normal; avatar fará a sobreposição
+		paddingTop: 0,
+		marginTop: 0,
 	},
 	avatarContainer: {
 		width: 140,
 		height: 140,
 		borderRadius: 70,
-		borderWidth: 0,               // sem borda
+		borderWidth: 0,
 		borderColor: 'transparent',
 		overflow: 'hidden',
-		marginTop: -70, // metade da altura do avatar -> metade sobre o banner, metade fora
-		backgroundColor: '#FFFFFF',   // fundo branco para o avatar/placeholder
-		// sombra mais sutil
+		marginTop: -70,
+		backgroundColor: '#FFFFFF',
 		shadowColor: '#000',
 		shadowOffset: { width: 0, height: 2 },
 		shadowOpacity: 0.12,
@@ -341,25 +359,23 @@ const styles = StyleSheet.create({
 		flex: 1,
 		justifyContent: 'center',
 		alignItems: 'center',
-		backgroundColor: '#FFFFFF', // fundo branco do placeholder
+		backgroundColor: '#FFFFFF',
 	},
 	infoContainer: {
 		marginTop: 16,
 		alignItems: 'center',
 		paddingHorizontal: 20,
 	},
-
-	// novos estilos ajustados
 	metaRow: {
 		flexDirection: 'row',
 		alignItems: 'center',
-		marginTop: 2,     // mais próximo do nome
-		marginBottom: 6,  // pequeno espaço antes da bio
+		marginTop: 2,
+		marginBottom: 6,
 	},
 	metaText: {
-		color: 'rgba(245,245,245,0.45)', // menos destaque
-		fontSize: 13,                    // um pouco menor
-		fontWeight: '400',               // peso mais leve
+		color: 'rgba(245,245,245,0.45)',
+		fontSize: 13,
+		fontWeight: '400',
 	},
 	metaSeparator: {
 		color: 'rgba(245,245,245,0.45)',
@@ -370,17 +386,16 @@ const styles = StyleSheet.create({
 		fontSize: 14,
 		textAlign: 'center',
 		marginHorizontal: 12,
-		marginTop: 10,   // espaço um pouco maior antes da biografia
+		marginTop: 10,
 		marginBottom: 12,
 		lineHeight: 20,
 	},
-
 	title: {
 		color: '#fff',
 		fontSize: 24,
 		fontWeight: '700',
 		textAlign: 'center',
-		marginBottom: 2, // reduzido para aproximar a meta do nome
+		marginBottom: 2,
 	},
 	desc: {
 		color: '#b0b0b0',
@@ -389,57 +404,55 @@ const styles = StyleSheet.create({
 		marginBottom: 12,
 	},
 	editButton: {
-		backgroundColor: '#FFFFFF', // fundo branco
-		paddingHorizontal: 12,      // reduzido (antes 24)
-		paddingVertical: 8,         // reduzido (antes 12)
-		borderRadius: 20,           
-		marginTop: 12,
-		width: '40%',               // menor (antes 60%)
+		backgroundColor: '#FFFFFF',
+		paddingHorizontal: 12,
+		paddingVertical: 8,
+		borderRadius: 20,
+		width: '40%',
 		alignItems: 'center',
 	},
 	editButtonText: {
 		color: '#000000',           
 		fontWeight: '700',
-		fontSize: 14,               // reduzido (antes 16)
+		fontSize: 14,
 	},
-
 	modalOverlay: {
 		flex: 1,
-		backgroundColor: 'rgba(0,0,0,0.8)', // fundo escuro cobrindo a tela inteira
+		backgroundColor: 'rgba(0,0,0,0.8)',
 		justifyContent: 'center',
 		alignItems: 'center',
-		padding: 0, // remove padding para o modal poder ocupar toda a área
+		padding: 0,
 	},
 	modalCard: {
 		flex: 1,
 		width: '100%',
 		height: '100%',
 		backgroundColor: '#1E1E1E',
-		borderRadius: 0, // full screen - remove radius para preencher
+		borderRadius: 0,
 		overflow: 'hidden',
 	},
 	modalScrollContent: {
-		paddingHorizontal: 16, // mantém espaçamentos internos como antes
+		paddingHorizontal: 16,
 		paddingVertical: 8,
-		paddingTop: 8,        // reduzido para aproximar conteúdo do topo
-		paddingBottom: 96,    // espaço extra para não cortar botão de salvar
+		paddingTop: 8,
+		paddingBottom: 96,
 	},
 	modalHeader: {
 		flexDirection: 'row',
-		justifyContent: 'flex-start', // mantém X à esquerda
+		justifyContent: 'flex-start',
 		alignItems: 'center',
 		paddingHorizontal: 12,
 		paddingVertical: 12,
 		borderBottomWidth: 1,
 		borderBottomColor: '#2a2a2a',
 		backgroundColor: '#1E1E1E',
-		position: 'relative', // permite título absoluto centralizado
+		position: 'relative',
 	},
 	modalTitle: {
 		position: 'absolute',
 		left: 0,
 		right: 0,
-		textAlign: 'center', // título centralizado dentro do header
+		textAlign: 'center',
 		fontSize: 18,
 		fontWeight: '700',
 		color: '#F5F5F5',
@@ -467,18 +480,17 @@ const styles = StyleSheet.create({
 		paddingVertical: 6,
 		zIndex: 2,
 	},
-
 	section: {
 		paddingHorizontal: 16,
-		paddingVertical: 12,        // reduzido para compactar conteúdo
+		paddingVertical: 12,
 		backgroundColor: '#1E1E1E',
-		alignItems: 'center',       // centraliza título e botão
+		alignItems: 'center',
 	},
 	sectionTitle: {
 		fontSize: 16,
 		fontWeight: '700',
 		color: '#F5F5F5',
-		marginBottom: 10,           // reduzido (antes 18) para diminuir distância
+		marginBottom: 10,
 	},
 	sectionDesc: {
 		fontSize: 13,
@@ -491,13 +503,13 @@ const styles = StyleSheet.create({
 		paddingHorizontal: 16,
 		paddingVertical: 12,
 		borderRadius: 8,
-		marginTop: 8,               // reduzido (antes 12) para diminuir distância
-		width: '80%',              // reduzido para diminuir largura dos botões principais
+		marginTop: 8,
+		width: '80%',
 		maxWidth: 240,
 		alignItems: 'center',
 	},
 	sectionButtonText: {
-		color: '#000000',           // texto preto
+		color: '#000000',
 		fontWeight: '700',
 		fontSize: 15,
 	},
@@ -509,21 +521,18 @@ const styles = StyleSheet.create({
 		width: '92%',
 		maxWidth: 520,
 		alignSelf: 'center',
-		paddingVertical: 10, // ainda mais fino
+		paddingVertical: 10,
 		minHeight: 40,
-		justifyContent: 'center', // centraliza verticalmente o conteúdo
+		justifyContent: 'center',
 	},
 	divider: {
 		height: 1,
 		backgroundColor: '#2a2a2a',
-		width: '100%',           // ocupa a largura total do card
+		width: '100%',
 		alignSelf: 'center',
-		// compensa o paddingHorizontal das sections para ficar alinhada às bordas do card
 		marginHorizontal: -16,
 		marginVertical: 8,
 	},
-
-	// novos estilos para read-only e biografia
 	readOnlyRow: {
 		width: '100%',
 		flexDirection: 'row',
@@ -541,8 +550,8 @@ const styles = StyleSheet.create({
 	},
 	bioInput: {
 		width: '100%',
-		minHeight: 96,   // aumentado levemente
-		maxHeight: 180,  // aumentado levemente
+		minHeight: 96,
+		maxHeight: 180,
 		backgroundColor: '#2A2A2A',
 		color: '#F5F5F5',
 		borderRadius: 8,
@@ -552,7 +561,7 @@ const styles = StyleSheet.create({
 	},
 	bioInputWrapper: {
 		width: '100%',
-		position: 'relative', // necessário para posicionar contador absoluto
+		position: 'relative',
 	},
 	bioCounter: {
 		position: 'absolute',
@@ -560,10 +569,8 @@ const styles = StyleSheet.create({
 		bottom: 10,
 		flexDirection: 'row',
 		alignItems: 'center',
-		gap: 6,
 		paddingHorizontal: 6,
 		paddingVertical: 2,
-		// leve fundo para legibilidade (opcional)
 		backgroundColor: 'transparent',
 	},
 	bioCounterText: {
@@ -572,10 +579,10 @@ const styles = StyleSheet.create({
 		marginLeft: 6,
 	},
 	bioCounterAlert: {
-		color: '#E76F51', // cor de alerta quando atinge limite
+		color: '#E76F51',
 	},
 	saveButton: {
-		marginTop: 16,            // reduzido para aproximar o botão do conteúdo
+		marginTop: 16,
 		alignSelf: 'center',
 		backgroundColor: '#E76F51',
 		paddingHorizontal: 18,
@@ -585,7 +592,7 @@ const styles = StyleSheet.create({
 		maxWidth: 220,
 	},
 	saveButtonDisabled: {
-		opacity: 0.5, // mantém a mesma cor, mas com opacidade para indicar estado desabilitado
+		opacity: 0.5,
 	},
 	saveButtonText: {
 		color: '#fff',
@@ -593,42 +600,36 @@ const styles = StyleSheet.create({
 		textAlign: 'center',
 	},
 	saveButtonTextDisabled: {
-		color: '#fff', // mantém branco; a opacidade do botão fará o efeito visual
+		color: '#fff',
 	},
-
-	// estilos para small sections (botões/textos menores e mais próximos)
 	smallSection: {
-		paddingVertical: 6, // reduzido para compactar
-		marginTop: 8,       // reduzido
-		marginBottom: 8,    // reduzido
+		paddingVertical: 6,
+		marginTop: 8,
+		marginBottom: 8,
 	},
 	compactSection: {
 		paddingVertical: 6,
 		marginTop: 4,
 		marginBottom: 4,
-		alignItems: 'stretch', // permite linha ocupar 100%
+		alignItems: 'stretch',
 	},
 	smallSectionTitle: {
 		fontSize: 14,
-		marginBottom: 6, // aumenta a distância entre o texto e o botão
+		marginBottom: 6,
 	},
 	smallSectionButton: {
 		paddingHorizontal: 12,
 		paddingVertical: 8,
 		width: '75%',
 		maxWidth: 220,
-		marginTop: 6, // aumenta o espaçamento superior para acompanhar o título
+		marginTop: 6,
 	},
 	smallSectionButtonText: {
 		fontSize: 12,
 	},
-
-	// gap específico entre a seção de capa e a próxima seção
 	smallSectionGap: {
 		marginBottom: 12,
 	},
-
-	// botões de fotos lado a lado
 	photoButtonsRow: {
 		flexDirection: 'column',
 		width: '100%',
@@ -642,7 +643,7 @@ const styles = StyleSheet.create({
 		alignItems: 'center',
 		minHeight: 44,
 		width: '100%',
-		marginVertical: 6, // ficam colados verticalmente com pequena folga
+		marginVertical: 6,
 	},
 	photoButtonText: {
 		color: '#000000',
@@ -650,8 +651,6 @@ const styles = StyleSheet.create({
 		fontSize: 14,
 		textAlign: 'center',
 	},
-
-	// seção separada com nome + meta
 	profileInfoSection: {
 		paddingHorizontal: 16,
 		paddingVertical: 12,
@@ -662,7 +661,7 @@ const styles = StyleSheet.create({
 		color: '#F5F5F5',
 		fontSize: 16,
 		fontWeight: '700',
-		marginBottom: 12, // espaço maior entre nome e a linha de idade/cidade
+		marginBottom: 12,
 	},
 	profileInfoMeta: {
 		flexDirection: 'row',
@@ -687,12 +686,12 @@ const styles = StyleSheet.create({
 		textAlign: 'center',
 	},
 	tagsContainer: {
-		alignSelf: 'stretch',     // ocupa toda a largura do container pai
-		marginHorizontal: 5,     // folga lateral dentro do pai
+		alignSelf: 'stretch',
+		marginHorizontal: 5,
 		backgroundColor: '#2A2A2A',
 		paddingVertical: 13,
 		borderRadius: 20,
-		marginTop: 24,            // distancia maior do botão "Editar Perfil"
+		marginTop: 24,
 		justifyContent: 'center',
 		alignItems: 'center',
 	},
@@ -704,21 +703,26 @@ const styles = StyleSheet.create({
 		flexDirection: 'row',
 		flexWrap: 'wrap',
 		justifyContent: 'center',
-		gap: 8,
 	},
 	tag: {
 		backgroundColor: '#E76F51',
 		paddingHorizontal: 10,
 		paddingVertical: 6,
 		borderRadius: 16,
+			marginHorizontal: 4,
+			marginVertical: 4,
+	},
+	tagService: {
+		backgroundColor: '#FFFFFF',
 	},
 	tagText: {
 		color: '#fff',
 		fontWeight: '700',
 		fontSize: 12,
 	},
-
-	// novos estilos para o modal
+	tagServiceText: {
+		color: '#111',
+	},
 	tagsHeader: {
 		color: '#F5F5F5',
 		fontWeight: '700',
@@ -733,22 +737,22 @@ const styles = StyleSheet.create({
 		flexWrap: 'wrap',
 		justifyContent: 'space-between',
 		paddingHorizontal: 8,
-		// leve aumento no espaço entre colunas mantendo 3 por linha
-		columnGap: 6,
-		rowGap: 8,
 	},
 	modalTag: {
-		backgroundColor: '#4a4a4a', // cor sem destaque
+		backgroundColor: '#4a4a4a',
 		paddingVertical: 8,
 		paddingHorizontal: 6,
 		borderRadius: 12,
-		width: '32%',              // levemente menor para comportar o gap maior
+		width: '32%',
 		justifyContent: 'center',
 		alignItems: 'center',
 		marginBottom: 8,
 	},
 	modalTagSelected: {
-		backgroundColor: '#E76F51', // laranja quando selecionada
+		backgroundColor: '#E76F51',
+	},
+	modalTagServiceSelected: {
+		backgroundColor: '#FFFFFF',
 	},
 	modalTagText: {
 		color: '#dcdcdc',
@@ -756,6 +760,9 @@ const styles = StyleSheet.create({
 	},
 	modalTagTextSelected: {
 		color: '#fff',
+	},
+	modalTagTextServiceSelected: {
+		color: '#111',
 	},
 	tagsCounterWrapper: {
 		alignItems: 'center',

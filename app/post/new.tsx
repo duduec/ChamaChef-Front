@@ -29,8 +29,8 @@ export default function NewPostScreen() {
         <Text style={{ color: '#fff', fontSize: 16, marginBottom: 16, textAlign: 'center' }}>
           Faça login para criar uma nova publicação.
         </Text>
-        <View style={{ flexDirection: 'row', gap: 12 }}>
-          <TouchableOpacity onPress={() => router.replace('/login')} style={{ backgroundColor: '#fff', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 8 }}>
+        <View style={{ flexDirection: 'row' }}>
+          <TouchableOpacity onPress={() => router.replace('/login')} style={{ backgroundColor: '#fff', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 8, marginRight: 12 }}>
             <Text style={{ color: '#111', fontWeight: '700' }}>Ir para login</Text>
           </TouchableOpacity>
           <TouchableOpacity onPress={() => router.replace('/(tabs)/home')} style={{ borderColor: '#fff', borderWidth: 1, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 8 }}>
@@ -163,7 +163,6 @@ export default function NewPostScreen() {
         </TouchableOpacity>
         {userType !== 'chef' && (
           <View style={{ marginTop: 16 }}>
-            <Text style={styles.subtitle}>Selecione as tags:</Text>
             {/* Adicione aqui seu componente de tags, ex: TagsSelector */}
           </View>
         )}
@@ -185,15 +184,15 @@ const styles = StyleSheet.create({
   },
   headerActions: {
     flexDirection: 'row',
-    justifyContent: 'flex-start', 
+    justifyContent: 'space-between',
+    alignItems: 'center',
     width: '100%',
     position: 'absolute',
     left: 0,
     right: 0,
     bottom: -30,
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
     zIndex: 2,
-    gap: 200, 
   },
   headerButton: {
     paddingVertical: 6,
@@ -210,6 +209,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#fff',
     borderRadius: 26,
+    marginRight: 8,
   },
   headerButtonText: {
     fontWeight: 'bold',
@@ -233,15 +233,16 @@ const styles = StyleSheet.create({
     backgroundColor: '#2A2A2A',
     color: '#fff',
     padding: 12,
+    paddingTop: 12,
     borderRadius: 10,
     minHeight: 140, 
     textAlignVertical: 'top',
-    marginTop: 60,
-    paddingLeft: 32, 
+    marginTop: 48,
+    paddingLeft: 12,
   },
   imageBox: {
     backgroundColor: 'rgba(42,42,42,0.3)',
-    marginTop: 32,
+    marginTop: 20,
     flex: 1,
     borderRadius: 10,
     justifyContent: 'center',

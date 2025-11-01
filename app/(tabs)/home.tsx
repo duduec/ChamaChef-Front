@@ -11,7 +11,6 @@ import {
   Modal,
   PanResponder,
   Platform,
-  RefreshControl,
   Animated as RNAnimated,
   ScrollView,
   Share,
@@ -19,7 +18,7 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
-  View,
+  View
 } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { useAuth } from '../../contexts/AuthContext';
@@ -38,7 +37,7 @@ type Comment = {
   id: string;
   userName: string;
   text: string;
-  createdAt: string; // ISO
+  createdAt: string;
 };
 
 export default function HomeScreen() {
@@ -73,13 +72,21 @@ export default function HomeScreen() {
   const [commentsModalAnim] = useState(new RNAnimated.Value(0));
   const [currentCommentsPostId, setCurrentCommentsPostId] = useState<string | null>(null);
   const commentsDragY = React.useRef(new RNAnimated.Value(0)).current;
-  const sendBtnAnim = React.useRef(new RNAnimated.Value(0)).current; // animação do botão de enviar
+  const sendBtnAnim = React.useRef(new RNAnimated.Value(0)).current;
   const [kbHeight, setKbHeight] = useState(0);
   const { height: SCREEN_HEIGHT } = Dimensions.get('window');
   const SHEET_HEIGHT = Math.round(SCREEN_HEIGHT * 0.5);
   const [commentText, setCommentText] = useState('');
   const [commentsByPost, setCommentsByPost] = useState<{ [postId: string]: Comment[] }>({});
   const [commentsLoadingByPost, setCommentsLoadingByPost] = useState<{ [postId: string]: boolean }>({});
+  const refreshSpin = React.useRef(new RNAnimated.Value(0)).current;
+  const pullProgress = React.useRef(new RNAnimated.Value(0)).current; 
+  const [pullY, setPullY] = useState(0);
+  const lastPullYRef = React.useRef(0);
+  const refreshBounce = React.useRef(new RNAnimated.Value(0)).current;
+  const refreshVisibility = React.useRef(new RNAnimated.Value(0)).current;
+  const [mountedRefresh, setMountedRefresh] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
 
   const commentsPanResponder = React.useRef(
     PanResponder.create({
@@ -156,6 +163,33 @@ export default function HomeScreen() {
     fetchPosts();
   }, [fetchPosts]);
 
+  // Controla montagem do indicador (sem animação de aparecer/sumir)
+  useEffect(() => {
+    const APPEAR_THRESHOLD = 80;
+    const shouldShow = refreshing || (isDragging && pullY >= APPEAR_THRESHOLD);
+    setMountedRefresh(shouldShow);
+  }, [refreshing, pullY, isDragging]);
+
+  // Animação de rotação do indicador de refresh (chef com círculo girando)
+  useEffect(() => {
+    let loop: RNAnimated.CompositeAnimation | undefined;
+    if (refreshing) {
+      refreshSpin.setValue(0);
+      loop = RNAnimated.loop(
+        RNAnimated.timing(refreshSpin, {
+          toValue: 1,
+          duration: 900,
+          easing: Easing.linear,
+          useNativeDriver: true,
+        })
+      );
+      loop.start();
+    }
+    return () => {
+      loop?.stop?.();
+    };
+  }, [refreshing]);
+
   useEffect(() => {
     // Inicializa o contador de likes para cada post (agora: 0)
     const initialCounts: { [postId: string]: number } = {};
@@ -203,10 +237,13 @@ export default function HomeScreen() {
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
-    if (scrollRef.current) {
-      scrollRef.current.scrollTo({ y: 0, animated: true });
-    }
-    const minTime = new Promise(resolve => setTimeout(resolve, 2000));
+    // Animação de bounce: desce levemente e volta
+    RNAnimated.sequence([
+      RNAnimated.timing(refreshBounce, { toValue: 10, duration: 120, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+      RNAnimated.timing(refreshBounce, { toValue: 0, duration: 220, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+    ]).start();
+    // Não força scroll para o topo para evitar travadinhas
+    const minTime = new Promise(resolve => setTimeout(resolve, 1000));
     const fetchPromise = fetchPosts();
     Promise.all([minTime, fetchPromise]).then(() => {
       setRefreshing(false);
@@ -285,7 +322,6 @@ export default function HomeScreen() {
 
   // Componente customizado: sino Feather idêntico, animando só o badalo
   const BellAnimated = ({ size = 24, color = '#fff', badaloTranslateX = 0 }: { size?: number, color?: string, badaloTranslateX?: any }) => {
-    // Feather bell: badalo em (12, 20) no viewBox 24x24
     const left = (size * 12) / 24 - 2;
     const top = (size * 20) / 24 - 2; 
     return (
@@ -556,7 +592,7 @@ export default function HomeScreen() {
       easing: Easing.out(Easing.ease),
     }).start();
 
-    // tenta carregar comentários (se o backend existir), senão mantém vazio
+    // tenta carregar comentários
     setCommentsLoadingByPost(prev => ({ ...prev, [postId]: true }));
     (async () => {
       try {
@@ -611,13 +647,11 @@ export default function HomeScreen() {
     try {
       await api.post(`/posts/${postId}/comments`, { text });
     } catch (_e) {
-      // mantém otimista por ora; em caso de erro poderíamos remover
     }
   };
 
   useEffect(() => {
     setMenuActive(false); 
-    // Não tente atualizar estado após desmontar
     return () => {};
   }, []);
 
@@ -752,19 +786,86 @@ export default function HomeScreen() {
       <TouchableOpacity style={styles.closeButton} onPress={() => router.replace('/')}>
         <Text style={styles.closeButtonText}>×</Text>
       </TouchableOpacity>
-      <ScrollView
-        ref={scrollRef}
-        contentContainerStyle={styles.scrollContent}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor="#fff"
-            colors={["#fff"]}
-          />
-        }
-        scrollEnabled={!showModal && !showNotificationModal && !showCommentsModal}
-      >
+      <RNAnimated.View style={{ flex: 1, transform: [{ translateY: refreshBounce }] }}>
+        <ScrollView
+          ref={scrollRef}
+          contentContainerStyle={styles.scrollContent}
+          alwaysBounceVertical={true}
+          onScrollBeginDrag={() => setIsDragging(true)}
+          onScroll={({ nativeEvent }) => {
+            const y = nativeEvent?.contentOffset?.y ?? 0;
+            if (y < 0) {
+              const MAX_PULL = 160; 
+              const d = Math.min(Math.abs(y), MAX_PULL);
+              if (Math.abs(d - lastPullYRef.current) > 2) {
+                setPullY(d);
+                lastPullYRef.current = d;
+              }
+              pullProgress.setValue(d / MAX_PULL);
+            } else {
+              if (pullY !== 0) {
+                setPullY(0);
+                lastPullYRef.current = 0;
+              }
+              pullProgress.setValue(0);
+            }
+          }}
+          onScrollEndDrag={() => {
+            setIsDragging(false);
+            const TRIGGER = 120;
+            if (!refreshing && pullY >= TRIGGER) {
+              onRefresh();
+            }
+          }}
+          scrollEventThrottle={16}
+          scrollEnabled={!showModal && !showNotificationModal && !showCommentsModal}
+        >
+        {/* Indicador customizado no topo do conteúdo (mesma área do RefreshControl) */}
+        {mountedRefresh && (
+          <View
+            style={[
+              styles.refreshHeader,
+              {
+                height: refreshing ? 84 : 76, 
+                paddingTop: refreshing ? 20 : 12,
+              },
+            ]}
+          >
+            <RNAnimated.View
+              style={{
+                width: 64,
+                height: 64,
+                alignItems: 'center',
+                justifyContent: 'center',
+                overflow: 'visible',
+                marginTop: 0,
+              }}
+            >
+              {/* imagem do chef */}
+              <Image
+                source={require('../../assets/images/Chef.png')}
+                style={{ width: 36, height: 36, borderRadius: 18 }}
+                resizeMode="contain"
+              />
+              {/* círculo girando (arco) */}
+              <RNAnimated.View
+                style={{
+                  position: 'absolute',
+                  width: 52,
+                  height: 52,
+                  borderRadius: 26,
+                  borderWidth: 2,
+                  borderColor: 'transparent',
+                  borderTopColor: '#E76F51',
+                  transform: [{ rotate: (refreshing
+                    ? refreshSpin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] })
+                    : pullProgress.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '270deg'] })
+                  ) }],
+                }}
+              />
+            </RNAnimated.View>
+          </View>
+  )}
         {posts.map((post, idx) => {
           const isFirst = idx === 0;
           const onlyImage = !!post.imageUrl && (!post.caption || post.caption.trim() === '');
@@ -772,12 +873,9 @@ export default function HomeScreen() {
           const fireColor = isGuest ? '#888' : (userFires[post.id] ? '#E76F51' : '#fff');
           const likeCountValue = likeCounts[post.id] ?? 0;
           const likeDisplay = likeCountValue > 99 ? '99+' : String(likeCountValue);
-          const likeLen = likeDisplay.length; // 1, 2, ou 3+
-          // Largura responsiva para manter o ícone de comentários mais próximo: 0 (sem curtidas), 18 (1 dígito), 24 (2 dígitos), 32 (99+)
+          const likeLen = likeDisplay.length;
           const counterWidth = (likeCountValue === 0) ? 0 : (likeLen >= 3 ? 32 : likeLen === 2 ? 24 : 18);
-          // Aproximar um pouco o contador do ícone de curtida quando houver curtidas
           const counterMarginLeft = likeCountValue > 0 ? -1 : 0;
-          // Margem do botão de comentários: 0 (1 dígito), 0 (2 dígitos), 1 (99+), 2 (sem curtidas)
           const commentMarginLeft = (likeCountValue === 0)
             ? 2
             : (likeLen === 1 || likeLen === 2)
@@ -901,7 +999,8 @@ export default function HomeScreen() {
             <Text style={styles.feedEndText}>a cozinha fechou</Text>
           </View>
         )}
-      </ScrollView>
+        </ScrollView>
+      </RNAnimated.View>
       {/* Modal de Comentários: bottom sheet cobrindo da base até metade da tela */}
       {showCommentsModal && (
         <Modal visible={true} transparent animationType="none" onRequestClose={handleCloseCommentsModal}>
@@ -1214,7 +1313,7 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: 'rgba(255,255,255,0.08)',
     width: '100%',
-    marginTop: 12, // "mais em baixo" do título
+    marginTop: 12,
     marginBottom: 8,
   },
   commentItemRow: {
@@ -1242,12 +1341,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   commentInputSection: {
-    backgroundColor: '#1E1E1E', // cinza mais escuro do app
-    marginHorizontal: -16,      // expande para as bordas do sheet
+    backgroundColor: '#1E1E1E', 
+    marginHorizontal: -16,    
     paddingHorizontal: 16,
-    paddingTop: 18,             // sobe mais o bloco cinza acima do input
-    paddingBottom: 24,          // sobe mais o input em relação à borda inferior
-    marginBottom: -12,          // estende o fundo até a borda inferior do sheet (cobre padding do container)
+    paddingTop: 18,             
+    paddingBottom: 24,
+    marginBottom: -12,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: 'rgba(255,255,255,0.06)',
   },
@@ -1264,11 +1363,10 @@ const styles = StyleSheet.create({
     height: 44,
     borderRadius: 22,
     paddingHorizontal: 12,
-    paddingRight: 44, // espaço para o botão de enviar embutido
+    paddingRight: 44,
     backgroundColor: '#2E2E2E',
     color: '#fff',
   },
-  // commentSendButton removido (botão agora é embutido no input)
   feedEnd: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -1278,13 +1376,27 @@ const styles = StyleSheet.create({
     color: '#aaa',
     fontSize: 14,
   },
+  refreshOverlay: {
+    position: 'absolute',
+    top: 96,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    zIndex: 5,
+  },
+  refreshHeader: {
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingBottom: 0,
+    overflow: 'visible',
+  },
 });
 
-// Utilitário simples para tempo relativo em pt-BR
 function relativeTime(isoDate: string) {
   const now = Date.now();
   const t = new Date(isoDate).getTime();
-  const diff = Math.max(0, Math.floor((now - t) / 1000)); // em segundos
+  const diff = Math.max(0, Math.floor((now - t) / 1000));
   if (diff < 5) return 'agora';
   if (diff < 60) return `${diff}s`;
   const m = Math.floor(diff / 60);
