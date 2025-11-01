@@ -72,6 +72,7 @@ export default function HomeScreen() {
   const [commentsModalAnim] = useState(new RNAnimated.Value(0));
   const [currentCommentsPostId, setCurrentCommentsPostId] = useState<string | null>(null);
   const commentsDragY = React.useRef(new RNAnimated.Value(0)).current;
+  const sendBtnAnim = React.useRef(new RNAnimated.Value(0)).current; // animação do botão de enviar
   const { height: SCREEN_HEIGHT } = Dimensions.get('window');
   const SHEET_HEIGHT = Math.round(SCREEN_HEIGHT * 0.5);
   const [commentText, setCommentText] = useState('');
@@ -111,6 +112,17 @@ export default function HomeScreen() {
       },
     })
   ).current;
+
+  // Anima o botão de enviar (aparecer/sumir)
+  useEffect(() => {
+    const visible = commentText.trim().length > 0;
+    RNAnimated.timing(sendBtnAnim, {
+      toValue: visible ? 1 : 0,
+      duration: 180,
+      useNativeDriver: true,
+      easing: Easing.out(Easing.ease),
+    }).start();
+  }, [commentText]);
 
   const fetchPosts = useCallback(async () => {
     setLoading(true);
@@ -942,15 +954,26 @@ export default function HomeScreen() {
                       returnKeyType="send"
                       onSubmitEditing={handleSendComment}
                     />
-                    {commentText.trim().length > 0 && (
+                    <RNAnimated.View
+                      style={{
+                        position: 'absolute',
+                        right: 12,
+                        top: 14,
+                        opacity: sendBtnAnim,
+                        transform: [{ scale: sendBtnAnim.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }],
+                      }}
+                      pointerEvents={commentText.trim().length > 0 ? 'auto' : 'none'}
+                    >
                       <TouchableOpacity
                         onPress={handleSendComment}
                         activeOpacity={0.7}
-                        style={{ position: 'absolute', right: 12, top: '50%', marginTop: -11 }}
+                        disabled={commentText.trim().length === 0}
                       >
-                        <Ionicons name="paper-plane" size={22} color="#E76F51" />
+                        <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: '#E76F51', alignItems: 'center', justifyContent: 'center' }}>
+                          <Ionicons name="arrow-up" size={18} color="#fff" />
+                        </View>
                       </TouchableOpacity>
-                    )}
+                    </RNAnimated.View>
                   </View>
                 </View>
               </KeyboardAvoidingView>
