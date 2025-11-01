@@ -864,7 +864,11 @@ export default function HomeScreen() {
                   activeOpacity={0.7}
                   style={[styles.actionButton, { marginLeft: commentMarginLeft }]}
                 >
-                  <Feather name="message-circle" size={24} color="#fff" />
+                  {((commentsByPost[post.id] ?? []).length > 0) ? (
+                    <Ionicons name="chatbubble-ellipses-outline" size={24} color="#fff" />
+                  ) : (
+                    <Ionicons name="chatbubble-outline" size={24} color="#fff" />
+                  )}
                 </TouchableOpacity>
 
                 {/* Interesse (fogo) */}
