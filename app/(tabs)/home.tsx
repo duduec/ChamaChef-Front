@@ -896,6 +896,11 @@ export default function HomeScreen() {
             </View>
           );
         })}
+        {posts.length > 0 && (
+          <View style={styles.feedEnd}>
+            <Text style={styles.feedEndText}>a cozinha fechou</Text>
+          </View>
+        )}
       </ScrollView>
       {/* Modal de Comentários: bottom sheet cobrindo da base até metade da tela */}
       {showCommentsModal && (
@@ -1037,7 +1042,7 @@ const styles = StyleSheet.create({
     zIndex: 300,
   },
   scrollContent: {
-    paddingBottom: 100,
+    paddingBottom: 12,
     paddingHorizontal: 0,
   },
   post: {
@@ -1264,6 +1269,15 @@ const styles = StyleSheet.create({
     color: '#fff',
   },
   // commentSendButton removido (botão agora é embutido no input)
+  feedEnd: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 6,
+  },
+  feedEndText: {
+    color: '#aaa',
+    fontSize: 14,
+  },
 });
 
 // Utilitário simples para tempo relativo em pt-BR
