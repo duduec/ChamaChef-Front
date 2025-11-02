@@ -630,6 +630,10 @@ export default function HomeScreen() {
   };
 
   const handleSendComment = async () => {
+    // Bloqueia envio para usuários visitantes
+    if (isGuest) {
+      return;
+    }
     const text = commentText.trim();
     if (!text || !currentCommentsPostId) return;
     const postId = currentCommentsPostId;
@@ -958,14 +962,15 @@ export default function HomeScreen() {
 
                 {/* Comentários */}
                 <TouchableOpacity
-                  onPress={() => handleOpenCommentsModal(post.id)}
-                  activeOpacity={0.7}
+                  onPress={() => { if (isGuest) return; handleOpenCommentsModal(post.id); }}
+                  activeOpacity={isGuest ? 1 : 0.7}
+                  disabled={isGuest}
                   style={[styles.actionButton, { marginLeft: commentMarginLeft }]}
                 >
                   {((commentsByPost[post.id] ?? []).length > 0) ? (
-                    <Ionicons name="chatbubble-ellipses-outline" size={24} color="#fff" />
+                    <Ionicons name="chatbubble-ellipses-outline" size={24} color={isGuest ? '#888' : '#fff'} />
                   ) : (
-                    <Ionicons name="chatbubble-outline" size={24} color="#fff" />
+                    <Ionicons name="chatbubble-outline" size={24} color={isGuest ? '#888' : '#fff'} />
                   )}
                 </TouchableOpacity>
 
@@ -1078,10 +1083,11 @@ export default function HomeScreen() {
                     <Ionicons name="person-circle-outline" size={32} color="#ccc" style={{ marginRight: 8 }} />
                     <TextInput
                       style={styles.commentInput}
-                      placeholder="Escreva um comentário..."
+                      placeholder={isGuest ? "Entre para comentar" : "Escreva um comentário..."}
                       placeholderTextColor="#888"
                       value={commentText}
                       onChangeText={setCommentText}
+                      editable={!isGuest}
                       returnKeyType="send"
                       onSubmitEditing={handleSendComment}
                     />
@@ -1090,15 +1096,15 @@ export default function HomeScreen() {
                         position: 'absolute',
                         right: 12,
                         top: 14,
-                        opacity: sendBtnAnim,
-                        transform: [{ scale: sendBtnAnim.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }],
+                        opacity: isGuest ? 0.4 : sendBtnAnim,
+                        transform: [{ scale: isGuest ? 1 : sendBtnAnim.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }],
                       }}
-                      pointerEvents={commentText.trim().length > 0 ? 'auto' : 'none'}
+                      pointerEvents={!isGuest && commentText.trim().length > 0 ? 'auto' : 'none'}
                     >
                       <TouchableOpacity
                         onPress={handleSendComment}
-                        activeOpacity={0.7}
-                        disabled={commentText.trim().length === 0}
+                        activeOpacity={isGuest ? 1 : 0.7}
+                        disabled={isGuest || commentText.trim().length === 0}
                       >
                         <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: '#E76F51', alignItems: 'center', justifyContent: 'center' }}>
                           <Ionicons name="arrow-up" size={18} color="#fff" />
@@ -1106,6 +1112,11 @@ export default function HomeScreen() {
                       </TouchableOpacity>
                     </RNAnimated.View>
                   </View>
+                  {isGuest && (
+                    <Text style={{ color: '#aaa', fontSize: 12, marginTop: 6 }}>
+                      Faça login ou crie uma conta para comentar.
+                    </Text>
+                  )}
                 </View>
               </KeyboardAvoidingView>
             </RNAnimated.View>
