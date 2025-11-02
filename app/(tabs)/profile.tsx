@@ -34,10 +34,23 @@ export default function ProfileScreen() {
 	// placeholders — futuramente virão da API
 	const [age] = useState('28 anos');
 	const [city, setCity] = useState('São Paulo');
-	const [bio, setBio] = useState('Uma pitada de criatividade, um toque de paixão e sua jornada começa no ChamaChef.');
+	const [bio, setBio] = useState('');
 	const [bioDraft, setBioDraft] = useState(bio);
 	const [cityDraft, setCityDraft] = useState(city);
 	const [tags, setTags] = useState<string[]>([]);
+	const [recentModalVisible, setRecentModalVisible] = useState(false);
+	const [chatText, setChatText] = useState('');
+	const chatSendAnim = useRef(new Animated.Value(0)).current;
+
+	useEffect(() => {
+		const toValue = chatText.trim().length > 0 ? 1 : 0;
+		Animated.timing(chatSendAnim, {
+			toValue,
+			duration: 180,
+			easing: Easing.out(Easing.quad),
+			useNativeDriver: true,
+		}).start();
+	}, [chatText]);
 
 	// default das 9 tags (nomes atualizados)
 	const defaultTagNames = [
@@ -87,7 +100,11 @@ export default function ProfileScreen() {
 						<Image source={{ uri: avatarUrl }} style={styles.avatar} />
 					) : (
 						<View style={styles.avatarPlaceholder}>
-							<Ionicons name="person" size={64} color="#1E1E1E" />
+							<Image
+								source={require('../../assets/images/Bigode.png')}
+								style={{ width: '95%', height: '95%' }}
+								resizeMode="contain"
+							/>
 						</View>
 					)}
 				</View>
@@ -102,8 +119,10 @@ export default function ProfileScreen() {
 						<Text style={styles.metaText}>{city}</Text>
 					</View>
 
-					{/* biografia (usa estado para permitir edição via modal) */}
-					<Text style={styles.bio}>{bio}</Text>
+					{/* biografia (exibida apenas se preenchida) */}
+					{bio?.trim().length > 0 ? (
+						<Text style={styles.bio}>{bio}</Text>
+					) : null}
 
 					{/* botão Editar Perfil agora inicializa rascunho e abre modal */}
 					<TouchableOpacity
@@ -118,11 +137,9 @@ export default function ProfileScreen() {
 						<Text style={styles.editButtonText}>Editar Perfil</Text>
 					</TouchableOpacity>
 
-					{/* container para tags — largo e fino com cor diferenciada */}
-					<View style={styles.tagsContainer}>
-						{tags.length === 0 ? (
-							<Text style={styles.tagsPlaceholder}>adicione as tags</Text>
-						) : (
+					{/* container de tags só aparece quando houver tags */}
+					{tags.length > 0 && (
+						<View style={styles.tagsContainer}>
 							<View style={styles.tagsList}>
 								{tags.map((t) => {
 									const isService = defaultTagNames.slice(6).includes(t);
@@ -133,11 +150,92 @@ export default function ProfileScreen() {
 									);
 								})}
 							</View>
-						)}
+						</View>
+					)}
+
+					{/* seção de Recentes */}
+					<View style={styles.recentSection}>
+						<Text style={styles.recentTitle}>Recentes</Text>
+						{/* mensagem centralizada no meio do bloco */}
+						<View style={styles.recentCenterOverlay} pointerEvents="none">
+							<Text style={styles.recentEmptyText}>Ainda não há itens no cardápio.</Text>
+						</View>
+						<View style={styles.recentBody}>
+							<TouchableOpacity
+								style={styles.recentMoreButton}
+								onPress={() => setRecentModalVisible(true)}
+								accessibilityRole="button"
+								accessibilityLabel="Ver recentes"
+								hitSlop={{ top: 6, bottom: 6, left: 8, right: 8 }}
+							>
+								<Text style={styles.recentMoreText}>...</Text>
+							</TouchableOpacity>
+						</View>
+					</View>
+
+					{/* campo de chat fino abaixo de Recentes */}
+					<View style={styles.chatBar}>
+						<Ionicons
+							name="chatbubble-outline"
+							size={20}
+							color="rgba(245,245,245,0.7)"
+							style={styles.chatIcon}
+						/>
+						<TextInput
+							style={styles.chatInput}
+							value={chatText}
+							onChangeText={setChatText}
+							placeholder="Envie uma mensagem..."
+							placeholderTextColor="rgba(245,245,245,0.45)"
+							returnKeyType="send"
+							onSubmitEditing={() => { /* por enquanto, sem ação de envio */ }}
+						/>
+						<Animated.View
+							style={{
+								opacity: chatSendAnim,
+								transform: [{ scale: chatSendAnim.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }],
+							}}
+							pointerEvents={chatText.trim().length > 0 ? 'auto' : 'none'}
+						>
+							<TouchableOpacity
+								style={styles.chatSendButton}
+								onPress={() => { /* por enquanto, sem ação de envio */ }}
+								accessibilityRole="button"
+								accessibilityLabel="Enviar mensagem"
+								hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+							>
+								<Ionicons name="arrow-up" size={18} color="#fff" />
+							</TouchableOpacity>
+						</Animated.View>
 					</View>
 
 				</View>
 			</View>
+
+			{/* Modal de Recentes */}
+			<Modal
+				visible={recentModalVisible}
+				transparent
+				animationType="fade"
+				onRequestClose={() => setRecentModalVisible(false)}
+			>
+				<View style={styles.modalOverlay}>
+					<View style={styles.recentModalCard}>
+						{/* Botão X no canto superior esquerdo */}
+						<TouchableOpacity
+							style={styles.recentModalCloseIcon}
+							onPress={() => setRecentModalVisible(false)}
+							accessibilityRole="button"
+							accessibilityLabel="Fechar"
+							hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+						>
+							<Ionicons name="close" size={22} color="#F5F5F5" />
+						</TouchableOpacity>
+						<Text style={styles.recentModalTitle}>Recentes</Text>
+						<Text style={styles.recentModalMessage}>Sem recentes.</Text>
+					</View>
+				</View>
+			</Modal>
 
 			<Modal
 				animationType="slide"
@@ -344,7 +442,7 @@ const styles = StyleSheet.create({
 		borderColor: 'transparent',
 		overflow: 'hidden',
 		marginTop: -70,
-		backgroundColor: '#FFFFFF',
+		backgroundColor: '#1E1E1E',
 		shadowColor: '#000',
 		shadowOffset: { width: 0, height: 2 },
 		shadowOpacity: 0.12,
@@ -359,11 +457,12 @@ const styles = StyleSheet.create({
 		flex: 1,
 		justifyContent: 'center',
 		alignItems: 'center',
-		backgroundColor: '#FFFFFF',
+		backgroundColor: '#1E1E1E',
 	},
 	infoContainer: {
 		marginTop: 16,
 		alignItems: 'center',
+		width: '100%',
 		paddingHorizontal: 20,
 	},
 	metaRow: {
@@ -410,6 +509,7 @@ const styles = StyleSheet.create({
 		borderRadius: 20,
 		width: '40%',
 		alignItems: 'center',
+		marginTop: 16,
 	},
 	editButtonText: {
 		color: '#000000',           
@@ -686,12 +786,12 @@ const styles = StyleSheet.create({
 		textAlign: 'center',
 	},
 	tagsContainer: {
-		alignSelf: 'stretch',
-		marginHorizontal: 5,
+		alignSelf: 'center',
 		backgroundColor: '#2A2A2A',
-		paddingVertical: 13,
+		paddingVertical: 8,
+		paddingHorizontal: 10,
 		borderRadius: 20,
-		marginTop: 24,
+		marginTop: 18,
 		justifyContent: 'center',
 		alignItems: 'center',
 	},
@@ -781,5 +881,131 @@ const styles = StyleSheet.create({
 	},
 	modalScroll: {
 		flex: 1,
+	},
+	recentSection: {
+		alignSelf: 'stretch',
+		backgroundColor: '#2a2a2a', // mesmo cinza do banner
+		borderRadius: 20,
+		paddingTop: 8,
+		paddingBottom: 4,
+		paddingHorizontal: 12,
+		marginTop: 16,
+		position: 'relative',
+	},
+	recentTitle: {
+		color: '#F5F5F5',
+		fontWeight: '700',
+		fontSize: 15,
+		textAlign: 'center',
+		marginTop: 8,
+		marginBottom: 8,
+	},
+	recentBody: {
+		minHeight: 84,
+		alignItems: 'center',
+		justifyContent: 'flex-end',
+		paddingBottom: 2,
+	},
+	recentPlaceholder: {
+		color: '#2A2A2A', // cinza escuro
+		fontSize: 22,
+	},
+	recentMoreButton: {
+		backgroundColor: '#1E1E1E', // cinza mais escuro
+		borderRadius: 12,
+		paddingHorizontal: 6,
+		paddingVertical: 2,
+		alignItems: 'center',
+		justifyContent: 'center',
+		alignSelf: 'center',
+	},
+	recentMoreText: {
+		color: 'rgba(245,245,245,0.7)',
+		fontSize: 18,
+		lineHeight: 18,
+		textAlign: 'center',
+		fontWeight: '700',
+		letterSpacing: 2,
+		transform: [{ translateX: 1 }, { translateY: -3 }], // ajuste mais um pouco para cima
+	},
+	recentModalCard: {
+		width: '88%',
+		maxWidth: 520,
+		height: '36%',
+		backgroundColor: '#1E1E1E',
+		borderRadius: 12,
+		padding: 18,
+		alignItems: 'center',
+	},
+	recentModalTitle: {
+		color: '#F5F5F5',
+		fontSize: 18,
+		fontWeight: '700',
+		marginBottom: 8,
+	},
+	recentModalMessage: {
+		color: 'rgba(245,245,245,0.7)',
+		fontSize: 14,
+		marginTop: 112,
+		marginBottom: 12,
+	},
+	recentModalClose: {
+		backgroundColor: '#FFFFFF',
+		borderRadius: 8,
+		paddingHorizontal: 16,
+		paddingVertical: 8,
+	},
+	recentModalCloseText: {
+		color: '#111',
+		fontWeight: '700',
+	},
+	recentModalCloseIcon: {
+		position: 'absolute',
+		top: 8,
+		left: 8,
+		padding: 6,
+		borderRadius: 16,
+		backgroundColor: 'transparent',
+		zIndex: 2,
+	},
+	recentCenterOverlay: {
+		position: 'absolute',
+		left: 12,
+		right: 12,
+		top: 24, // sobe mais um pouco o texto
+		bottom: 8,
+		alignItems: 'center',
+		justifyContent: 'center',
+	},
+	recentEmptyText: {
+		color: 'rgba(245,245,245,0.75)',
+		fontSize: 14,
+		textAlign: 'center',
+		paddingHorizontal: 8,
+	},
+	chatBar: {
+		alignSelf: 'stretch',
+		backgroundColor: '#2a2a2a',
+		borderRadius: 16,
+		paddingHorizontal: 12,
+		paddingVertical: 6,
+		marginTop: 24,
+		flexDirection: 'row',
+		alignItems: 'center',
+	},
+	chatIcon: {
+		marginRight: 8,
+	},
+	chatInput: {
+		flex: 1,
+		color: '#F5F5F5',
+		fontSize: 14,
+		paddingVertical: 6,
+	},
+	chatSendButton: {
+		marginLeft: 8,
+		padding: 4,
+		alignItems: 'center',
+		justifyContent: 'center',
 	},
 });
