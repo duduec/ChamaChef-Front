@@ -911,7 +911,7 @@ const styles = StyleSheet.create({
 		fontSize: 22,
 	},
 	recentMoreButton: {
-		backgroundColor: '#1E1E1E', // cinza mais escuro
+		backgroundColor: 'transparent',
 		borderRadius: 12,
 		paddingHorizontal: 6,
 		paddingVertical: 2,
