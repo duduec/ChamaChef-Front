@@ -1,35 +1,44 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useEffect, useRef } from 'react';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function SearchScreen() {
-  const zoomAnim = useRef(new Animated.Value(1)).current;
-
-  useEffect(() => {
-    Animated.loop(
-      Animated.sequence([
-        Animated.timing(zoomAnim, {
-          toValue: 1.2,
-          duration: 400,
-          useNativeDriver: true,
-        }),
-        Animated.timing(zoomAnim, {
-          toValue: 1,
-          duration: 400,
-          useNativeDriver: true,
-        }),
-      ])
-    ).start();
-  }, [zoomAnim]);
+  const [query, setQuery] = useState('');
+  const [isFocused, setIsFocused] = useState(false);
 
   return (
-    <View style={styles.container}>
-      <Animated.View style={{ transform: [{ scale: zoomAnim }], marginBottom: 24 }}>
-        <Ionicons name="search" size={64} color="#E76F51" />
-      </Animated.View>
-      <Text style={styles.title}>Tela de busca</Text>
-      <Text style={styles.desc}>Essa tela ainda está no forno, volte mais tarde...</Text>
-    </View>
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <View
+          style={[
+            styles.searchBar,
+            { borderColor: isFocused ? '#FFFFFF' : '#2E2E2E' },
+          ]}
+        >
+          <Ionicons name="search" size={20} color="#B0B0B0" style={{ marginRight: 8 }} />
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Pesquise por nomes, tags ou estabelecimentos"
+            placeholderTextColor="#8A8A8A"
+            selectionColor="#FFFFFF"
+            cursorColor="#FFFFFF"
+            value={query}
+            onChangeText={setQuery}
+            onFocus={() => setIsFocused(true)}
+            onBlur={() => setIsFocused(false)}
+            returnKeyType="search"
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+          {query.length > 0 && (
+            <Pressable onPress={() => setQuery('')} accessibilityLabel="Limpar busca">
+              <Ionicons name="close-circle" size={20} color="#B0B0B0" />
+            </Pressable>
+          )}
+        </View>
+      </View>
+    </SafeAreaView>
   );
 }
 
@@ -37,23 +46,24 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#1E1E1E',
+  },
+  header: {
+    marginTop: 12,
+    paddingHorizontal: 16,
+    paddingBottom: 8,
+  },
+  searchBar: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: '#262626',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderWidth: 1,
   },
-  title: {
-    color: '#fff',
-    fontSize: 32,
-    fontWeight: 'bold',
-    textAlign: 'center',
-    marginBottom: 8,
-    letterSpacing: 1,
-    textTransform: 'uppercase',
-  },
-  desc: {
-    color: '#b0b0b0',
-    fontSize: 18,
-    textAlign: 'center',
-    maxWidth: 300,
-    lineHeight: 26,
+  searchInput: {
+    flex: 1,
+    color: '#FFFFFF',
+    fontSize: 14,
   },
 });
