@@ -21,8 +21,10 @@ import {
   View
 } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from '../../contexts/AuthContext';
 import { api, apiBaseUrl } from '../../services/api';
+//const { isGuest, user }: any = useAuth();
 
 // Tipagem mínima local para os posts usados na Home
 type Post = {
@@ -41,7 +43,7 @@ type Comment = {
 };
 
 export default function HomeScreen() {
-  const { isGuest } = useAuth();
+  const { isGuest, user }: any = useAuth(); 
   const router = useRouter();
   const navigation = useNavigation();
   const params = useLocalSearchParams();
@@ -87,6 +89,17 @@ export default function HomeScreen() {
   const refreshVisibility = React.useRef(new RNAnimated.Value(0)).current;
   const [mountedRefresh, setMountedRefresh] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [userId, setUserId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const loadUserId = async () => {
+      const id = await AsyncStorage.getItem('userId');
+      setUserId(id);
+    };
+    loadUserId();
+  }, []);
+
+  const getUserId = (): string => (userId || '') as string;
 
   const commentsPanResponder = React.useRef(
     PanResponder.create({
@@ -148,20 +161,65 @@ export default function HomeScreen() {
   }, []);
 
   const fetchPosts = useCallback(async () => {
-    setLoading(true);
-    try {
-      const response = await api.get('/posts');
-      setPosts(response.data);
-    } catch (error) {
-      console.error('Erro ao carregar posts:', error);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  if (!userId) return;
+  setLoading(true);
+  try {
+    const response = await api.get('/posts');
+    setPosts(response.data);
 
-  useEffect(() => {
-    fetchPosts();
-  }, [fetchPosts]);
+    // ⬇️ Aqui entra o código novo de engajamento
+    const results = await Promise.allSettled(
+      response.data.map((p: any) =>
+        api.get(`/posts/${p.id}/engagement`, { params: { userId } })
+      )
+    );
+
+    const _userLikes: Record<string, boolean> = {};
+    const _likeCounts: Record<string, number> = {};
+    const _userFires: Record<string, boolean> = {};
+    const _fireCounts: Record<string, number> = {};
+    const _likeCountAnims: Record<string, Animated.Value> = {};
+    const _likeCountWidthAnims: Record<string, Animated.Value> = {};
+
+    results.forEach((r, i) => {
+      const id = response.data[i].id;
+      if (r.status === 'fulfilled' && r.value.data.success) {
+        const { likes, flames, liked, flamed } = r.value.data;
+        _userLikes[id] = liked;
+        _likeCounts[id] = likes;
+        _userFires[id] = flamed;
+        _fireCounts[id] = flames;
+        _likeCountAnims[id] = new Animated.Value(likes > 0 ? 1 : 0);
+        const width = likes === 0 ? 0 : likes > 99 ? 32 : likes >= 10 ? 24 : 18;
+        _likeCountWidthAnims[id] = new Animated.Value(width);
+      } else {
+        _userLikes[id] = false;
+        _likeCounts[id] = 0;
+        _userFires[id] = false;
+        _fireCounts[id] = 0;
+        _likeCountAnims[id] = new Animated.Value(0);
+        _likeCountWidthAnims[id] = new Animated.Value(0);
+      }
+    });
+
+    setUserLikes(_userLikes);
+    setLikeCounts(_likeCounts);
+    setUserFires(_userFires);
+    setFireCounts(_fireCounts);
+    setLikeCountAnims(prev => ({ ...prev, ..._likeCountAnims }));
+    setLikeCountWidthAnims(prev => ({ ...prev, ..._likeCountWidthAnims }));
+
+    // ⬆️ Até aqui o bloco novo
+  } catch (error) {
+    console.error('Erro ao carregar posts:', error);
+  } finally {
+    setLoading(false);
+  }
+}, [userId]);
+
+useEffect(() => {
+  fetchPosts();
+}, [fetchPosts]);
 
   // Controla montagem do indicador (sem animação de aparecer/sumir)
   useEffect(() => {
@@ -190,50 +248,61 @@ export default function HomeScreen() {
     };
   }, [refreshing]);
 
-  useEffect(() => {
-    // Inicializa o contador de likes para cada post (agora: 0)
-    const initialCounts: { [postId: string]: number } = {};
-    posts.forEach(post => {
-      initialCounts[post.id] = likeCounts[post.id] ?? 0;
-    });
-    setLikeCounts(initialCounts);
-    // Inicializa o contador de fogo para cada post (agora: 0)
-    const initialFireCounts: { [postId: string]: number } = {};
-    posts.forEach(post => {
-      initialFireCounts[post.id] = fireCounts[post.id] ?? 0;
-    });
-    setFireCounts(initialFireCounts);
-  }, [posts]);
+  // ✅ NÃO zere contadores; apenas garanta que existam chaves faltantes
+useEffect(() => {
+  setLikeCounts(prev => {
+    const next = { ...prev };
+    for (const p of posts) {
+      if (!(p.id in next)) next[p.id] = 0; // só cria se não existir
+    }
+    return next;
+  });
+  setFireCounts(prev => {
+    const next = { ...prev };
+    for (const p of posts) {
+      if (!(p.id in next)) next[p.id] = 0;
+    }
+    return next;
+  });
+}, [posts]);
 
-  useEffect(() => {
-    // Inicializa animações para cada post
-    const anims: { [postId: string]: Animated.Value } = {};
-    posts.forEach(post => {
-      anims[post.id] = likeAnims[post.id] || new Animated.Value(1);
-    });
-    setLikeAnims(anims);
-    // Inicializa animações de fogo
-    const fireAnimObjs: { [postId: string]: Animated.Value } = {};
-    posts.forEach(post => {
-      fireAnimObjs[post.id] = fireAnims[post.id] || new Animated.Value(1);
-    });
-    setFireAnims(fireAnimObjs);
-    // Inicializa animações do contador de curtidas (0 = oculto, 1 = visível)
-    const countAnimObjs: { [postId: string]: Animated.Value } = {};
-    posts.forEach(post => {
-      const initial = (likeCounts[post.id] ?? 0) > 0 ? 1 : 0;
-      countAnimObjs[post.id] = likeCountAnims[post.id] || new Animated.Value(initial);
-    });
-    setLikeCountAnims(countAnimObjs);
-    // Inicializa animação de largura do contador
-    const widthAnimObjs: { [postId: string]: Animated.Value } = {};
-    posts.forEach(post => {
-      const countVal = (likeCounts[post.id] ?? 0);
-      const width = countVal === 0 ? 0 : (countVal > 99 ? 32 : (countVal >= 10 ? 24 : 18));
-      widthAnimObjs[post.id] = likeCountWidthAnims[post.id] || new Animated.Value(width);
-    });
-    setLikeCountWidthAnims(widthAnimObjs);
-  }, [posts]);
+  // ✅ Inicialize SOMENTE o que estiver faltando (não recrie objetos inteiros)
+useEffect(() => {
+  setLikeAnims(prev => {
+    const next = { ...prev };
+    for (const p of posts) if (!next[p.id]) next[p.id] = new Animated.Value(1);
+    return next;
+  });
+
+  setFireAnims(prev => {
+    const next = { ...prev };
+    for (const p of posts) if (!next[p.id]) next[p.id] = new Animated.Value(1);
+    return next;
+  });
+
+  setLikeCountAnims(prev => {
+    const next = { ...prev };
+    for (const p of posts) {
+      if (!next[p.id]) {
+        const initial = (likeCounts[p.id] ?? 0) > 0 ? 1 : 0;
+        next[p.id] = new Animated.Value(initial);
+      }
+    }
+    return next;
+  });
+  setLikeCountWidthAnims(prev => {
+    const next = { ...prev };
+    for (const p of posts) {
+      if (!next[p.id]) {
+        const countVal = likeCounts[p.id] ?? 0;
+        const width = countVal === 0 ? 0 : countVal > 99 ? 32 : countVal >= 10 ? 24 : 18;
+        next[p.id] = new Animated.Value(width);
+      }
+    }
+    return next;
+  });
+  // observe que dependemos também de likeCounts para calcular as larguras iniciais
+}, [posts, likeCounts]);
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
@@ -509,59 +578,91 @@ export default function HomeScreen() {
     return `${data} às ${hora}`;
   }
 
-  const handleLike = (postId: string) => {
-    setUserLikes(prev => {
-      const alreadyLiked = prev[postId];
+  const handleLike = async (postId: string) => {
+    const alreadyLiked = userLikes[postId];
+    const newLikedState = !alreadyLiked;
+
+    // Otimisticamente atualiza a UI
+    setUserLikes(prev => ({ ...prev, [postId]: newLikedState }));
+    setLikeCounts(counts => {
+      const current = counts[postId] ?? 0;
+      const newCount = current + (newLikedState ? 1 : -1);
+      
+      // Animações (mantidas como estavam)
+      if (likeCountAnims[postId]) {
+        Animated.timing(likeCountAnims[postId], { toValue: newCount > 0 ? 1 : 0, duration: 160, useNativeDriver: true }).start();
+      }
+      if (likeCountWidthAnims[postId]) {
+        const targetWidth = newCount === 0 ? 0 : (newCount > 99 ? 32 : (newCount >= 10 ? 24 : 18));
+        Animated.timing(likeCountWidthAnims[postId], { toValue: targetWidth, duration: 160, useNativeDriver: false, easing: Easing.out(Easing.ease) }).start();
+      }
+      
+      return { ...counts, [postId]: newCount };
+    });
+
+    if (likeAnims[postId]) {
+      Animated.sequence([
+        Animated.timing(likeAnims[postId], { toValue: 1.3, duration: 120, useNativeDriver: true }),
+        Animated.timing(likeAnims[postId], { toValue: 1, duration: 120, useNativeDriver: true }),
+      ]).start();
+    }
+
+    try {
+      const userId = getUserId();
+      await api.post(`/posts/${postId}/like`, { userId });
+    } catch (error) {
+      console.error(`Erro ao ${newLikedState ? 'curtir' : 'descurtir'}:`, error);
+      
+      // Reverte a UI em caso de falha
+      setUserLikes(prev => ({ ...prev, [postId]: alreadyLiked }));
       setLikeCounts(counts => {
         const current = counts[postId] ?? 0;
-        const newCount = current + (alreadyLiked ? -1 : 1);
-        // Anima entrada/saída do contador
+        const revertedCount = current + (newLikedState ? -1 : 1);
+
         if (likeCountAnims[postId]) {
-          Animated.timing(likeCountAnims[postId], {
-            toValue: newCount > 0 ? 1 : 0,
-            duration: 160,
-            useNativeDriver: true,
-          }).start();
+          Animated.timing(likeCountAnims[postId], { toValue: revertedCount > 0 ? 1 : 0, duration: 160, useNativeDriver: true }).start();
         }
-        // Anima largura do contador conforme quantidade de dígitos
         if (likeCountWidthAnims[postId]) {
-          const targetWidth = newCount === 0 ? 0 : (newCount > 99 ? 32 : (newCount >= 10 ? 24 : 18));
-          Animated.timing(likeCountWidthAnims[postId], {
-            toValue: targetWidth,
-            duration: 160,
-            useNativeDriver: false,
-            easing: Easing.out(Easing.ease),
-          }).start();
+          const targetWidth = revertedCount === 0 ? 0 : (revertedCount > 99 ? 32 : (revertedCount >= 10 ? 24 : 18));
+          Animated.timing(likeCountWidthAnims[postId], { toValue: targetWidth, duration: 160, useNativeDriver: false, easing: Easing.out(Easing.ease) }).start();
         }
-        return { ...counts, [postId]: newCount };
+
+        return { ...counts, [postId]: revertedCount };
       });
-      // Animação pop
-      if (likeAnims[postId]) {
-        Animated.sequence([
-          Animated.timing(likeAnims[postId], { toValue: 1.3, duration: 120, useNativeDriver: true }),
-          Animated.timing(likeAnims[postId], { toValue: 1, duration: 120, useNativeDriver: true }),
-        ]).start();
-      }
-      return { ...prev, [postId]: !alreadyLiked };
-    });
+    }
   };
 
-  const handleFire = (postId: string) => {
-    setUserFires(prev => {
-      const alreadyFired = prev[postId];
+  const handleFire = async (postId: string) => {
+    const alreadyFired = userFires[postId];
+    const newFiredState = !alreadyFired;
+
+    // Otimisticamente atualiza a UI
+    setUserFires(prev => ({ ...prev, [postId]: newFiredState }));
+    setFireCounts(counts => ({
+      ...counts,
+      [postId]: (counts[postId] ?? 0) + (newFiredState ? 1 : -1),
+    }));
+
+    if (fireAnims[postId]) {
+      Animated.sequence([
+        Animated.timing(fireAnims[postId], { toValue: 1.3, duration: 120, useNativeDriver: true }),
+        Animated.timing(fireAnims[postId], { toValue: 1, duration: 120, useNativeDriver: true }),
+      ]).start();
+    }
+
+    try {
+      const userId = getUserId();
+      await api.post(`/posts/${postId}/flame`, { userId });
+    } catch (error) {
+      console.error(`Erro ao ${newFiredState ? 'flamar' : 'desflamar'}:`, error);
+      
+      // Reverte a UI em caso de falha
+      setUserFires(prev => ({ ...prev, [postId]: alreadyFired }));
       setFireCounts(counts => ({
         ...counts,
-        [postId]: counts[postId] + (alreadyFired ? -1 : 1),
+        [postId]: (counts[postId] ?? 0) + (newFiredState ? -1 : 1),
       }));
-      // Animação pop
-      if (fireAnims[postId]) {
-        Animated.sequence([
-          Animated.timing(fireAnims[postId], { toValue: 1.3, duration: 120, useNativeDriver: true }),
-          Animated.timing(fireAnims[postId], { toValue: 1, duration: 120, useNativeDriver: true }),
-        ]).start();
-      }
-      return { ...prev, [postId]: !alreadyFired };
-    });
+    }
   };
 
   const handleShare = async (post: Post) => {
@@ -649,7 +750,7 @@ export default function HomeScreen() {
     }));
     setCommentText('');
     try {
-      await api.post(`/posts/${postId}/comments`, { text });
+      await api.post(`/posts/${postId}/comments`, { userId: getUserId(), content: text });
     } catch (_e) {
     }
   };
