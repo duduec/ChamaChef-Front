@@ -3,11 +3,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useRef, useState } from 'react';
 import {
+  Animated,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
-  View
+  View,
 } from 'react-native';
 import SuccessModal from '../components/SuccessModal';
 import { useAuth } from '../contexts/AuthContext';
@@ -46,6 +47,24 @@ export default function LoginScreen() {
   const [loginOutcome, setLoginOutcome] = useState<'pending' | 'success' | 'error'>('pending');
   const [loginErrorText, setLoginErrorText] = useState('');
   const loginOutcomeRef = useRef<'pending' | 'success' | 'error'>('pending');
+  // Animação do botão "eye"
+  const eyeScale = useRef(new Animated.Value(1)).current;
+  const handleEyePressIn = () => {
+    Animated.spring(eyeScale, {
+      toValue: 0.92,
+      useNativeDriver: true,
+      speed: 20,
+      bounciness: 6,
+    }).start();
+  };
+  const handleEyePressOut = () => {
+    Animated.spring(eyeScale, {
+      toValue: 1,
+      useNativeDriver: true,
+      speed: 20,
+      bounciness: 6,
+    }).start();
+  };
   
 
   // Limpa os erros ao focar na tela
@@ -276,24 +295,22 @@ export default function LoginScreen() {
           />
         </View>
         {/* Campo Senha */}
-  <View style={[styles.passwordWrapper, { position: 'relative', justifyContent: 'center' }]}> 
+        <View style={styles.passwordWrapper}>
           <TextInput
             style={[
               styles.passwordInput,
-              passwordFocused && styles.focusedBorder, 
-              !passwordFocused && (isPasswordInvalid || isPasswordWeak) && styles.errorBorder 
+              passwordFocused && styles.focusedBorder,
+              !passwordFocused && (isPasswordInvalid || isPasswordWeak) && styles.errorBorder,
             ]}
             placeholder="senha:"
             placeholderTextColor="rgba(245, 245, 245, 0.5)"
             value={password}
             onChangeText={text => {
               setPassword(text);
-              
               // Validação em tempo real da força da senha
               if (text.length > 0) {
                 const isValid = validatePassword(text);
                 setIsPasswordWeak(!isValid);
-                
                 // Só remove erro de login se a senha estiver forte
                 if (isPasswordInvalid && isValid) {
                   setIsPasswordInvalid(false);
@@ -312,18 +329,22 @@ export default function LoginScreen() {
             autoCorrect={false}
             autoComplete="off"
           />
-          <View style={{ position: 'absolute', right: 50, top: '50%', flexDirection: 'row', alignItems: 'center', transform: [{ translateY: -12 }], zIndex: 2 }}>
-            <TouchableOpacity
-              onPress={() => setShowPassword(prev => !prev)}
-              activeOpacity={0.7}
-            >
+          <TouchableOpacity
+            onPress={() => setShowPassword(prev => !prev)}
+            onPressIn={handleEyePressIn}
+            onPressOut={handleEyePressOut}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+          >
+            <Animated.View style={[styles.eyeBox, { transform: [{ scale: eyeScale }] }]}>
               {showPassword ? (
                 <Octicons name="eye" size={20} color="#F5F5F5" />
               ) : (
                 <Octicons name="eye-closed" size={20} color="#F5F5F5" />
               )}
-            </TouchableOpacity>
-          </View>
+            </Animated.View>
+          </TouchableOpacity>
         </View>
       </View>
       {/* Bloco esqueceu a senha logo acima do botão */}
@@ -448,7 +469,7 @@ const styles = StyleSheet.create({
   input: {
     width: '100%', 
     backgroundColor: '#2A2A2A',
-    paddingVertical: 20,
+    paddingVertical: 16,
     paddingHorizontal: 16,
     borderRadius: 10,
     marginBottom: 1,
@@ -458,27 +479,32 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
   },
   passwordWrapper: {
-    width: '100%', 
-    position: 'relative',
+    width: '100%',
     marginBottom: 15,
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   passwordInput: {
-    width: '100%', 
+    flex: 1,
     backgroundColor: '#2A2A2A',
-    paddingVertical: 20,
+    paddingVertical: 16,
     paddingHorizontal: 16,
-    paddingRight: 90,
     borderRadius: 10,
+    marginRight: 4,
     fontSize: 16,
     color: '#F5F5F5',
     borderWidth: 1,
     borderColor: 'transparent',
   },
-  eyeIcon: {
-    position: 'absolute',
-    right: 15,
-    top: '50%',
-    transform: [{ translateY: -12 }],
+  eyeBox: {
+    backgroundColor: '#2A2A2A',
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: 10,
+    borderWidth: 0,
+    borderColor: 'transparent',
   },
 
   forgotPasswordContainerRight: {

@@ -1,14 +1,15 @@
 import Octicons from '@expo/vector-icons/Octicons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View
+  Animated,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View
 } from 'react-native';
 import SuccessModal from '../../components/SuccessModal';
 import { useRegisterContext } from '../../contexts/RegisterContext';
@@ -51,6 +52,28 @@ export default function RegisterStartScreen() {
   const [isConfirmPasswordVisible, setIsConfirmPasswordVisible] = useState(false);
   const [isCheckingEmail, setIsCheckingEmail] = useState(false);
   const [showEmailExistsModal, setShowEmailExistsModal] = useState(false);
+
+  // Animações dos botões "eye"
+  const eyeScalePassword = useRef(new Animated.Value(1)).current;
+  const eyeScaleConfirm = useRef(new Animated.Value(1)).current;
+  const onEyePressIn = (which: 'password' | 'confirm') => {
+    const target = which === 'password' ? eyeScalePassword : eyeScaleConfirm;
+    Animated.spring(target, {
+      toValue: 0.92,
+      useNativeDriver: true,
+      speed: 20,
+      bounciness: 6,
+    }).start();
+  };
+  const onEyePressOut = (which: 'password' | 'confirm') => {
+    const target = which === 'password' ? eyeScalePassword : eyeScaleConfirm;
+    Animated.spring(target, {
+      toValue: 1,
+      useNativeDriver: true,
+      speed: 20,
+      bounciness: 6,
+    }).start();
+  };
 
   const router = useRouter();
   const params = useLocalSearchParams();
@@ -387,12 +410,21 @@ export default function RegisterStartScreen() {
               placeholderTextColor="rgba(245, 245, 245, 0.5)"
               autoCorrect={false}
             />
-            <TouchableOpacity style={styles.eyeIcon} onPress={() => setIsPasswordVisible(!isPasswordVisible)}>
-              {isPasswordVisible ? (
-                <Octicons name="eye" size={20} color="#F5F5F5" />
-              ) : (
-                <Octicons name="eye-closed" size={20} color="#F5F5F5" />
-              )}
+            <TouchableOpacity
+              onPress={() => setIsPasswordVisible(!isPasswordVisible)}
+              onPressIn={() => onEyePressIn('password')}
+              onPressOut={() => onEyePressOut('password')}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel={isPasswordVisible ? 'Ocultar senha' : 'Mostrar senha'}
+            >
+              <Animated.View style={[styles.eyeBox, { transform: [{ scale: eyeScalePassword }] }]}>
+                {isPasswordVisible ? (
+                  <Octicons name="eye" size={20} color="#F5F5F5" />
+                ) : (
+                  <Octicons name="eye-closed" size={20} color="#F5F5F5" />
+                )}
+              </Animated.View>
             </TouchableOpacity>
           </View>
         </View>
@@ -426,12 +458,21 @@ export default function RegisterStartScreen() {
               placeholderTextColor="rgba(245, 245, 245, 0.5)"
               autoCorrect={false}
             />
-            <TouchableOpacity style={styles.eyeIcon} onPress={() => setIsConfirmPasswordVisible(!isConfirmPasswordVisible)}>
-              {isConfirmPasswordVisible ? (
-                <Octicons name="eye" size={20} color="#F5F5F5" />
-              ) : (
-                <Octicons name="eye-closed" size={20} color="#F5F5F5" />
-              )}
+            <TouchableOpacity
+              onPress={() => setIsConfirmPasswordVisible(!isConfirmPasswordVisible)}
+              onPressIn={() => onEyePressIn('confirm')}
+              onPressOut={() => onEyePressOut('confirm')}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel={isConfirmPasswordVisible ? 'Ocultar confirmação de senha' : 'Mostrar confirmação de senha'}
+            >
+              <Animated.View style={[styles.eyeBox, { transform: [{ scale: eyeScaleConfirm }] }]}>
+                {isConfirmPasswordVisible ? (
+                  <Octicons name="eye" size={20} color="#F5F5F5" />
+                ) : (
+                  <Octicons name="eye-closed" size={20} color="#F5F5F5" />
+                )}
+              </Animated.View>
             </TouchableOpacity>
           </View>
         </View>
@@ -526,7 +567,7 @@ const styles = StyleSheet.create({
   input: {
     width: '100%', 
     backgroundColor: '#2A2A2A',
-    paddingVertical: 20,
+    paddingVertical: 16,
     paddingHorizontal: 16,
     borderRadius: 10,
     fontSize: 16,
@@ -558,27 +599,32 @@ const styles = StyleSheet.create({
     marginBottom: 15,
   },
   passwordContainer: {
-    position: 'relative',
-    width: '100%', 
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   passwordInput: {
-    width: '100%', 
+    flex: 1,
     backgroundColor: '#2A2A2A',
-    paddingVertical: 20,
+    paddingVertical: 16,
     paddingHorizontal: 16,
     borderRadius: 10,
     fontSize: 16,
     color: '#F5F5F5',
     borderWidth: 1,
     borderColor: 'transparent',
-    paddingRight: 90,
+    marginRight: 4,
   },
-  eyeIcon: {
-    position: 'absolute',
-    right: 50,
-    top: '50%',
-    transform: [{ translateY: -12 }],
-    zIndex: 2,
+  eyeIcon: {},
+  eyeBox: {
+    backgroundColor: '#2A2A2A',
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: 10,
+    borderWidth: 0,
+    borderColor: 'transparent',
   },
 
   
