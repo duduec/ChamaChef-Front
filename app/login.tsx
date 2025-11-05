@@ -1,5 +1,5 @@
-import AntDesign from '@expo/vector-icons/AntDesign';
 import Octicons from '@expo/vector-icons/Octicons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useRef, useState } from 'react';
 import {
@@ -12,7 +12,6 @@ import {
 import SuccessModal from '../components/SuccessModal';
 import { useAuth } from '../contexts/AuthContext';
 import { useRegisterFlowDetector } from '../hooks/useRegisterFlowDetector';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api } from '../services/api';
 
 export default function LoginScreen() {
@@ -250,7 +249,7 @@ export default function LoginScreen() {
   return (
     <View style={styles.container}>
       <TouchableOpacity style={styles.backButton} onPress={() => router.replace('/')}> 
-        <AntDesign name="left" size={30} color="#fff" />
+        <Octicons name="chevron-left" size={30} color="#fff" />
       </TouchableOpacity>
       <Text style={styles.title}>Olá, Chef!</Text>
       <View style={styles.formContainer}>
@@ -277,7 +276,7 @@ export default function LoginScreen() {
           />
         </View>
         {/* Campo Senha */}
-        <View style={[styles.passwordWrapper, { position: 'relative', justifyContent: 'center' }]}> 
+  <View style={[styles.passwordWrapper, { position: 'relative', justifyContent: 'center' }]}> 
           <TextInput
             style={[
               styles.passwordInput,
@@ -313,7 +312,7 @@ export default function LoginScreen() {
             autoCorrect={false}
             autoComplete="off"
           />
-          <View style={{ position: 'absolute', right: 15, top: '50%', flexDirection: 'row', alignItems: 'center', transform: [{ translateY: -12 }] }}>
+          <View style={{ position: 'absolute', right: 50, top: '50%', flexDirection: 'row', alignItems: 'center', transform: [{ translateY: -12 }], zIndex: 2 }}>
             <TouchableOpacity
               onPress={() => setShowPassword(prev => !prev)}
               activeOpacity={0.7}
@@ -468,7 +467,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#2A2A2A',
     paddingVertical: 20,
     paddingHorizontal: 16,
-    paddingRight: 50,
+    paddingRight: 90,
     borderRadius: 10,
     fontSize: 16,
     color: '#F5F5F5',

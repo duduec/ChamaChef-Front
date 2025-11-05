@@ -1,15 +1,14 @@
-import AntDesign from '@expo/vector-icons/AntDesign';
 import Octicons from '@expo/vector-icons/Octicons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View
 } from 'react-native';
 import SuccessModal from '../../components/SuccessModal';
 import { useRegisterContext } from '../../contexts/RegisterContext';
@@ -279,7 +278,7 @@ export default function RegisterStartScreen() {
         }
         router.replace('/login');
       }}>
-        <AntDesign name="left" size={30} color="#fff" />
+        <Octicons name="chevron-left" size={30} color="#fff" />
       </TouchableOpacity>
 
       <Text style={styles.title}>Crie a sua conta</Text>
@@ -572,13 +571,14 @@ const styles = StyleSheet.create({
     color: '#F5F5F5',
     borderWidth: 1,
     borderColor: 'transparent',
-    paddingRight: 50,
+    paddingRight: 90,
   },
   eyeIcon: {
     position: 'absolute',
-    right: 16,
+    right: 50,
     top: '50%',
     transform: [{ translateY: -12 }],
+    zIndex: 2,
   },
 
   
