@@ -3,16 +3,16 @@ import Octicons from '@expo/vector-icons/Octicons';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  Modal,
-  TextInput as RNTextInput,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View
+    Modal,
+    TextInput as RNTextInput,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View
 } from 'react-native';
-import { api } from '../../services/api';
 import SuccessModal from '../../components/SuccessModal';
+import { api } from '../../services/api';
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
@@ -205,7 +205,7 @@ export default function ForgotPasswordScreen() {
       {!modalVisible && (
         <>
           <TouchableOpacity style={styles.backButton} onPress={() => router.replace('/login')}>
-            <AntDesign name="left" size={30} color="#fff" />
+            <Octicons name="chevron-left" size={30} color="#fff" />
           </TouchableOpacity>
 
           <Text style={styles.title}>Redefinir senha</Text>

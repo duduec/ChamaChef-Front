@@ -1,16 +1,15 @@
-import AntDesign from '@expo/vector-icons/AntDesign';
 import Octicons from '@expo/vector-icons/Octicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import {
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View
 } from 'react-native';
-import { api } from '../../services/api';
 import SuccessModal from '../../components/SuccessModal';
+import { api } from '../../services/api';
 
 export default function RedefinirSenhaScreen() {
   const router = useRouter();
@@ -135,7 +134,7 @@ export default function RedefinirSenhaScreen() {
   return (
     <View style={styles.container}>
       <TouchableOpacity style={styles.backButton} onPress={() => router.replace('/login')} hitSlop={{ top: 16, bottom: 16, left: 16, right: 16 }}>
-        <AntDesign name="left" size={30} color="#fff" />
+        <Octicons name="chevron-left" size={30} color="#fff" />
       </TouchableOpacity>
       <Text style={styles.title}>Nova senha</Text>
       <View style={styles.formContainer}>
@@ -328,7 +327,7 @@ const styles = StyleSheet.create({
   },
   eyeIcon: {
     position: 'absolute',
-    right: 15,
+    right: 50,
     top: '50%',
     transform: [{ translateY: -10 }],
     zIndex: 2,
@@ -344,7 +343,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'transparent',
     marginBottom: 1,
-    paddingRight: 50,
+    paddingRight: 90,
   },
   button: {
     width: 280,

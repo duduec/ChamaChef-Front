@@ -1,15 +1,15 @@
-import AntDesign from '@expo/vector-icons/AntDesign';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import Octicons from '@expo/vector-icons/Octicons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View
 } from 'react-native';
 import { TextInputMask } from 'react-native-masked-text';
 import CustomSelect from '../../components/CustomSelect';
@@ -234,7 +234,7 @@ export default function RegisterSecondStepScreen() {
     <View style={styles.container}>
       {/* Botão de voltar */}
       <TouchableOpacity style={styles.backButton} onPress={handleBack}>
-        <AntDesign name="left" size={30} color="#fff" />
+        <Octicons name="chevron-left" size={30} color="#fff" />
       </TouchableOpacity>
 
       <Text style={styles.title}>Crie a sua conta</Text>

@@ -1,16 +1,16 @@
-import AntDesign from '@expo/vector-icons/AntDesign';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import Octicons from '@expo/vector-icons/Octicons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useRef, useState } from 'react';
 import {
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View
+    Alert,
+    KeyboardAvoidingView,
+    Platform,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View
 } from 'react-native';
 import CustomSelect from '../../components/CustomSelect';
 import SuccessModal from '../../components/SuccessModal';
@@ -159,7 +159,7 @@ export default function ContratanteRoleScreen() {
       behavior={Platform.OS === "ios" ? "padding" : "height"}
       style={styles.container}>
       <TouchableOpacity style={styles.backButton} onPress={() => router.replace('/register/register_second_step')}>
-        <AntDesign name="left" size={30} color="#fff" />
+        <Octicons name="chevron-left" size={30} color="#fff" />
       </TouchableOpacity>
       <View style={styles.innerContainer}>
         <Text style={styles.title}>Crie a sua conta</Text>
