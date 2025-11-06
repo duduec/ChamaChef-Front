@@ -1,4 +1,5 @@
 import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
@@ -21,7 +22,6 @@ import {
   View
 } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from '../../contexts/AuthContext';
 import { api, apiBaseUrl } from '../../services/api';
 //const { isGuest, user }: any = useAuth();
@@ -821,7 +821,7 @@ useEffect(() => {
                   </View>
                 </TouchableOpacity>
                 <View style={styles.menuItemSeparator} />
-                <TouchableOpacity style={styles.menuItem}>
+                <TouchableOpacity style={styles.menuItem} onPress={() => { router.push('/plans'); handleCloseMenu(); }}>
                   <View style={styles.menuItemRow}>
                     <Feather name="credit-card" size={22} color="#fff" style={styles.menuItemIcon} />
                     <Text style={styles.menuItemText}>Planos</Text>
