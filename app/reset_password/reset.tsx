@@ -1,12 +1,13 @@
 import Octicons from '@expo/vector-icons/Octicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View
+  Animated,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View
 } from 'react-native';
 import SuccessModal from '../../components/SuccessModal';
 import { api } from '../../services/api';
@@ -25,6 +26,27 @@ export default function RedefinirSenhaScreen() {
   const [isConfirmPasswordVisible, setIsConfirmPasswordVisible] = useState(false);
   const [passwordFocused, setPasswordFocused] = useState(false);
   const [confirmPasswordFocused, setConfirmPasswordFocused] = useState(false);
+  // Animação dos botões "eye"
+  const eyeScalePassword = useRef(new Animated.Value(1)).current;
+  const eyeScaleConfirm = useRef(new Animated.Value(1)).current;
+  const onEyePressIn = (which: 'password' | 'confirm') => {
+    const target = which === 'password' ? eyeScalePassword : eyeScaleConfirm;
+    Animated.spring(target, {
+      toValue: 0.92,
+      useNativeDriver: true,
+      speed: 20,
+      bounciness: 6,
+    }).start();
+  };
+  const onEyePressOut = (which: 'password' | 'confirm') => {
+    const target = which === 'password' ? eyeScalePassword : eyeScaleConfirm;
+    Animated.spring(target, {
+      toValue: 1,
+      useNativeDriver: true,
+      speed: 20,
+      bounciness: 6,
+    }).start();
+  };
   
   // Estados para o modal de sucesso
   const [showSuccessModal, setShowSuccessModal] = useState(false);
@@ -139,16 +161,15 @@ export default function RedefinirSenhaScreen() {
       <Text style={styles.title}>Nova senha</Text>
       <View style={styles.formContainer}>
         <View style={styles.inputWrapper}>
-          <View style={{ position: 'relative' }}>
+          <View style={styles.passwordContainer}>
             <TextInput
               placeholder="nova senha:"
               placeholderTextColor="rgba(245, 245, 245, 0.5)"
               style={[
-                styles.input, 
+                styles.passwordInput, 
                 passwordFocused && !isPasswordInvalid && !isPasswordValid && styles.focusedBorder,
                 isPasswordInvalid && styles.errorBorder, 
-                isPasswordValid && styles.validBorder, 
-                { paddingRight: 50 }
+                isPasswordValid && styles.validBorder
               ]}
               value={password}
               onChangeText={text => {
@@ -175,26 +196,34 @@ export default function RedefinirSenhaScreen() {
               secureTextEntry={!isPasswordVisible}
               autoCapitalize="none"
             />
-            <TouchableOpacity style={styles.eyeIcon} onPress={() => setIsPasswordVisible(!isPasswordVisible)}>
-              {isPasswordVisible ? (
-                <Octicons name="eye" size={20} color="#F5F5F5" />
-              ) : (
-                <Octicons name="eye-closed" size={20} color="#F5F5F5" />
-              )}
+            <TouchableOpacity
+              onPress={() => setIsPasswordVisible(!isPasswordVisible)}
+              onPressIn={() => onEyePressIn('password')}
+              onPressOut={() => onEyePressOut('password')}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel={isPasswordVisible ? 'Ocultar nova senha' : 'Mostrar nova senha'}
+            >
+              <Animated.View style={[styles.eyeBox, { transform: [{ scale: eyeScalePassword }] }]}>
+                {isPasswordVisible ? (
+                  <Octicons name="eye" size={20} color="#F5F5F5" />
+                ) : (
+                  <Octicons name="eye-closed" size={20} color="#F5F5F5" />
+                )}
+              </Animated.View>
             </TouchableOpacity>
           </View>
         </View>
         <View style={styles.inputWrapper}>
-          <View style={{ position: 'relative' }}>
+          <View style={styles.passwordContainer}>
             <TextInput
               placeholder="confirmar nova senha:"
               placeholderTextColor="rgba(245, 245, 245, 0.5)"
               style={[
-                styles.input, 
+                styles.passwordInput, 
                 confirmPasswordFocused && !isConfirmInvalid && !isConfirmPasswordValid && styles.focusedBorder,
                 isConfirmInvalid && styles.errorBorder, 
-                isConfirmPasswordValid && styles.validBorder, 
-                { paddingRight: 50 }
+                isConfirmPasswordValid && styles.validBorder
               ]}
               value={confirmPassword}
               onChangeText={handleConfirmPasswordChange}
@@ -203,12 +232,21 @@ export default function RedefinirSenhaScreen() {
               secureTextEntry={!isConfirmPasswordVisible}
               autoCapitalize="none"
             />
-            <TouchableOpacity style={styles.eyeIcon} onPress={() => setIsConfirmPasswordVisible(!isConfirmPasswordVisible)}>
-              {isConfirmPasswordVisible ? (
-                <Octicons name="eye" size={20} color="#F5F5F5" />
-              ) : (
-                <Octicons name="eye-closed" size={20} color="#F5F5F5" />
-              )}
+            <TouchableOpacity
+              onPress={() => setIsConfirmPasswordVisible(!isConfirmPasswordVisible)}
+              onPressIn={() => onEyePressIn('confirm')}
+              onPressOut={() => onEyePressOut('confirm')}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel={isConfirmPasswordVisible ? 'Ocultar confirmação de senha' : 'Mostrar confirmação de senha'}
+            >
+              <Animated.View style={[styles.eyeBox, { transform: [{ scale: eyeScaleConfirm }] }]}>
+                {isConfirmPasswordVisible ? (
+                  <Octicons name="eye" size={20} color="#F5F5F5" />
+                ) : (
+                  <Octicons name="eye-closed" size={20} color="#F5F5F5" />
+                )}
+              </Animated.View>
             </TouchableOpacity>
           </View>
         </View>
@@ -326,16 +364,12 @@ const styles = StyleSheet.create({
     marginBottom: 15,
   },
   eyeIcon: {
-    position: 'absolute',
-    right: 50,
-    top: '50%',
-    transform: [{ translateY: -10 }],
-    zIndex: 2,
+    
   },
   input: {
     width: '100%',
     backgroundColor: '#2A2A2A',
-    paddingVertical: 20,
+    paddingVertical: 16,
     paddingHorizontal: 16,
     borderRadius: 10,
     fontSize: 16,
@@ -343,7 +377,33 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'transparent',
     marginBottom: 1,
-    paddingRight: 90,
+  },
+  passwordContainer: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  passwordInput: {
+    flex: 1,
+    backgroundColor: '#2A2A2A',
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+    fontSize: 16,
+    color: '#F5F5F5',
+    borderWidth: 1,
+    borderColor: 'transparent',
+    marginRight: 4,
+  },
+  eyeBox: {
+    backgroundColor: '#2A2A2A',
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: 10,
+    borderWidth: 0,
+    borderColor: 'transparent',
   },
   button: {
     width: 280,

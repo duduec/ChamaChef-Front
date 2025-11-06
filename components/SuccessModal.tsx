@@ -292,7 +292,7 @@ export default function SuccessModal({
                   onPress={onGoToRegister}
                   activeOpacity={0.8}
                 >
-                  <Text style={styles.buttonText}>Voltar ao cadastro</Text>
+                  <Text style={styles.buttonText}>Trocar E-mail</Text>
                 </TouchableOpacity>
                 
                 <TouchableOpacity
@@ -300,7 +300,7 @@ export default function SuccessModal({
                   onPress={onGoToLogin}
                   activeOpacity={0.8}
                 >
-                  <Text style={[styles.buttonText, styles.secondaryButtonText]}>Ir para login</Text>
+                  <Text style={[styles.buttonText, styles.secondaryButtonText]}>Fazer Login</Text>
                 </TouchableOpacity>
               </View>
             ) : (buttonText && buttonText.trim() !== '') ? (

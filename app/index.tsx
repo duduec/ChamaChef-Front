@@ -1,6 +1,8 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Animated, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import SuccessModal from '../components/SuccessModal';
+import { useAuth } from '../contexts/AuthContext';
 
 export const navigationOptions = {
   headerShown: false,
@@ -11,6 +13,7 @@ export const screenOptions = {
 };
 
 export default function IndexScreen() {
+  const { setGuest } = useAuth();
   const scaleAnim1 = useRef(new Animated.Value(1)).current;
   const scaleAnim2 = useRef(new Animated.Value(1)).current;
   const scaleAnim3 = useRef(new Animated.Value(1)).current;
@@ -22,6 +25,13 @@ export default function IndexScreen() {
   const opacityContent = useRef(new Animated.Value(1)).current;
   
   const [isAnimating, setIsAnimating] = useState(false);
+  // Loader de visitante
+  const [showLoadingModal, setShowLoadingModal] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [loadingMessage, setLoadingMessage] = useState('');
+  const [showChefLoader, setShowChefLoader] = useState(false);
+  const [chefExit, setChefExit] = useState(false);
+  const chefTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const handleButtonPress = () => {
     if (isAnimating) return;
@@ -72,6 +82,22 @@ export default function IndexScreen() {
       // Navegar para a próxima página após a animação terminar
       router.push('../login');
     });
+  };
+
+  const handleGuest = () => {
+    setGuest(true);
+    setShowLoadingModal(true);
+    setIsLoading(true);
+    setLoadingMessage('');
+    setShowChefLoader(true);
+    setChefExit(false);
+    if (chefTimerRef.current) {
+      clearTimeout(chefTimerRef.current);
+      chefTimerRef.current = null;
+    }
+    chefTimerRef.current = setTimeout(() => {
+      setChefExit(true);
+    }, 500);
   };
 
   return (
@@ -158,6 +184,13 @@ export default function IndexScreen() {
               <View style={styles.featureDot} />
               <Text style={styles.featureText}>Descubra oportunidades únicas</Text>
             </View>
+            {/* CTA visitante abaixo dos tópicos */}
+            <View style={styles.guestRow}>
+              <Text style={styles.guestText}>quer uma degustação?</Text>
+              <TouchableOpacity onPress={handleGuest} activeOpacity={0.8}>
+                <Text style={styles.guestLink}>clique aqui</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </Animated.View>
 
@@ -169,6 +202,41 @@ export default function IndexScreen() {
           <Text style={styles.buttonText}>Mão na massa!</Text>
         </TouchableOpacity>
       </View>
+
+      {/* Modal de carregamento/sucesso para visitante */}
+      {showLoadingModal && (
+        <SuccessModal
+          visible={showLoadingModal}
+          onClose={() => {
+            setShowLoadingModal(false);
+            setIsLoading(false);
+            setLoadingMessage('');
+            setShowChefLoader(false);
+            setChefExit(false);
+          }}
+          title={showChefLoader ? '' : (isLoading ? 'Carregando...' : '')}
+          message={showChefLoader ? '' : loadingMessage}
+          isLoading={isLoading}
+          messageBold={false}
+          messageLarge={false}
+          successVariant={!isLoading && !showChefLoader ? 'messageCheckLogo' : undefined}
+          successLogoSource={require('../assets/images/Chef.png')}
+          loaderVariant={showChefLoader ? 'chefLoader' : undefined}
+          loaderShouldExit={chefExit}
+          onLoaderExitComplete={() => {
+            if (chefTimerRef.current) {
+              clearTimeout(chefTimerRef.current);
+              chefTimerRef.current = null;
+            }
+            setShowChefLoader(false);
+            setShowLoadingModal(false);
+            setIsLoading(false);
+            setLoadingMessage('');
+            setChefExit(false);
+            router.replace('/(tabs)/home');
+          }}
+        />
+      )}
     </View>
   );
 }
@@ -292,6 +360,25 @@ const styles = StyleSheet.create({
     color: 'rgba(245, 245, 245, 0.8)',
     flex: 1,
     lineHeight: 22,
+  },
+  guestRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 10,
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  guestText: {
+    color: 'rgba(245,245,245,0.7)',
+    fontSize: 15,
+    fontWeight: 'normal',
+  },
+  guestLink: {
+    color: '#E76F51',
+    fontSize: 15,
+    fontWeight: 'bold',
+    textDecorationLine: 'none',
   },
   buttonContainer: {
     position: 'absolute',

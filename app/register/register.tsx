@@ -40,6 +40,7 @@ export default function RegisterStartScreen() {
   const [isEmailValid, setIsEmailValid] = useState(false);
   const [isPasswordValid, setIsPasswordValid] = useState(false);
   const [isConfirmPasswordValid, setIsConfirmPasswordValid] = useState(false);
+  const [passwordRequirementsMessage, setPasswordRequirementsMessage] = useState('');
 
   // Estados de foco
   const [nameFocused, setNameFocused] = useState(false);
@@ -95,12 +96,7 @@ export default function RegisterStartScreen() {
     return true;
   };
 
-  // Requisitos derivados para checklist visual (abaixo de confirmar senha)
-  const hasMinLength = password.length >= 8;
-  const hasUppercase = /[A-Z]/.test(password);
-  const hasNumber = /[0-9]/.test(password);
-  const hasSpecialChar = /[!@#$%^&*()_+]/.test(password);
-  const passwordsMatch = password.length > 0 && confirmPassword.length > 0 && password === confirmPassword;
+  // Checklist em tempo real removido: exibiremos mensagem apenas ao tentar avançar
 
   // Função de validação de email
   const validateEmail = (email: string) => {
@@ -206,6 +202,7 @@ export default function RegisterStartScreen() {
   // Validação dos campos e navegação
   const validateFields = async () => {
     let hasError = false;
+    setPasswordRequirementsMessage('');
     
     // Validação do nome
     if (!name || !validateName(name)) { 
@@ -223,17 +220,18 @@ export default function RegisterStartScreen() {
       setIsEmailInvalid(false); 
     }
     
-    // Validação da senha
+    // Validação da senha (somente ao avançar)
     if (!password || !validatePassword(password)) {
-      setIsPasswordInvalid(true); 
+      setIsPasswordInvalid(true);
       hasError = true;
+      setPasswordRequirementsMessage('A senha deve ter pelo menos 8 caracteres, incluindo ao menos 1 letra maiúscula, 1 número e 1 caractere especial.');
     } else {
       setIsPasswordInvalid(false);
     }
     
     // Validação da confirmação da senha
     if (!confirmPassword || confirmPassword !== password || !validatePassword(password)) {
-      setIsConfirmPasswordInvalid(true); 
+      setIsConfirmPasswordInvalid(true);
       hasError = true;
     } else {
       setIsConfirmPasswordInvalid(false);
@@ -378,32 +376,17 @@ export default function RegisterStartScreen() {
             <TextInput
               style={[
                 styles.passwordInput,
-                isPasswordInvalid && styles.errorBorder,
-                passwordFocused && !isPasswordInvalid && !isPasswordValid && styles.focusedBorder,
-                isPasswordValid && styles.validBorder
+                passwordFocused && styles.focusedBorder,
+                isPasswordInvalid && styles.errorBorder
               ]}
               placeholder="senha:"
               secureTextEntry={!isPasswordVisible}
               value={password}
               onChangeText={text => {
                 setPassword(text);
-                
-                const isValid = validatePassword(text);
-                setIsPasswordValid(isValid);
-                
-                if (isPasswordInvalid && isValid) setIsPasswordInvalid(false);
-                
-                // Atualiza também a validação da confirmação se ela já foi preenchida
-                if (confirmPassword) {
-                  const isConfirmValid = text === confirmPassword && isValid;
-                  setIsConfirmPasswordValid(isConfirmValid);
-                  if (isConfirmPasswordInvalid && isConfirmValid) {
-                    setIsConfirmPasswordInvalid(false);
-                  }
-                }
-                
-                // Força re-render do campo de confirmação para atualizar a borda
-                setForceUpdate(prev => prev + 1);
+                // Limpamos avisos/erros enquanto o usuário digita
+                if (passwordRequirementsMessage) setPasswordRequirementsMessage('');
+                if (isPasswordInvalid) setIsPasswordInvalid(false);
               }}
               onFocus={() => setPasswordFocused(true)}
               onBlur={() => setPasswordFocused(false)}
@@ -435,23 +418,15 @@ export default function RegisterStartScreen() {
             <TextInput
               style={[
                 styles.passwordInput,
-                isConfirmPasswordInvalid && styles.errorBorder,
-                // Borda vermelha se o que foi digitado não segue a sequência da senha principal
-                confirmPassword && password && !password.startsWith(confirmPassword) && styles.errorBorder,
-                confirmPasswordFocused && !isConfirmPasswordInvalid && !isConfirmPasswordValid && !(confirmPassword && password && !password.startsWith(confirmPassword)) && styles.focusedBorder,
-                isConfirmPasswordValid && styles.validBorder
+                confirmPasswordFocused && styles.focusedBorder,
+                isConfirmPasswordInvalid && styles.errorBorder
               ]}
               placeholder="confirmar senha:"
               secureTextEntry={!isConfirmPasswordVisible}
               value={confirmPassword}
               onChangeText={text => {
                 setConfirmPassword(text);
-                
-                const isPasswordValidated = validatePassword(password);
-                const isConfirmValid = text === password && isPasswordValidated;
-                setIsConfirmPasswordValid(isConfirmValid);
-                
-                if (isConfirmPasswordInvalid && isConfirmValid) setIsConfirmPasswordInvalid(false);
+                if (isConfirmPasswordInvalid) setIsConfirmPasswordInvalid(false);
               }}
               onFocus={() => setConfirmPasswordFocused(true)}
               onBlur={() => setConfirmPasswordFocused(false)}
@@ -477,29 +452,13 @@ export default function RegisterStartScreen() {
           </View>
         </View>
 
-        {/* Checklist de requisitos da senha (igual ao reset) */}
-        <View style={styles.requirementsContainer}>
-          <View style={styles.requirementRow}>
-            <Octicons name={hasMinLength ? 'check' : 'x'} size={16} color={hasMinLength ? '#22c55e' : 'rgb(255, 65, 65)'} />
-            <Text style={[styles.requirementText, hasMinLength ? styles.requirementTextMet : styles.requirementTextUnmet]}>Mínimo de 8 caracteres</Text>
+        {/* Aviso de requisitos (exibido apenas ao tentar avançar) */}
+        {passwordRequirementsMessage ? (
+          <View style={styles.passwordRequirementsRow}>
+            <Octicons name="x" size={16} color="rgb(255, 65, 65)" />
+            <Text style={styles.errorInlineMessage}>{passwordRequirementsMessage}</Text>
           </View>
-          <View style={styles.requirementRow}>
-            <Octicons name={hasUppercase ? 'check' : 'x'} size={16} color={hasUppercase ? '#22c55e' : 'rgb(255, 65, 65)'} />
-            <Text style={[styles.requirementText, hasUppercase ? styles.requirementTextMet : styles.requirementTextUnmet]}>Pelo menos 1 letra maiúscula</Text>
-          </View>
-          <View style={styles.requirementRow}>
-            <Octicons name={hasNumber ? 'check' : 'x'} size={16} color={hasNumber ? '#22c55e' : 'rgb(255, 65, 65)'} />
-            <Text style={[styles.requirementText, hasNumber ? styles.requirementTextMet : styles.requirementTextUnmet]}>Pelo menos 1 número</Text>
-          </View>
-          <View style={styles.requirementRow}>
-            <Octicons name={passwordsMatch ? 'check' : 'x'} size={16} color={passwordsMatch ? '#22c55e' : 'rgb(255, 65, 65)'} />
-            <Text style={[styles.requirementText, passwordsMatch ? styles.requirementTextMet : styles.requirementTextUnmet]}>As senhas devem coincidir</Text>
-          </View>
-          <View style={styles.requirementRow}>
-            <Octicons name={hasSpecialChar ? 'check' : 'x'} size={16} color={hasSpecialChar ? '#22c55e' : 'rgb(255, 65, 65)'} />
-            <Text style={[styles.requirementText, hasSpecialChar ? styles.requirementTextMet : styles.requirementTextUnmet]}>Pelo menos 1 caractere especial (!@#$%^&*()_+)</Text>
-          </View>
-        </View>
+        ) : null}
       </ScrollView>
 
       {/* Botão avançar */}
@@ -585,6 +544,12 @@ const styles = StyleSheet.create({
     marginTop: 5,
     marginLeft: 16,
   },
+  errorInlineMessage: {
+    color: 'rgb(255, 65, 65)',
+    fontSize: 12,
+    marginTop: 5,
+    marginLeft: 6,
+  },
   focusedBorder: {
     borderColor: '#F5F5F5',
     borderWidth: 1,
@@ -625,6 +590,11 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 0,
     borderColor: 'transparent',
+  },
+  passwordRequirementsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginLeft: 0,
   },
 
   

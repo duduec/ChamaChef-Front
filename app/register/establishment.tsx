@@ -4,14 +4,14 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useRef, useState } from 'react';
 import {
-    Alert,
-    KeyboardAvoidingView,
-    Platform,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View
 } from 'react-native';
 import CustomSelect from '../../components/CustomSelect';
 import SuccessModal from '../../components/SuccessModal';
@@ -378,7 +378,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#2A2A2A',
     color: '#fff',
     paddingHorizontal: 16,
-    paddingVertical: 20,
+    paddingVertical: 16,
     borderRadius: 10,
     marginBottom: 20,
     fontSize: 16,
@@ -424,7 +424,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#2A2A2A',
     borderRadius: 10,
     paddingHorizontal: 16,
-    paddingVertical: 20,
+    paddingVertical: 16,
     minHeight: 60,
     width: '100%',
     justifyContent: 'space-between',

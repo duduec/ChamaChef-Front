@@ -3,13 +3,13 @@ import Octicons from '@expo/vector-icons/Octicons';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import {
-    Modal,
-    TextInput as RNTextInput,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View
+  Modal,
+  TextInput as RNTextInput,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View
 } from 'react-native';
 import SuccessModal from '../../components/SuccessModal';
 import { api } from '../../services/api';
@@ -32,10 +32,21 @@ export default function ForgotPasswordScreen() {
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Estados para melhorar o feedback visual
   const [emailSent, setEmailSent] = useState(false);
-  const [showEmailNotFoundModal, setShowEmailNotFoundModal] = useState(false);
+  // Erro inline para e-mail não encontrado/ inválido
+  const [emailError, setEmailError] = useState('');
   const [showLoadingModal, setShowLoadingModal] = useState(false);
   const [showSuccessState, setShowSuccessState] = useState(false);
   const [loadingStep, setLoadingStep] = useState<'verifying' | 'sending'>('verifying');
+  // Loader Chef (igual ao login)
+  const [showChefLoader, setShowChefLoader] = useState(false);
+  const [chefExit, setChefExit] = useState(false);
+  const [checkOutcome, setCheckOutcome] = useState<'pending' | 'success' | 'error'>('pending');
+  // Controle de duração mínima do loader (igual ao login)
+  const [chefMinTimerDone, setChefMinTimerDone] = useState(false);
+  const chefTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const checkOutcomeRef = useRef<'pending' | 'success' | 'error'>('pending');
+  // Estado de bloqueio/indicador, como no login, para manter consistência com SuccessModal
+  const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
     if (modalVisible) {
@@ -56,57 +67,75 @@ export default function ForgotPasswordScreen() {
   const handleAdvance = async () => {
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setIsEmailInvalid(true);
+      setEmailError('Digite um e-mail válido.');
       return;
     }
     setIsEmailInvalid(false); // Limpa o erro se o email for válido
-    setShowLoadingModal(true); // Mostra o modal de loading
-    setShowSuccessState(false); // Reset do estado de sucesso
-    setLoadingStep('verifying'); // Inicia com verificação
+    setEmailError('');
+  setShowLoadingModal(true); // Mostra o modal de loading
+  setIsLoading(true);
+  setShowSuccessState(false); // Reset do estado de sucesso
+  setLoadingStep('verifying'); // Inicia com verificação
+  // Inicia loader Chef
+  setShowChefLoader(true);
+  setChefExit(false);
+  setCheckOutcome('pending');
+  checkOutcomeRef.current = 'pending';
+  // Duração mínima de exibição do loader: 1000ms (igual login)
+  if (chefTimerRef.current) {
+    clearTimeout(chefTimerRef.current);
+    chefTimerRef.current = null;
+  }
+  setChefMinTimerDone(false);
+  chefTimerRef.current = setTimeout(() => {
+    setChefMinTimerDone(true);
+    if (checkOutcomeRef.current !== 'pending') {
+      setChefExit(true);
+    }
+  }, 1000);
     
     try {
-      // Primeiro mostra "Verificando email cadastrado..." por pelo menos 1 segundo
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
       const response = await api.post('/forgot-password', { email });
       const data = response.data;
       
       // Verificar se foi sucesso
       if (data.success === true) {
-        // Muda para "Enviando código..." por mais 1 segundo
-        setLoadingStep('sending');
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        
-        // Mostra o estado de sucesso por 1.5 segundos
-        setShowSuccessState(true);
-        
-        setTimeout(() => {
-          // Mostra o modal de código IMEDIATAMENTE
-          setModalVisible(true);
-          setShowResend(true);
-          setEmailSent(true);
-          setShowSuccessState(false);
-          
-          // Esconde o modal de loading logo depois (permite sobreposição)
-          setShowLoadingModal(false);
-        }, 1500);
+        // Sinaliza sucesso e inicia saída do loader
+        setCheckOutcome('success');
+        checkOutcomeRef.current = 'success';
+        if (chefMinTimerDone) {
+          setChefExit(true);
+        }
       } else {
-        // This case might not be reached if the API throws an error for non-success
-        // but it is kept for safety.
-        await new Promise(resolve => setTimeout(resolve, 500));
-        setShowLoadingModal(false);
-        setShowEmailNotFoundModal(true);
+        // Mostra erro inline e sai do loading sem exibir modal
+        setIsEmailInvalid(true);
+        setEmailError('E-mail não cadastrado.');
+        setCheckOutcome('error');
+        checkOutcomeRef.current = 'error';
+        if (chefMinTimerDone) {
+          setChefExit(true);
+        }
       }
     } catch (err: any) {
       if (err.response) {
-        // Email não encontrado - aguarda mais um pouco antes de mostrar o erro
-        await new Promise(resolve => setTimeout(resolve, 500));
-        // Esconde o modal de loading ANTES de mostrar o modal de erro
-        setShowLoadingModal(false);
-        // Mostra o modal de email não cadastrado
-        setShowEmailNotFoundModal(true);
+        // Mostra erro inline e aciona saída do loader
+        setIsEmailInvalid(true);
+        setEmailError('E-mail não cadastrado.');
+        setCheckOutcome('error');
+        checkOutcomeRef.current = 'error';
+        if (chefMinTimerDone) {
+          setChefExit(true);
+        }
       } else {
         console.error('Erro na requisição:', err);
         setShowLoadingModal(false);
+        setIsLoading(false);
+        setShowChefLoader(false);
+        setChefMinTimerDone(false);
+        if (chefTimerRef.current) {
+          clearTimeout(chefTimerRef.current);
+          chefTimerRef.current = null;
+        }
         alert('Erro ao enviar código. Tente novamente.');
       }
     }
@@ -213,7 +242,7 @@ export default function ForgotPasswordScreen() {
           <View style={styles.formContainer}>
             <View style={styles.inputWrapper}>
               <TextInput
-                placeholder="email:"
+                placeholder="e-mail:"
                 placeholderTextColor="rgba(245, 245, 245, 0.5)"
                 style={[
                   styles.input,
@@ -224,12 +253,16 @@ export default function ForgotPasswordScreen() {
                 onChangeText={text => {
                   setEmail(text);
                   setIsEmailInvalid(false);
+                  if (emailError) setEmailError('');
                 }}
                 onFocus={() => setEmailFocused(true)}
                 onBlur={() => setEmailFocused(false)}
                 autoCapitalize="none"
                 keyboardType="email-address"
               />
+              {!!emailError && (
+                <Text style={styles.inlineErrorText}>{emailError}</Text>
+              )}
             </View>
           </View>
 
@@ -250,22 +283,31 @@ export default function ForgotPasswordScreen() {
       <SuccessModal
         visible={showLoadingModal}
         onClose={() => {}}
-        title={
-          showSuccessState 
-            ? "Código enviado!" 
-            : loadingStep === 'verifying' 
-              ? "Verificando email..." 
-              : "Enviando código..."
-        }
-        message={
-          showSuccessState 
-            ? "O código de verificação foi enviado para seu email com sucesso!" 
-            : loadingStep === 'verifying'
-              ? "Aguarde enquanto verificamos se o email está cadastrado."
-              : "Aguarde enquanto enviamos o código de verificação para seu email."
-        }
+        title={showChefLoader ? '' : (loadingStep === 'verifying' ? 'Verificando e-mail...' : 'Enviando código...')}
+        message={showChefLoader ? '' : (loadingStep === 'verifying' ? 'Aguarde enquanto verificamos se o e-mail está cadastrado.' : 'Aguarde enquanto enviamos o código de verificação para seu e-mail.')}
         buttonText=""
-        isLoading={!showSuccessState}
+        isLoading={isLoading}
+        successLogoSource={require('../../assets/images/Chef.png')}
+        loaderVariant={showChefLoader ? 'chefLoader' : undefined}
+        loaderShouldExit={chefExit}
+        onLoaderExitComplete={() => {
+          if (chefTimerRef.current) {
+            clearTimeout(chefTimerRef.current);
+            chefTimerRef.current = null;
+          }
+          setShowChefLoader(false);
+          setShowLoadingModal(false);
+          setIsLoading(false);
+          setChefExit(false);
+          setChefMinTimerDone(false);
+          if (checkOutcome === 'success') {
+            setModalVisible(true);
+            setShowResend(true);
+            setEmailSent(true);
+          }
+          setCheckOutcome('pending');
+          checkOutcomeRef.current = 'pending';
+        }}
       />
 
       <Modal
@@ -317,7 +359,7 @@ export default function ForgotPasswordScreen() {
 
       {!modalVisible && showResendHint && (
         <TouchableOpacity style={styles.resendButton} onPress={() => setResendModalVisible(true)}>
-          <Text style={styles.resendButtonText}>não recebeu o email?</Text>
+              <Text style={styles.resendButtonText}>não recebeu o e-mail?</Text>
         </TouchableOpacity>
       )}
 
@@ -331,7 +373,7 @@ export default function ForgotPasswordScreen() {
           <View style={styles.popoverContent}>
             <Text style={styles.popoverTitle}>Atenção</Text>
             <Text style={styles.popoverText}>
-              • Verifique se o seu email está correto.{"\n"}
+              • Verifique se o seu e-mail está correto.{"\n"}
               • Espere alguns minutos, às vezes o link pode demorar para chegar.{"\n"}
               • Olhe na caixa de spam ou lixo eletrônico.
             </Text>
@@ -342,33 +384,7 @@ export default function ForgotPasswordScreen() {
         </View>
       </Modal>
 
-      {/* Modal de email não encontrado */}
-      <Modal
-        visible={showEmailNotFoundModal}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowEmailNotFoundModal(false)}
-      >
-        <View style={styles.modalOverlayEmailNotFound}>
-          <View style={styles.modalContentEmailNotFound}>
-            <Octicons name="x" size={48} color="#FF4141" style={{ marginBottom: 12 }} />
-            <Text style={styles.modalTitleEmailNotFound}>
-              Email não cadastrado
-            </Text>
-            <Text style={styles.modalTextEmailNotFound}>
-              O email informado não foi cadastrado. Verifique o email ou crie uma nova conta.
-            </Text>
-            <TouchableOpacity 
-              style={styles.modalButtonPrimary} 
-              onPress={() => {
-                setShowEmailNotFoundModal(false);
-              }}
-            >
-              <Text style={styles.modalButtonTextPrimary}>Fechar</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+      {/* Modal de e-mail não cadastrado removido: erro agora é inline abaixo do input */}
     </View>
   );
 }
@@ -393,7 +409,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#F5F5F5',
     textAlign: 'center',
-    marginTop: 60,
+    marginTop: 72,
   },
   formContainer: {
     width: '100%',
@@ -409,7 +425,7 @@ const styles = StyleSheet.create({
   input: {
     width: '100%', 
     backgroundColor: '#2A2A2A',
-    paddingVertical: 20,
+    paddingVertical: 16,
     paddingHorizontal: 16,
     borderRadius: 10,
     fontSize: 16,
@@ -417,6 +433,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'transparent',
     marginBottom: 1,
+  },
+  inlineErrorText: {
+    color: 'rgb(255, 65, 65)',
+    fontSize: 15,
+    marginTop: 6,
+    marginLeft: 4,
+    alignSelf: 'flex-start',
   },
   button: {
     width: 280,

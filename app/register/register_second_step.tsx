@@ -4,12 +4,14 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View
+  Animated,
+  Easing,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View
 } from 'react-native';
 import { TextInputMask } from 'react-native-masked-text';
 import CustomSelect from '../../components/CustomSelect';
@@ -24,6 +26,8 @@ export default function RegisterSecondStepScreen() {
   const [birthDate, setBirthDate] = useState('');
   const [phone, setPhone] = useState('');
   const [selectedRole, setSelectedRole] = useState<string | null>(null);
+  const [establishmentName, setEstablishmentName] = useState('');
+  const [establishmentNameFocused, setEstablishmentNameFocused] = useState(false);
 
   // Estados de validação
   const [isCityInvalid, setIsCityInvalid] = useState(false);
@@ -46,6 +50,35 @@ export default function RegisterSecondStepScreen() {
 
   // Estados de modais (apenas seletor)
   const [roleSelectOpen, setRoleSelectOpen] = useState(false);
+  // Mostra o campo enquanto o tipo selecionado for 'estabelecimento',
+  // independentemente do modal estar aberto ou não
+  const [hasShownEstablishmentInput, setHasShownEstablishmentInput] = useState(false);
+  const establishmentAppear = React.useRef(new Animated.Value(0)).current;
+  // Renderiza se for estabelecimento e (já mostrou uma vez) ou (o modal está fechado)
+  const shouldRenderEstablishmentInput = selectedRole === 'estabelecimento' && (hasShownEstablishmentInput || !roleSelectOpen);
+
+  useEffect(() => {
+    // Quando seleciona Estabelecimento e o modal fecha pela primeira vez, anima a entrada
+    if (selectedRole === 'estabelecimento' && !roleSelectOpen) {
+      if (!hasShownEstablishmentInput) {
+        establishmentAppear.setValue(0);
+        Animated.timing(establishmentAppear, {
+          toValue: 1,
+          duration: 250,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }).start(() => setHasShownEstablishmentInput(true));
+      } else {
+        // Garante que permanece visível sem reanimar
+        establishmentAppear.setValue(1);
+      }
+    }
+    // Se trocar o tipo de perfil, reseta o estado
+    if (selectedRole !== 'estabelecimento') {
+      setHasShownEstablishmentInput(false);
+      establishmentAppear.setValue(0);
+    }
+  }, [selectedRole, roleSelectOpen, hasShownEstablishmentInput, establishmentAppear]);
 
   // Funções de validação
   function isValidBirthDate(dateStr: string): string | null {
@@ -135,6 +168,7 @@ export default function RegisterSecondStepScreen() {
       city,
       birthDate,
       phone,
+      establishmentName,
     };
     if (selectedRole === 'chef') {
       router.push({ pathname: '/register/chef', params: { ...allParams, userType: 'chef' } });
@@ -156,11 +190,12 @@ export default function RegisterSecondStepScreen() {
       try {
         const saved = await AsyncStorage.getItem('registerSecondStep');
         if (saved) {
-          const { city, birthDate, phone, selectedRole } = JSON.parse(saved);
+          const { city, birthDate, phone, selectedRole, establishmentName } = JSON.parse(saved);
           setCity(city || '');
           setBirthDate(birthDate || '');
           setPhone(phone || '');
           setSelectedRole(selectedRole || null);
+          setEstablishmentName(establishmentName || '');
           
           // Atualizar estados de validação
           if (city) setIsCityValid(validateCity(city));
@@ -177,7 +212,7 @@ export default function RegisterSecondStepScreen() {
     try {
       // Requisito: sempre zerar o tipo de perfil ao sair desta página
       // Portanto, persistimos os demais campos e mantemos selectedRole como null
-      await AsyncStorage.setItem('registerSecondStep', JSON.stringify({ city, birthDate, phone, selectedRole: null }));
+  await AsyncStorage.setItem('registerSecondStep', JSON.stringify({ city, birthDate, phone, establishmentName, selectedRole: null }));
     } catch (e) {}
   };
 
@@ -198,13 +233,13 @@ export default function RegisterSecondStepScreen() {
               AsyncStorage.setItem('registerSecondStep', JSON.stringify(updated)).catch(() => {});
             } catch {}
           } else {
-            AsyncStorage.setItem('registerSecondStep', JSON.stringify({ city, birthDate, phone, selectedRole: null })).catch(() => {});
+            AsyncStorage.setItem('registerSecondStep', JSON.stringify({ city, birthDate, phone, establishmentName, selectedRole: null })).catch(() => {});
           }
         })
         .catch(() => {});
     });
     return unsubscribe;
-  }, [navigation, city, birthDate, phone]);
+  }, [navigation, city, birthDate, phone, establishmentName]);
 
   // Validação dos campos e navegação
   const validateFields = async () => {
@@ -275,6 +310,8 @@ export default function RegisterSecondStepScreen() {
           </View>
         </View>
 
+        
+
         {/* Telefone */}
         <View style={styles.inputWrapper}>
           <View style={styles.inputInfoContainer}>
@@ -341,7 +378,7 @@ export default function RegisterSecondStepScreen() {
         </View>
 
         {/* Seleção de perfil */}
-        <View style={[styles.inputWrapper, { marginTop: 10 }]}>
+        <View style={[styles.inputWrapper, { marginTop: 10, marginBottom: 8 }]}> 
           <Text style={styles.inputLabel}>Tipo de perfil:</Text>
           <TouchableOpacity
             style={[
@@ -385,6 +422,41 @@ export default function RegisterSecondStepScreen() {
             autoCloseOnSelectDelayMs={500}
           />
         </View>
+
+        {/* Nome do estabelecimento (condicional) - aparece após o modal fechar com animação */}
+        {shouldRenderEstablishmentInput && (
+          <Animated.View
+            style={{
+              opacity: establishmentAppear,
+              transform: [
+                {
+                  translateY: establishmentAppear.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [8, 0],
+                  }),
+                },
+              ],
+            }}
+          >
+            <View style={styles.inputWrapper}>
+              <View style={styles.inputInfoContainer}>
+                <TextInput
+                  style={[
+                    styles.input,
+                    establishmentNameFocused && styles.focusedBorder,
+                  ]}
+                  placeholder="nome do estabelecimento:"
+                  value={establishmentName}
+                  onChangeText={text => setEstablishmentName(text)}
+                  onFocus={() => setEstablishmentNameFocused(true)}
+                  onBlur={() => setEstablishmentNameFocused(false)}
+                  placeholderTextColor="rgba(245, 245, 245, 0.5)"
+                  autoCorrect={false}
+                />
+              </View>
+            </View>
+          </Animated.View>
+        )}
       </ScrollView>
 
       {/* Botão avançar */}
@@ -436,7 +508,7 @@ const styles = StyleSheet.create({
   input: {
     width: '100%',
     backgroundColor: '#2A2A2A',
-    paddingVertical: 20,
+    paddingVertical: 16,
     paddingHorizontal: 16,
     borderRadius: 10,
     fontSize: 16,
@@ -458,7 +530,7 @@ const styles = StyleSheet.create({
   },
   bottomContainer: {
     position: 'absolute',
-    bottom: 80,
+    bottom: 92,
     left: 0,
     right: 0,
     alignItems: 'center',
@@ -501,7 +573,7 @@ const styles = StyleSheet.create({
   pickerWrapper: {
     backgroundColor: 'transparent',
     borderRadius: 10,
-    marginBottom: 20,
+    marginBottom: 8,
     overflow: 'hidden',
     width: '100%',
     maxWidth: '100%',
@@ -515,7 +587,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#2A2A2A',
     borderRadius: 10,
     paddingHorizontal: 16,
-    paddingVertical: 20,
+    paddingVertical: 16,
     minHeight: 60,
     width: '100%',
     justifyContent: 'space-between',
