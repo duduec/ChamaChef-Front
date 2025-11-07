@@ -32,7 +32,7 @@ type Post = {
   imageUrl?: string | null;
   caption?: string | null;
   createdAt: string;
-  user?: { name?: string | null } | null;
+  user?: { name?: string | null; profilePicture?: string | null } | null;
 };
 
 type Comment = {
@@ -1007,7 +1007,11 @@ useEffect(() => {
           return (
             <View style={[styles.post, isFirst ? styles.firstPost : null]} key={post.id}>
               <View style={styles.postHeader}>
-                <Ionicons name="person-circle-outline" size={36} color="#ccc" style={styles.avatar} />
+                {post.user?.profilePicture ? (
+                  <Image source={{ uri: post.user.profilePicture }} style={styles.avatarImage} />
+                ) : (
+                  <Ionicons name="person-circle-outline" size={36} color="#ccc" style={styles.avatar} />
+                )}
                 <View>
                   <Text style={styles.name}>{post.user?.name || 'Anônimo'}</Text>
                   <Text style={styles.timestamp}>
@@ -1295,6 +1299,13 @@ const styles = StyleSheet.create({
   avatar: {
     marginRight: 10,
     marginTop: 0, 
+  },
+  avatarImage: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    marginRight: 10,
+    marginTop: 0,
   },
   name: {
     fontWeight: 'bold',

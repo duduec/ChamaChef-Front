@@ -1,12 +1,40 @@
-import { Ionicons } from '@expo/vector-icons'; // já existe no topo
+import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, KeyboardAvoidingView, Modal, Platform, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'; // adiciona TextInput e ScrollView
+import {
+	Animated,
+	Easing,
+	Image,
+	KeyboardAvoidingView,
+	Modal,
+	Platform,
+	SafeAreaView,
+	ScrollView,
+	StyleSheet,
+	Text,
+	TextInput,
+	TouchableOpacity,
+	View,
+	ActivityIndicator,
+} from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { useAuth } from '../../contexts/AuthContext';
+import { api } from '../../services/api';
 
 export default function ProfileScreen() {
-	const { isGuest } = useAuth();
+	const { isGuest, user, token, updateUser } = useAuth();
 	const router = useRouter();
+
+	const [profilePicture, setProfilePicture] = useState<string | null>(user?.profilePicture || null);
+	const [coverPicture, setCoverPicture] = useState<string | null>(user?.coverPicture || null);
+	const [loading, setLoading] = useState(false);
+
+	useEffect(() => {
+		if (user) {
+			setProfilePicture(user.profilePicture || null);
+			setCoverPicture(user.coverPicture || null);
+		}
+	}, [user]);
 
 	if (isGuest) {
 		return (
@@ -41,6 +69,68 @@ export default function ProfileScreen() {
 	const [recentModalVisible, setRecentModalVisible] = useState(false);
 	const [chatText, setChatText] = useState('');
 	const chatSendAnim = useRef(new Animated.Value(0)).current;
+
+	const [selectedProfileImage, setSelectedProfileImage] = useState<string | null>(null);
+	const [selectedCoverImage, setSelectedCoverImage] = useState<string | null>(null);
+
+	const pickImage = async (type: 'profile' | 'cover') => {
+		let result = await ImagePicker.launchImageLibraryAsync({
+			mediaTypes: ImagePicker.MediaTypeOptions.Images,
+			allowsEditing: true,
+			aspect: type === 'profile' ? [1, 1] : [16, 9],
+			quality: 1,
+		});
+
+		if (!result.canceled) {
+			if (type === 'profile') {
+				setSelectedProfileImage(result.assets[0].uri);
+			} else {
+				setSelectedCoverImage(result.assets[0].uri);
+			}
+		}
+	};
+
+	const handleImageUpload = async () => {
+		if (!selectedProfileImage && !selectedCoverImage) {
+			return;
+		}
+
+		setLoading(true);
+		const formData = new FormData();
+
+		if (selectedProfileImage) {
+			const profileResponse = await fetch(selectedProfileImage);
+			const profileBlob = await profileResponse.blob();
+			formData.append('profilePicture', profileBlob, 'profile.jpg');
+		}
+
+		if (selectedCoverImage) {
+			const coverResponse = await fetch(selectedCoverImage);
+			const coverBlob = await coverResponse.blob();
+			formData.append('coverPicture', coverBlob, 'cover.jpg');
+		}
+
+		try {
+			const { data } = await api.put('/profile/picture', formData, {
+				headers: {
+					'Content-Type': 'multipart/form-data',
+					Authorization: `Bearer ${token}`,
+				},
+			});
+
+			if (data.user) {
+				await updateUser(data.user);
+			}
+			setModalVisible(false);
+		} catch (error) {
+			console.error('Erro ao atualizar imagem:', error);
+			// Adicionar um alerta para o usuário aqui
+		} finally {
+			setLoading(false);
+			setSelectedProfileImage(null);
+			setSelectedCoverImage(null);
+		}
+	};
 
 	useEffect(() => {
 		const toValue = chatText.trim().length > 0 ? 1 : 0;
@@ -82,7 +172,7 @@ export default function ProfileScreen() {
 
 	// considera mudança também nas tags selecionadas
 	const tagsChanged = tags.length !== selectedTags.size || tags.some((t) => !selectedTags.has(t));
-	const isDirty = bioDraft !== bio || cityDraft !== city || tagsChanged;
+	const isDirty = bioDraft !== bio || cityDraft !== city || tagsChanged || selectedProfileImage || selectedCoverImage;
 
 	// contagem por grupos (primeiras 6 tags = cargos; últimas 3 = serviço)
 	const cargoCount = defaultTagNames.slice(0, 6).filter((n) => selectedTags.has(n)).length;
@@ -91,13 +181,13 @@ export default function ProfileScreen() {
 	return (
 		<SafeAreaView style={styles.container}>
 			<View style={styles.bannerWrapper}>
-				<Image source={{ uri: bannerUrl }} style={styles.banner} resizeMode="cover" />
+				<Image source={{ uri: coverPicture || 'https://via.placeholder.com/1200x400/264653/ffffff?text=Banner' }} style={styles.banner} resizeMode="cover" />
 			</View>
 
 			<View style={styles.profileWrapper}>
 				<View style={styles.avatarContainer}>
-					{avatarUrl ? (
-						<Image source={{ uri: avatarUrl }} style={styles.avatar} resizeMode="cover" />
+					{profilePicture ? (
+						<Image source={{ uri: profilePicture }} style={styles.avatar} resizeMode="cover" />
 					) : (
 						<View style={styles.avatarPlaceholder}>
 							<Image
@@ -246,12 +336,12 @@ export default function ProfileScreen() {
 					setCityDraft(city);
 					setSelectedTags(new Set(tags));
 					setModalVisible(false);
+					setSelectedProfileImage(null);
+					setSelectedCoverImage(null);
 				}}
 			>
-				{/* Modal full-screen com SafeArea e KeyboardAvoiding para evitar conteúdo cortado */}
 				<SafeAreaView style={styles.fullscreenModal}>
 					<KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-						{/* Header fixo no topo do modal */}
 						<View style={styles.modalHeader}>
 							<TouchableOpacity
 								onPress={() => {
@@ -259,6 +349,8 @@ export default function ProfileScreen() {
 									setCityDraft(city);
 									setSelectedTags(new Set(tags));
 									setModalVisible(false);
+									setSelectedProfileImage(null);
+									setSelectedCoverImage(null);
 								}}
 								style={styles.closeButton}
 							>
@@ -272,11 +364,15 @@ export default function ProfileScreen() {
 										setCity(cityDraft);
 										const newTags = defaultTagNames.filter((n) => selectedTags.has(n));
 										setTags(newTags);
-										setModalVisible(false);
+										handleImageUpload();
+										if (!selectedProfileImage && !selectedCoverImage) {
+											setModalVisible(false);
+										}
 									}}
 									style={styles.confirmButton}
+									disabled={loading}
 								>
-									<Ionicons name="checkmark" size={22} color="#F5F5F5" />
+									{loading ? <ActivityIndicator color="#F5F5F5" /> : <Ionicons name="checkmark" size={22} color="#F5F5F5" />}
 								</TouchableOpacity>
 							)}
 						</View>
@@ -287,7 +383,6 @@ export default function ProfileScreen() {
 							keyboardShouldPersistTaps="handled"
 							contentInsetAdjustmentBehavior="automatic"
 						>
-							{/* Seção com nome cadastrado + idade/cidade */}
 							<View style={styles.profileInfoSection}>
 								<Text style={styles.profileInfoName}>{displayName}</Text>
 								<View style={styles.profileInfoMeta}>
@@ -307,21 +402,22 @@ export default function ProfileScreen() {
 
 							<View style={[styles.section, styles.smallSection, styles.smallSectionGap]}>
 								<Text style={[styles.sectionTitle, styles.smallSectionTitle]}>Mudar foto de capa</Text>
-								<TouchableOpacity style={[styles.sectionButton, styles.smallSectionButton, styles.photoWideButton]} onPress={() => console.log('Mudar Banner')}>
+								<TouchableOpacity style={[styles.sectionButton, styles.smallSectionButton, styles.photoWideButton]} onPress={() => pickImage('cover')}>
 									<Text style={[styles.sectionButtonText, styles.smallSectionButtonText, styles.photoWideButtonText]}>selecionar foto</Text>
 								</TouchableOpacity>
+								{selectedCoverImage && <Image source={{ uri: selectedCoverImage }} style={styles.previewImage} />}
 							</View>
 
 							<View style={[styles.section, styles.smallSection]}>
 								<Text style={[styles.sectionTitle, styles.smallSectionTitle]}>Mudar foto de perfil</Text>
-								<TouchableOpacity style={[styles.sectionButton, styles.smallSectionButton, styles.photoWideButton]} onPress={() => console.log('Mudar Perfil')}>
+								<TouchableOpacity style={[styles.sectionButton, styles.smallSectionButton, styles.photoWideButton]} onPress={() => pickImage('profile')}>
 									<Text style={[styles.sectionButtonText, styles.smallSectionButtonText, styles.photoWideButtonText]}>selecionar foto</Text>
 								</TouchableOpacity>
+								{selectedProfileImage && <Image source={{ uri: selectedProfileImage }} style={styles.previewAvatar} />}
 							</View>
 
 							<View style={styles.divider} />
 
-							{/* Biografia */}
 							<View style={styles.section}>
 								<Text style={styles.sectionTitle}>Biografia</Text>
 								<View style={styles.bioInputWrapper}>
@@ -347,7 +443,6 @@ export default function ProfileScreen() {
 
 							<View style={styles.divider} />
 
-							{/* Tags */}
 							<View style={styles.section}>
 								<Text style={styles.tagsHeader}>Tags</Text>
 								<View style={styles.modalTagsGrid}>
@@ -369,7 +464,6 @@ export default function ProfileScreen() {
 														return;
 													}
 
-													// limites: até 2 cargos (0..5) e até 1 serviço (6..8)
 													if (isCargo) {
 														const currentCargoCount = defaultTagNames.slice(0, 6).filter((n) => next.has(n)).length;
 														if (currentCargoCount >= 2) return;
@@ -390,7 +484,6 @@ export default function ProfileScreen() {
 										);
 									})}
 								</View>
-								{/* Contador de tags selecionadas (máx. 3) — com animação */}
 								<Animated.View
 									style={[
 										styles.tagsCounterWrapper,
@@ -1007,5 +1100,18 @@ const styles = StyleSheet.create({
 		padding: 4,
 		alignItems: 'center',
 		justifyContent: 'center',
+	},
+	previewImage: {
+		width: '92%',
+		height: 100,
+		borderRadius: 8,
+		marginTop: 10,
+	},
+	previewAvatar: {
+		width: 100,
+		height: 100,
+		borderRadius: 50,
+		marginTop: 10,
+		alignSelf: 'center',
 	},
 });

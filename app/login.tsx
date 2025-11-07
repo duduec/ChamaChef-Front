@@ -21,7 +21,7 @@ export default function LoginScreen() {
 
   // Hooks de navegação e estado
   const router = useRouter();
-  const { setGuest } = useAuth();
+  const { setGuest, signIn } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -144,9 +144,7 @@ export default function LoginScreen() {
       const data = response.data;
 
       if (data.success && data.user && data.token) {
-        await AsyncStorage.setItem('userId', data.user.id.toString());
-        await AsyncStorage.setItem('userToken', data.token);
-        await AsyncStorage.setItem('userType', data.user.role);
+        await signIn(data.user, data.token);
 
         // Login bem-sucedido — mantém isLoading para bloquear fechamento durante a animação
         setIsLoading(true);
