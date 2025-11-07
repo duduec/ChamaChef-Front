@@ -1,21 +1,22 @@
 import AntDesign from '@expo/vector-icons/AntDesign';
 import Octicons from '@expo/vector-icons/Octicons';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  Modal,
-  TextInput as RNTextInput,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View
+    Modal,
+    TextInput as RNTextInput,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View
 } from 'react-native';
 import SuccessModal from '../../components/SuccessModal';
 import { api } from '../../services/api';
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
+  const { from } = useLocalSearchParams<{ from?: string }>();
   const [email, setEmail] = useState('');
   const [isEmailInvalid, setIsEmailInvalid] = useState(false);
   const [emailFocused, setEmailFocused] = useState(false);
@@ -150,7 +151,7 @@ export default function ForgotPasswordScreen() {
       const data = response.data;
       if (data.valid) {
         setModalVisible(false);
-        router.push({ pathname: '/reset_password/reset', params: { email, code: inputCode || code } });
+  router.push({ pathname: '/reset_password/reset', params: { email, code: inputCode || code, from: from || '' } });
       } else {
         setCodeError('Código incorreto.');
       }
@@ -233,7 +234,16 @@ export default function ForgotPasswordScreen() {
     <View style={styles.container}>
       {!modalVisible && (
         <>
-          <TouchableOpacity style={styles.backButton} onPress={() => router.replace('/login')}>
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={() => {
+              if (from === 'settings') {
+                router.replace('/settings');
+              } else {
+                router.replace('/login');
+              }
+            }}
+          >
             <Octicons name="chevron-left" size={30} color="#fff" />
           </TouchableOpacity>
 

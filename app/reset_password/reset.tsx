@@ -2,19 +2,19 @@ import Octicons from '@expo/vector-icons/Octicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useRef, useState } from 'react';
 import {
-  Animated,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View
+    Animated,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View
 } from 'react-native';
 import SuccessModal from '../../components/SuccessModal';
 import { api } from '../../services/api';
 
 export default function RedefinirSenhaScreen() {
   const router = useRouter();
-  const { email, code } = useLocalSearchParams();
+  const { email, code, from } = useLocalSearchParams<{ email?: string; code?: string; from?: string }>();
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isPasswordInvalid, setIsPasswordInvalid] = useState(false);
@@ -113,8 +113,12 @@ export default function RedefinirSenhaScreen() {
         
         setTimeout(() => {
           setShowSuccessModal(false);
-          // Volta para login após fechar o modal
-          router.replace('/login');
+          // Volta para Settings se veio de lá; caso contrário, Login
+          if (from === 'settings') {
+            router.replace('/settings');
+          } else {
+            router.replace('/login');
+          }
         }, 2000);
       } else {
         // This case might not be reached if the API throws an error for non-success
@@ -155,7 +159,17 @@ export default function RedefinirSenhaScreen() {
 
   return (
     <View style={styles.container}>
-      <TouchableOpacity style={styles.backButton} onPress={() => router.replace('/login')} hitSlop={{ top: 16, bottom: 16, left: 16, right: 16 }}>
+      <TouchableOpacity
+        style={styles.backButton}
+        onPress={() => {
+          if (from === 'settings') {
+            router.replace('/settings');
+          } else {
+            router.replace('/login');
+          }
+        }}
+        hitSlop={{ top: 16, bottom: 16, left: 16, right: 16 }}
+      >
         <Octicons name="chevron-left" size={30} color="#fff" />
       </TouchableOpacity>
       <Text style={styles.title}>Nova senha</Text>

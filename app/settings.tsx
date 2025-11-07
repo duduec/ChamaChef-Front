@@ -34,7 +34,7 @@ export default function SettingsScreen() {
             <Octicons name="mail" size={22} color="#E76F51" style={styles.actionIcon} />
             <Text style={styles.actionLabel}>Trocar e-mail</Text>
           </View>
-          <TouchableOpacity style={styles.arrowBtn} activeOpacity={0.85} onPress={() => {}}>
+          <TouchableOpacity style={styles.arrowBtn} activeOpacity={0.85} onPress={() => router.push('/settings/change-email')}>
             <Octicons name="chevron-right" size={28} color="#E76F51" />
           </TouchableOpacity>
         </View>
@@ -44,7 +44,11 @@ export default function SettingsScreen() {
             <Octicons name="lock" size={22} color="#E76F51" style={styles.actionIcon} />
             <Text style={styles.actionLabel}>Trocar senha</Text>
           </View>
-          <TouchableOpacity style={styles.arrowBtn} activeOpacity={0.85} onPress={() => {}}>
+          <TouchableOpacity
+            style={styles.arrowBtn}
+            activeOpacity={0.85}
+            onPress={() => router.push({ pathname: '/reset_password/forgot_password', params: { from: 'settings' } })}
+          >
             <Octicons name="chevron-right" size={28} color="#E76F51" />
           </TouchableOpacity>
         </View>
@@ -89,7 +93,7 @@ const styles = StyleSheet.create({
   },
   titleOverlay: {
     position: 'absolute',
-    top: 108,
+    top: 128,
     left: 0,
     right: 0,
     alignItems: 'center',
@@ -107,7 +111,7 @@ const styles = StyleSheet.create({
     paddingTop: 24,
   },
   listTopOffset: {
-    height: 64,
+    height: 84,
   },
   btn: {
     height: 52,
@@ -191,7 +195,7 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
-    height: 160, // cobre a área do header + título
+    height: 180, // cobre a área do header + título
     backgroundColor: '#1E1E1E',
     zIndex: 1,
   },
