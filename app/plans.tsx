@@ -18,9 +18,9 @@ export default function PlansScreen() {
     ];
     const pick = () => descs[Math.floor(Math.random() * descs.length)];
     return [
-      { id: 'plano1', title: 'plano1', desc: pick() },
-      { id: 'plano2', title: 'plano2', desc: pick() },
-      { id: 'plano3', title: 'plano3', desc: pick() },
+      { id: 'plano1', title: 'Plano Entrada', desc: pick() },
+      { id: 'plano2', title: 'Plano Degustação', desc: pick() },
+      { id: 'plano3', title: 'Plano Prato Principal', desc: pick() },
     ];
   }, []);
 
@@ -53,11 +53,8 @@ export default function PlansScreen() {
               <Text style={styles.cardTitle}>{p.title}</Text>
               <Text style={styles.cardDesc}>{p.desc}</Text>
               <View style={styles.btnRow}>
-                <TouchableOpacity style={[styles.btn, styles.btnWhite]} activeOpacity={0.85} onPress={() => {}}>
-                  <Text style={[styles.btnText, styles.btnTextDark]}>detalhes</Text>
-                </TouchableOpacity>
                 <TouchableOpacity style={[styles.btn, styles.btnOrange]} activeOpacity={0.85} onPress={() => {}}>
-                  <Text style={[styles.btnText, styles.btnTextLight]}>assinar</Text>
+                  <Text style={[styles.btnText, styles.btnTextLight]}>Assinar</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -108,25 +105,28 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     marginBottom: 8,
     textTransform: 'lowercase',
+    textAlign: 'center',
   },
   cardDesc: {
     color: '#d0d0d0',
     fontSize: 14,
     lineHeight: 20,
     marginBottom: 12,
+    textAlign: 'center',
   },
   btnRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'center',
     gap: 10,
   },
   btn: {
-    flex: 1,
-    height: 44,
+    height: 36,
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: 16,
+    width: '60%',
   },
   btnWhite: {
     backgroundColor: '#FFFFFF',
@@ -137,6 +137,8 @@ const styles = StyleSheet.create({
   btnText: {
     fontSize: 15,
     fontWeight: '700',
+    textAlign: 'center',
+    width: '100%',
   },
   btnTextDark: {
     color: '#111',
