@@ -1,3 +1,4 @@
+import Octicons from '@expo/vector-icons/Octicons';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Dimensions, SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -7,22 +8,11 @@ export default function PlansScreen() {
   const { height: SCREEN_HEIGHT } = Dimensions.get('window');
   const [cardsHeight, setCardsHeight] = useState(0);
   const [spacer, setSpacer] = useState(0);
-  const plans = useMemo(() => {
-    const descs = [
-      'Acesso a recursos essenciais para começar hoje mesmo.',
-      'Mais benefícios e suporte para acelerar seus resultados.',
-      'Tudo incluído para quem quer performance máxima.',
-      'Perfeito para testar e decidir com calma.',
-      'Ideal para equipes em crescimento e demandas constantes.',
-      'Para chefs exigentes: prioridade e máxima flexibilidade.',
-    ];
-    const pick = () => descs[Math.floor(Math.random() * descs.length)];
-    return [
-      { id: 'plano1', title: 'Plano Entrada', desc: pick() },
-      { id: 'plano2', title: 'Plano Degustação', desc: pick() },
-      { id: 'plano3', title: 'Plano Prato Principal', desc: pick() },
-    ];
-  }, []);
+  const plans = useMemo(() => ([
+    { id: 'plano1', title: 'Entrada', desc: 'Comece a ser visto e ative seu perfil no mercado', price: 'R$9,99' },
+    { id: 'plano2', title: 'Degustação', desc: 'Ganhe mais visibilidade e aumente suas chances', price: 'R$19,99' },
+    { id: 'plano3', title: 'Prato Principal', desc: 'Máximo destaque, você nas primeiras posições', price: 'R$29,99' },
+  ]), []);
 
   useEffect(() => {
     // Posiciona os cards para baixo; deixa uma folga do fundo para "subir um pouco" o conjunto.
@@ -37,24 +27,31 @@ export default function PlansScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
+      {/* Botão de voltar igual ao da tela de registro */}
       <TouchableOpacity
+        style={styles.backButton}
         onPress={() => router.replace('/(tabs)/home')}
-        style={styles.closeButton}
         accessibilityRole="button"
-        accessibilityLabel="Fechar e voltar para a Home"
+        accessibilityLabel="Voltar para a Home"
       >
-        <Text style={styles.closeButtonText}>×</Text>
+        <Octicons name="chevron-left" size={30} color="#fff" />
       </TouchableOpacity>
+      <View style={styles.titleOverlay} pointerEvents="none">
+        <Text style={styles.screenTitle}>Planos</Text>
+      </View>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={{ height: spacer }} />
         <View onLayout={(e) => setCardsHeight(e.nativeEvent.layout.height)}>
           {plans.map((p) => (
             <View key={p.id} style={styles.card}>
               <Text style={styles.cardTitle}>{p.title}</Text>
+              <View style={styles.cardSeparator} />
               <Text style={styles.cardDesc}>{p.desc}</Text>
+              <Text style={styles.price}>{p.price}</Text>
+              <View style={styles.priceSeparator} />
               <View style={styles.btnRow}>
                 <TouchableOpacity style={[styles.btn, styles.btnOrange]} activeOpacity={0.85} onPress={() => {}}>
-                  <Text style={[styles.btnText, styles.btnTextLight]}>Assinar</Text>
+                  <Text style={[styles.btnText, styles.btnTextLight]}>Assine Agora</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -75,44 +72,69 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 24,
   },
-  closeButton: {
+  backButton: {
     position: 'absolute',
-    top: 68,
-    left: 24,
-    zIndex: 10,
-    backgroundColor: 'rgba(0,0,0,0.3)',
-    width: 44,
-    height: 44,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
+    top: 80,
+    left: 20,
+    zIndex: 1,
   },
-  closeButtonText: {
+  titleOverlay: {
+    position: 'absolute',
+    top: 108, // logo abaixo do header fixo
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    zIndex: 1,
+  },
+  screenTitle: {
     color: '#fff',
-    fontSize: 36,
+    fontSize: 24,
     fontWeight: 'bold',
-    lineHeight: 42,
   },
   card: {
     backgroundColor: '#2A2A2A',
     borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
+    padding: 12,
+    marginBottom: 20,
   },
   cardTitle: {
     color: '#F5F5F5',
     fontSize: 18,
     fontWeight: '700',
-    marginBottom: 8,
-    textTransform: 'lowercase',
+    marginBottom: 6,
     textAlign: 'center',
   },
   cardDesc: {
     color: '#d0d0d0',
     fontSize: 14,
     lineHeight: 20,
-    marginBottom: 12,
+    marginBottom: 10,
     textAlign: 'center',
+    width: '65%',
+    alignSelf: 'center',
+  },
+  price: {
+    color: '#F5F5F5',
+    fontSize: 20,
+    fontWeight: '800',
+    textAlign: 'center',
+    marginTop: 0,
+  },
+  priceSeparator: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: '#FFFFFF',
+    width: '40%',
+    alignSelf: 'center',
+    marginTop: 4,
+    marginBottom: 14,
+  },
+  cardSeparator: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: '#FFFFFF',
+    width: '70%',
+    alignSelf: 'center',
+    marginTop: 2,
+    marginBottom: 8,
   },
   btnRow: {
     flexDirection: 'row',
