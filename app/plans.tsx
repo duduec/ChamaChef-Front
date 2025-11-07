@@ -19,7 +19,7 @@ export default function PlansScreen() {
     // container tem paddingTop: 96 e content tem paddingBottom: 24.
     const topChrome = 96;
     const bottomPadding = 24;
-    const raiseOffset = 16; // sobe um pouco (reduz o espaçador em 16px)
+  const raiseOffset = -12; // desce um pouco (aumenta o espaçador em 12px)
     const available = SCREEN_HEIGHT - topChrome - bottomPadding;
     const s = Math.max(0, available - cardsHeight - raiseOffset);
     setSpacer(s);
@@ -126,7 +126,7 @@ const styles = StyleSheet.create({
     width: '40%',
     alignSelf: 'center',
     marginTop: 4,
-    marginBottom: 14,
+    marginBottom: 24,
   },
   cardSeparator: {
     height: StyleSheet.hairlineWidth,
