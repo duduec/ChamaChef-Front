@@ -97,13 +97,13 @@ export default function ProfileScreen() {
 			<View style={styles.profileWrapper}>
 				<View style={styles.avatarContainer}>
 					{avatarUrl ? (
-						<Image source={{ uri: avatarUrl }} style={styles.avatar} />
+						<Image source={{ uri: avatarUrl }} style={styles.avatar} resizeMode="cover" />
 					) : (
 						<View style={styles.avatarPlaceholder}>
 							<Image
-								source={require('../../assets/images/Bigode.png')}
-								style={{ width: '95%', height: '95%' }}
-								resizeMode="contain"
+								source={require('../../assets/images/3DCCHEF.png')}
+								style={styles.avatar}
+								resizeMode="cover"
 							/>
 						</View>
 					)}
@@ -435,13 +435,13 @@ const styles = StyleSheet.create({
 		marginTop: 0,
 	},
 	avatarContainer: {
-		width: 140,
-		height: 140,
-		borderRadius: 70,
+		width: 180,
+		height: 180,
+		borderRadius: 90,
 		borderWidth: 0,
 		borderColor: 'transparent',
 		overflow: 'hidden',
-		marginTop: -70,
+		marginTop: -90,
 		backgroundColor: '#1E1E1E',
 		shadowColor: '#000',
 		shadowOffset: { width: 0, height: 2 },
