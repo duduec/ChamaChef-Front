@@ -44,11 +44,7 @@ export default function SettingsScreen() {
             <Octicons name="lock" size={22} color="#E76F51" style={styles.actionIcon} />
             <Text style={styles.actionLabel}>Trocar senha</Text>
           </View>
-          <TouchableOpacity
-            style={styles.arrowBtn}
-            activeOpacity={0.85}
-            onPress={() => router.push({ pathname: '/reset_password/forgot_password', params: { from: 'settings' } })}
-          >
+          <TouchableOpacity style={styles.arrowBtn} activeOpacity={0.85} onPress={() => router.push('/settings/change-password')}>
             <Octicons name="chevron-right" size={28} color="#E76F51" />
           </TouchableOpacity>
         </View>
