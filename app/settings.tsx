@@ -1,8 +1,8 @@
-import React from 'react';
-import { SafeAreaView, StyleSheet, TouchableOpacity, View, Text, ScrollView } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { useRouter } from 'expo-router';
 import Octicons from '@expo/vector-icons/Octicons';
+import { useRouter } from 'expo-router';
+import React from 'react';
+import { SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 export default function SettingsScreen() {
   const router = useRouter();
