@@ -80,6 +80,7 @@ export default function HomeScreen() {
   const SHEET_HEIGHT = Math.round(SCREEN_HEIGHT * 0.5);
   const [commentText, setCommentText] = useState('');
   const [commentsByPost, setCommentsByPost] = useState<{ [postId: string]: Comment[] }>({});
+  const [commentCounts, setCommentCounts] = useState<{ [postId: string]: number }>({});
   const [commentsLoadingByPost, setCommentsLoadingByPost] = useState<{ [postId: string]: boolean }>({});
   const refreshSpin = React.useRef(new RNAnimated.Value(0)).current;
   const pullProgress = React.useRef(new RNAnimated.Value(0)).current; 
@@ -165,14 +166,21 @@ export default function HomeScreen() {
   setLoading(true);
   try {
     const response = await api.get('/posts');
-    setPosts(response.data);
+    const postsData = response.data;
+    setPosts(postsData);
 
-    // ⬇️ Aqui entra o código novo de engajamento
-    const results = await Promise.allSettled(
-      response.data.map((p: any) =>
-        api.get(`/posts/${p.id}/engagement`, { params: { userId } })
-      )
+    // Fetch engagement and comments in parallel
+    const engagementPromises = postsData.map((p: any) =>
+      api.get(`/posts/${p.id}/engagement`, { params: { userId } })
     );
+    const commentsPromises = postsData.map((p: any) =>
+      api.get(`/posts/${p.id}/comments`)
+    );
+
+    const [engagementResults, commentsResults] = await Promise.all([
+      Promise.allSettled(engagementPromises),
+      Promise.allSettled(commentsPromises),
+    ]);
 
     const _userLikes: Record<string, boolean> = {};
     const _likeCounts: Record<string, number> = {};
@@ -181,8 +189,8 @@ export default function HomeScreen() {
     const _likeCountAnims: Record<string, Animated.Value> = {};
     const _likeCountWidthAnims: Record<string, Animated.Value> = {};
 
-    results.forEach((r, i) => {
-      const id = response.data[i].id;
+    engagementResults.forEach((r, i) => {
+      const id = postsData[i].id;
       if (r.status === 'fulfilled' && r.value.data.success) {
         const { likes, flames, liked, flamed } = r.value.data;
         _userLikes[id] = liked;
@@ -209,7 +217,17 @@ export default function HomeScreen() {
     setLikeCountAnims(prev => ({ ...prev, ..._likeCountAnims }));
     setLikeCountWidthAnims(prev => ({ ...prev, ..._likeCountWidthAnims }));
 
-    // ⬆️ Até aqui o bloco novo
+    const _commentCounts: Record<string, number> = {};
+    commentsResults.forEach((r, i) => {
+      const id = postsData[i].id;
+      if (r.status === 'fulfilled' && Array.isArray(r.value.data)) {
+        _commentCounts[id] = r.value.data.length;
+      } else {
+        _commentCounts[id] = 0;
+      }
+    });
+    setCommentCounts(_commentCounts);
+
   } catch (error) {
     console.error('Erro ao carregar posts:', error);
   } finally {
@@ -702,7 +720,7 @@ useEffect(() => {
           const mapped: Comment[] = res.data.map((c: any, idx: number) => ({
             id: String(c.id ?? idx),
             userName: c.user?.name ?? 'Usuário',
-            text: c.text ?? c.message ?? '',
+            text: c.content ?? '', // Corrigido de `c.text` ou `c.message`
             createdAt: c.createdAt ?? new Date().toISOString(),
           }));
           setCommentsByPost(prev => ({ ...prev, [postId]: mapped }));
