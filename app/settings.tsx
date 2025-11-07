@@ -54,7 +54,7 @@ export default function SettingsScreen() {
             <MaterialCommunityIcons name="account-voice" size={22} color="#E76F51" style={styles.actionIcon} />
             <Text style={styles.actionLabel}>Suporte</Text>
           </View>
-          <TouchableOpacity style={styles.arrowBtn} activeOpacity={0.85} onPress={() => {}}>
+          <TouchableOpacity style={styles.arrowBtn} activeOpacity={0.85} onPress={() => router.push('/settings/support')}>
             <Octicons name="chevron-right" size={28} color="#E76F51" />
           </TouchableOpacity>
         </View>
@@ -64,7 +64,7 @@ export default function SettingsScreen() {
             <Octicons name="x" size={22} color="#E76F51" style={styles.actionIcon} />
             <Text style={styles.actionLabel}>Excluir conta</Text>
           </View>
-          <TouchableOpacity style={styles.arrowBtn} activeOpacity={0.85} onPress={() => {}}>
+          <TouchableOpacity style={styles.arrowBtn} activeOpacity={0.85} onPress={() => router.push('/settings/delete-account')}>
             <Octicons name="chevron-right" size={28} color="#E76F51" />
           </TouchableOpacity>
         </View>
