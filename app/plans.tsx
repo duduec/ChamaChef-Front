@@ -8,6 +8,8 @@ export default function PlansScreen() {
   const { height: SCREEN_HEIGHT } = Dimensions.get('window');
   const [cardsHeight, setCardsHeight] = useState(0);
   const [spacer, setSpacer] = useState(0);
+  // Reserva fixa para que os cards nunca subam por baixo do título "Planos"
+  const HEADER_GUARD = 56;
   const plans = useMemo(() => ([
     { id: 'plano1', title: 'Entrada', desc: 'Comece a ser visto e ative seu perfil no mercado', price: 'R$9,99' },
     { id: 'plano2', title: 'Degustação', desc: 'Ganhe mais visibilidade e aumente suas chances', price: 'R$19,99' },
@@ -16,8 +18,9 @@ export default function PlansScreen() {
 
   useEffect(() => {
     // Posiciona os cards para baixo; deixa uma folga do fundo para "subir um pouco" o conjunto.
-    // container tem paddingTop: 96 e content tem paddingBottom: 24.
-    const topChrome = 96;
+    // container tem paddingTop: 96; reservamos mais HEADER_GUARD no conteúdo para não sobrepor o título
+    // content tem paddingBottom: 24.
+    const topChrome = 96 + HEADER_GUARD;
     const bottomPadding = 24;
   const raiseOffset = -12; // desce um pouco (aumenta o espaçador em 12px)
     const available = SCREEN_HEIGHT - topChrome - bottomPadding;
@@ -27,6 +30,8 @@ export default function PlansScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
+      {/* Máscara superior para que o conteúdo passe por baixo sem invadir a área do título */}
+      <View style={styles.topMask} pointerEvents="none" />
       {/* Botão de voltar igual ao da tela de registro */}
       <TouchableOpacity
         style={styles.backButton}
@@ -50,8 +55,8 @@ export default function PlansScreen() {
               <Text style={styles.price}>{p.price}</Text>
               <View style={styles.priceSeparator} />
               <View style={styles.btnRow}>
-                <TouchableOpacity style={[styles.btn, styles.btnOrange]} activeOpacity={0.85} onPress={() => {}}>
-                  <Text style={[styles.btnText, styles.btnTextLight]}>Assine Agora</Text>
+                <TouchableOpacity style={[styles.btn, styles.btnWhite]} activeOpacity={0.85} onPress={() => {}}>
+                  <Text style={[styles.btnText, styles.btnTextOrange]}>Assine Agora</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -71,12 +76,13 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: 16,
     paddingBottom: 24,
+    paddingTop: 56, // guarda espaço fixo para não sobrepor o título
   },
   backButton: {
     position: 'absolute',
     top: 80,
     left: 20,
-    zIndex: 1,
+    zIndex: 2,
   },
   titleOverlay: {
     position: 'absolute',
@@ -84,6 +90,15 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     alignItems: 'center',
+    zIndex: 2,
+  },
+  topMask: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 160, // cobre a área do header + título
+    backgroundColor: '#1E1E1E',
     zIndex: 1,
   },
   screenTitle: {
@@ -167,5 +182,8 @@ const styles = StyleSheet.create({
   },
   btnTextLight: {
     color: '#fff',
+  },
+  btnTextOrange: {
+    color: '#E76F51',
   },
 });

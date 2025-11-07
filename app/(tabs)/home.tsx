@@ -828,7 +828,7 @@ useEffect(() => {
                   </View>
                 </TouchableOpacity>
                 <View style={styles.menuItemSeparator} />
-                <TouchableOpacity style={styles.menuItem}>
+                <TouchableOpacity style={styles.menuItem} onPress={() => { router.push('/settings'); handleCloseMenu(); }}>
                   <View style={styles.menuItemRow}>
                     <Feather name="settings" size={22} color="#fff" style={styles.menuItemIcon} />
                     <Text style={styles.menuItemText}>Configurações</Text>
