@@ -1017,7 +1017,10 @@ useEffect(() => {
                     style={styles.avatarImage} 
                   />
                 ) : (
-                  <Ionicons name="person-circle-outline" size={36} color="#ccc" style={styles.avatar} />
+                  <Image 
+                    source={require('../../assets/images/3DCCHEF.png')} 
+                    style={styles.avatarImage} 
+                  />
                 )}
                 <View>
                   <Text style={styles.name}>{post.user?.name || 'Anônimo'}</Text>
@@ -1097,7 +1100,7 @@ useEffect(() => {
                   disabled={isGuest}
                   style={[styles.actionButton, { marginLeft: commentMarginLeft }]}
                 >
-                  {((commentsByPost[post.id] ?? []).length > 0) ? (
+                  {((commentCounts[post.id] ?? 0) > 0) ? (
                     <Ionicons name="chatbubble-ellipses-outline" size={24} color={isGuest ? '#888' : '#fff'} />
                   ) : (
                     <Ionicons name="chatbubble-outline" size={24} color={isGuest ? '#888' : '#fff'} />
