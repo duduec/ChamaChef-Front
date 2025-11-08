@@ -698,19 +698,13 @@ useEffect(() => {
     }
   };
 
-  // Comentários: abrir/fechar modal com animação de bottom sheet (metade da tela)
+  // Comentários: abrir/fechar modal (sem animação de subida)
   const handleOpenCommentsModal = (postId: string) => {
     setCurrentCommentsPostId(postId);
     setShowCommentsModal(true);
     commentsDragY.setValue(0);
     setCommentText('');
-    commentsModalAnim.setValue(0);
-    RNAnimated.timing(commentsModalAnim, {
-      toValue: 1,
-      duration: 280,
-      useNativeDriver: true,
-      easing: Easing.out(Easing.ease),
-    }).start();
+    commentsModalAnim.setValue(1); // Já começa visível
 
     // tenta carregar comentários
     setCommentsLoadingByPost(prev => ({ ...prev, [postId]: true }));
@@ -738,16 +732,9 @@ useEffect(() => {
   };
 
   const handleCloseCommentsModal = () => {
-    RNAnimated.timing(commentsModalAnim, {
-      toValue: 0,
-      duration: 260,
-      useNativeDriver: true,
-      easing: Easing.in(Easing.ease),
-    }).start(() => {
-      setShowCommentsModal(false);
-      setCurrentCommentsPostId(null);
-      setCommentText('');
-    });
+    setShowCommentsModal(false);
+    setCurrentCommentsPostId(null);
+    setCommentText('');
   };
 
   const handleSendComment = async () => {
@@ -1146,7 +1133,7 @@ useEffect(() => {
               {/* Bottom Sheet */}
               <RNAnimated.View
                 style={{
-                  height: SHEET_HEIGHT,
+                  height: kbHeight > 0 ? SCREEN_HEIGHT - kbHeight : SHEET_HEIGHT,
                   width: '100%',
                   backgroundColor: '#242424',
                   borderTopLeftRadius: 16,
