@@ -40,6 +40,7 @@ type Comment = {
   userName: string;
   text: string;
   createdAt: string;
+  userProfilePicture?: string | null;
 };
 
 export default function HomeScreen() {
@@ -722,6 +723,7 @@ useEffect(() => {
             userName: c.user?.name ?? 'Usuário',
             text: c.content ?? '', // Corrigido de `c.text` ou `c.message`
             createdAt: c.createdAt ?? new Date().toISOString(),
+            userProfilePicture: c.user?.profilePicture ?? null,
           }));
           setCommentsByPost(prev => ({ ...prev, [postId]: mapped }));
         } else {
@@ -1119,15 +1121,6 @@ useEffect(() => {
                       : (<Ionicons name="flame-outline" size={26} color={fireColor} />)}
                   </Animated.View>
                 </TouchableOpacity>
-
-                {/* Compartilhar */}
-                <TouchableOpacity
-                  onPress={() => handleShare(post)}
-                  activeOpacity={0.7}
-                  style={[styles.actionButton, { marginLeft: 0 }]}
-                >
-                  <Ionicons name="paper-plane-outline" size={24} color="#fff" />
-                </TouchableOpacity>
               </View>
             </View>
           );
@@ -1190,7 +1183,21 @@ useEffect(() => {
                     )}
                     {(commentsByPost[currentCommentsPostId ?? ''] ?? []).map((c) => (
                       <View key={c.id} style={styles.commentItemRow}>
-                        <Ionicons name="person-circle-outline" size={28} color="#ccc" style={{ marginRight: 8 }} />
+                        {c.userProfilePicture ? (
+                          <Image 
+                            source={{ 
+                              uri: c.userProfilePicture.startsWith('http') 
+                                ? c.userProfilePicture 
+                                : `${apiBaseUrl}${c.userProfilePicture}` 
+                            }} 
+                            style={styles.commentAvatar} 
+                          />
+                        ) : (
+                          <Image 
+                            source={require('../../assets/images/3DCCHEF.png')} 
+                            style={styles.commentAvatar} 
+                          />
+                        )}
                         <View style={{ flex: 1 }}>
                           <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'nowrap' }}>
                             <Text style={styles.commentUserName} numberOfLines={1}>{c.userName}</Text>
@@ -1213,7 +1220,21 @@ useEffect(() => {
                 ]}>
                   <View style={styles.commentInputRow}>
                     {/* Avatar do usuário ao lado do input */}
-                    <Ionicons name="person-circle-outline" size={32} color="#ccc" style={{ marginRight: 8 }} />
+                    {user?.profilePicture ? (
+                      <Image 
+                        source={{ 
+                          uri: user.profilePicture.startsWith('http') 
+                            ? user.profilePicture 
+                            : `${apiBaseUrl}${user.profilePicture}` 
+                        }} 
+                        style={styles.commentInputAvatar} 
+                      />
+                    ) : (
+                      <Image 
+                        source={require('../../assets/images/3DCCHEF.png')} 
+                        style={styles.commentInputAvatar} 
+                      />
+                    )}
                     <TextInput
                       style={styles.commentInput}
                       placeholder={isGuest ? "Entre para comentar" : "Escreva um comentário..."}
@@ -1471,6 +1492,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     paddingVertical: 8,
+  },
+  commentAvatar: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    marginRight: 8,
+  },
+  commentInputAvatar: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    marginRight: 8,
   },
   commentUserName: {
     color: '#fff',
