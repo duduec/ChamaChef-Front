@@ -70,8 +70,8 @@ export default function ProfileScreen() {
 	const [chatText, setChatText] = useState('');
 	const chatSendAnim = useRef(new Animated.Value(0)).current;
 
-	const [selectedProfileImage, setSelectedProfileImage] = useState<string | null>(null);
-	const [selectedCoverImage, setSelectedCoverImage] = useState<string | null>(null);
+	const [selectedProfileImage, setSelectedProfileImage] = useState<ImagePicker.ImagePickerAsset | null>(null);
+	const [selectedCoverImage, setSelectedCoverImage] = useState<ImagePicker.ImagePickerAsset | null>(null);
 
 	const pickImage = async (type: 'profile' | 'cover') => {
 		let result = await ImagePicker.launchImageLibraryAsync({
@@ -83,9 +83,9 @@ export default function ProfileScreen() {
 
 		if (!result.canceled) {
 			if (type === 'profile') {
-				setSelectedProfileImage(result.assets[0].uri);
+				setSelectedProfileImage(result.assets[0]);
 			} else {
-				setSelectedCoverImage(result.assets[0].uri);
+				setSelectedCoverImage(result.assets[0]);
 			}
 		}
 	};
@@ -99,15 +99,29 @@ export default function ProfileScreen() {
 		const formData = new FormData();
 
 		if (selectedProfileImage) {
-			const profileResponse = await fetch(selectedProfileImage);
-			const profileBlob = await profileResponse.blob();
-			formData.append('profilePicture', profileBlob, 'profile.jpg');
+			const asset = selectedProfileImage;
+			const uri = asset.uri;
+			const fileName = asset.fileName ?? `profile_${Date.now()}.jpg`;
+			const mimeType = asset.mimeType ?? 'image/jpeg';
+
+			formData.append('profilePicture', {
+				uri: uri,
+				name: fileName,
+				type: mimeType,
+			} as any);
 		}
 
 		if (selectedCoverImage) {
-			const coverResponse = await fetch(selectedCoverImage);
-			const coverBlob = await coverResponse.blob();
-			formData.append('coverPicture', coverBlob, 'cover.jpg');
+			const asset = selectedCoverImage;
+			const uri = asset.uri;
+			const fileName = asset.fileName ?? `cover_${Date.now()}.jpg`;
+			const mimeType = asset.mimeType ?? 'image/jpeg';
+
+			formData.append('coverPicture', {
+				uri: uri,
+				name: fileName,
+				type: mimeType,
+			} as any);
 		}
 
 		try {
@@ -405,7 +419,7 @@ export default function ProfileScreen() {
 								<TouchableOpacity style={[styles.sectionButton, styles.smallSectionButton, styles.photoWideButton]} onPress={() => pickImage('cover')}>
 									<Text style={[styles.sectionButtonText, styles.smallSectionButtonText, styles.photoWideButtonText]}>selecionar foto</Text>
 								</TouchableOpacity>
-								{selectedCoverImage && <Image source={{ uri: selectedCoverImage }} style={styles.previewImage} />}
+								{selectedCoverImage && <Image source={{ uri: selectedCoverImage.uri }} style={styles.previewImage} />}
 							</View>
 
 							<View style={[styles.section, styles.smallSection]}>
@@ -413,7 +427,7 @@ export default function ProfileScreen() {
 								<TouchableOpacity style={[styles.sectionButton, styles.smallSectionButton, styles.photoWideButton]} onPress={() => pickImage('profile')}>
 									<Text style={[styles.sectionButtonText, styles.smallSectionButtonText, styles.photoWideButtonText]}>selecionar foto</Text>
 								</TouchableOpacity>
-								{selectedProfileImage && <Image source={{ uri: selectedProfileImage }} style={styles.previewAvatar} />}
+								{selectedProfileImage && <Image source={{ uri: selectedProfileImage.uri }} style={styles.previewAvatar} />}
 							</View>
 
 							<View style={styles.divider} />

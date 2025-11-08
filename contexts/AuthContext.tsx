@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { api } from '../services/api';
 
 // Definindo o tipo do usuário com base no que a API retorna
 type User = {
@@ -21,6 +22,7 @@ type AuthContextType = {
   signIn: (user: User, token: string) => Promise<void>;
   signOut: () => Promise<void>;
   updateUser: (user: Partial<User>) => Promise<void>;
+  fetchAndUpdateUser: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -34,19 +36,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     async function loadAuthData() {
       const storedToken = await AsyncStorage.getItem('userToken');
       const storedUser = await AsyncStorage.getItem('user');
-      if (storedToken && storedUser) {
+      if (storedToken) {
         setToken(storedToken);
-        setUser(JSON.parse(storedUser));
+        if (storedUser) {
+          setUser(JSON.parse(storedUser));
+        }
+        // Busca os dados mais recentes do usuário ao carregar o app
+        // fetchAndUpdateUser(storedToken);
       }
     }
     loadAuthData();
   }, []);
 
-  const signIn = async (newUser: User, newToken: string) => {
-    setUser(newUser);
-    setToken(newToken);
-    await AsyncStorage.setItem('userToken', newToken);
-    await AsyncStorage.setItem('user', JSON.stringify(newUser));
+  const signIn = async (user: User, token: string) => {
+    setUser(user);
+    setToken(token);
+    await AsyncStorage.setItem('userToken', token);
+    await AsyncStorage.setItem('user', JSON.stringify(user));
+    // Busca os dados mais recentes do usuário após o login
+    await fetchAndUpdateUser(token);
   };
 
   const signOut = async () => {
@@ -64,6 +72,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const fetchAndUpdateUser = async (currentToken?: string) => {
+    const tokenToUse = currentToken || token;
+    if (tokenToUse) {
+      try {
+        const { data } = await api.get('/profile/me', {
+          headers: {
+            Authorization: `Bearer ${tokenToUse}`,
+          },
+        });
+        if (data) {
+          setUser(currentUser => {
+            const updatedUser = { ...(currentUser || {}), ...data };
+            AsyncStorage.setItem('user', JSON.stringify(updatedUser));
+            return updatedUser as User;
+          });
+        }
+      } catch (error) {
+        console.error('Failed to fetch and update user:', error);
+      }
+    }
+  };
+
   const value = useMemo(
     () => ({
       isGuest,
@@ -73,6 +103,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       signIn,
       signOut,
       updateUser,
+      fetchAndUpdateUser,
     }),
     [isGuest, user, token]
   );
