@@ -1008,7 +1008,14 @@ useEffect(() => {
             <View style={[styles.post, isFirst ? styles.firstPost : null]} key={post.id}>
               <View style={styles.postHeader}>
                 {post.user?.profilePicture ? (
-                  <Image source={{ uri: post.user.profilePicture }} style={styles.avatarImage} />
+                  <Image 
+                    source={{ 
+                      uri: post.user.profilePicture.startsWith('http') 
+                        ? post.user.profilePicture 
+                        : `${apiBaseUrl}${post.user.profilePicture}` 
+                    }} 
+                    style={styles.avatarImage} 
+                  />
                 ) : (
                   <Ionicons name="person-circle-outline" size={36} color="#ccc" style={styles.avatar} />
                 )}
