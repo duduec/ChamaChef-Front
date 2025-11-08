@@ -1135,33 +1135,37 @@ useEffect(() => {
       {/* Modal de Comentários: bottom sheet cobrindo da base até metade da tela */}
       {showCommentsModal && (
         <Modal visible={true} transparent animationType="none" onRequestClose={handleCloseCommentsModal}>
-          <View style={styles.commentsModalContainer}>
-            {/* Backdrop para fechar ao tocar fora */}
-            <TouchableOpacity style={styles.commentsBackdrop} activeOpacity={1} onPress={handleCloseCommentsModal} />
-            {/* Bottom Sheet */}
-            <RNAnimated.View
-              style={{
-                height: SHEET_HEIGHT,
-                width: '100%',
-                backgroundColor: '#242424',
-                borderTopLeftRadius: 16,
-                borderTopRightRadius: 16,
-                paddingTop: 12,
-                paddingHorizontal: 16,
-                paddingBottom: 12,
-                transform: [{
-                  translateY: RNAnimated.add(
-                    commentsModalAnim.interpolate({
-                      inputRange: [0, 1],
-                      outputRange: [SHEET_HEIGHT, 0],
-                    }),
-                    commentsDragY
-                  ),
-                }],
-              }}
-              {...commentsPanResponder.panHandlers}
-            >
-              <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
+          <KeyboardAvoidingView 
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'} 
+            style={{ flex: 1 }}
+            keyboardVerticalOffset={0}
+          >
+            <View style={styles.commentsModalContainer}>
+              {/* Backdrop para fechar ao tocar fora */}
+              <TouchableOpacity style={styles.commentsBackdrop} activeOpacity={1} onPress={handleCloseCommentsModal} />
+              {/* Bottom Sheet */}
+              <RNAnimated.View
+                style={{
+                  height: SHEET_HEIGHT,
+                  width: '100%',
+                  backgroundColor: '#242424',
+                  borderTopLeftRadius: 16,
+                  borderTopRightRadius: 16,
+                  paddingTop: 12,
+                  paddingHorizontal: 16,
+                  paddingBottom: 12,
+                  transform: [{
+                    translateY: RNAnimated.add(
+                      commentsModalAnim.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [SHEET_HEIGHT, 0],
+                      }),
+                      commentsDragY
+                    ),
+                  }],
+                }}
+                {...commentsPanResponder.panHandlers}
+              >
                 {/* Handle */}
                 <View style={{ alignItems: 'center', marginBottom: 8 }}>
                   <View style={{ width: 36, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.2)' }} />
@@ -1272,9 +1276,9 @@ useEffect(() => {
                     </Text>
                   )}
                 </View>
-              </KeyboardAvoidingView>
-            </RNAnimated.View>
-          </View>
+              </RNAnimated.View>
+            </View>
+          </KeyboardAvoidingView>
         </Modal>
       )}
     </View>
