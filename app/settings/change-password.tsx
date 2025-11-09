@@ -3,13 +3,15 @@ import Octicons from '@expo/vector-icons/Octicons';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import {
-    Modal,
-    TextInput as RNTextInput,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  TextInput as RNTextInput,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View
 } from 'react-native';
 import SuccessModal from '../../components/SuccessModal';
 import { api } from '../../services/api';
@@ -21,12 +23,9 @@ export default function ChangePasswordFromSettingsScreen() {
   const [emailFocused, setEmailFocused] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
   const [showResend, setShowResend] = useState(false);
-  const [resendModalVisible, setResendModalVisible] = useState(false);
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState('');
   const [isVerifying, setIsVerifying] = useState(false);
-  // Estado para mostrar o aviso de reenvio só após fechar o modal de código
-  const [showResendHint, setShowResendHint] = useState(false);
   // Estado para contagem regressiva e controle do botão de reenvio
   const [timer, setTimer] = useState(60);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -73,22 +72,25 @@ export default function ChangePasswordFromSettingsScreen() {
     }
     setIsEmailInvalid(false); // Limpa o erro se o email for válido
     setEmailError('');
-    setShowLoadingModal(true); // Mostra o modal de loading
+    
+    // Configura todos os estados do loader ANTES de mostrar o modal
     setIsLoading(true);
-    setShowSuccessState(false); // Reset do estado de sucesso
-    setLoadingStep('verifying'); // Inicia com verificação
-    // Inicia loader Chef
+    setShowSuccessState(false);
+    setLoadingStep('verifying');
     setShowChefLoader(true);
     setChefExit(false);
     setCheckOutcome('pending');
     checkOutcomeRef.current = 'pending';
-    // Duração mínima de exibição do loader: 1000ms (igual login)
+    
+    // Limpa timer anterior se existir
     if (chefTimerRef.current) {
       clearTimeout(chefTimerRef.current);
       chefTimerRef.current = null;
     }
     setChefMinTimerDone(false);
     chefMinTimerDoneRef.current = false;
+    
+    // Timer de duração mínima
     chefTimerRef.current = setTimeout(() => {
       setChefMinTimerDone(true);
       chefMinTimerDoneRef.current = true;
@@ -96,6 +98,11 @@ export default function ChangePasswordFromSettingsScreen() {
         setChefExit(true);
       }
     }, 1000);
+    
+    // Mostra o modal por último, com um pequeno delay para garantir que todos os estados foram atualizados
+    setTimeout(() => {
+      setShowLoadingModal(true);
+    }, 50);
     
     try {
       const response = await api.post('/forgot-password', { email });
@@ -154,7 +161,7 @@ export default function ChangePasswordFromSettingsScreen() {
       const data = response.data;
       if (data.valid) {
         setModalVisible(false);
-        router.push({ pathname: '/reset_password/reset', params: { email, code: inputCode || code } });
+        router.push({ pathname: '/reset_password/reset', params: { email, code: inputCode || code, from: 'settings' } });
       } else {
         setCodeError('Código incorreto.');
       }
@@ -321,13 +328,15 @@ export default function ChangePasswordFromSettingsScreen() {
         animationType="fade"
         onRequestClose={() => setModalVisible(false)}
       >
-        <View style={styles.modalOverlay}>
+        <KeyboardAvoidingView 
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.modalOverlay}
+        >
           <View style={styles.modalContent}>
             <TouchableOpacity
               style={{ position: 'absolute', top: 12, left: 12, zIndex: 2 }}
               onPress={() => {
                 setModalVisible(false);
-                setShowResendHint(true);
               }}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             >
@@ -359,37 +368,12 @@ export default function ChangePasswordFromSettingsScreen() {
               )}
             </View>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
-      {!modalVisible && showResendHint && (
-        <TouchableOpacity style={styles.resendButton} onPress={() => setResendModalVisible(true)}>
-              <Text style={styles.resendButtonText}>não recebeu o e-mail?</Text>
-        </TouchableOpacity>
-      )}
 
-      <Modal
-        visible={resendModalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setResendModalVisible(false)}
-      >
-        <View style={styles.popoverOverlay}>
-          <View style={styles.popoverContent}>
-            <Text style={styles.popoverTitle}>Atenção</Text>
-            <Text style={styles.popoverText}>
-              • Verifique se o seu e-mail está correto.{"\n"}
-              • Espere alguns minutos, às vezes o link pode demorar para chegar.{"\n"}
-              • Olhe na caixa de spam ou lixo eletrônico.
-            </Text>
-            <TouchableOpacity style={styles.popoverButton} onPress={() => setResendModalVisible(false)}>
-              <Text style={styles.popoverButtonText}>Fechar</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
 
-      {/* Modal de e-mail não cadastrado removido: erro agora é inline abaixo do input */}
+
     </View>
   );
 }
@@ -477,9 +461,8 @@ const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
     backgroundColor: '#1E1E1E', 
-    justifyContent: 'flex-start', 
+    justifyContent: 'center', 
     alignItems: 'center',
-    paddingTop: 120, 
   },
   modalContent: {
     backgroundColor: '#232323',
@@ -530,8 +513,10 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: 'bold',
   },
-  resendButton: {
-    marginTop: 18,
+  resendButtonBelowInput: {
+    marginTop: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
     alignSelf: 'center',
   },
   resendButtonText: {

@@ -14,7 +14,7 @@ import { api } from '../../services/api';
 
 export default function RedefinirSenhaScreen() {
   const router = useRouter();
-  const { email, code } = useLocalSearchParams();
+  const { email, code, from } = useLocalSearchParams();
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isPasswordInvalid, setIsPasswordInvalid] = useState(false);
@@ -48,10 +48,15 @@ export default function RedefinirSenhaScreen() {
     }).start();
   };
   
-  // Estados para o modal de sucesso
-  const [showSuccessModal, setShowSuccessModal] = useState(false);
-  const [showSuccessState, setShowSuccessState] = useState(false);
-  const [showErrorModal, setShowErrorModal] = useState(false);
+  // Estados para o modal com chef loader
+  const [showLoadingModal, setShowLoadingModal] = useState(false);
+  const [showChefLoader, setShowChefLoader] = useState(false);
+  const [chefExit, setChefExit] = useState(false);
+  const [checkOutcome, setCheckOutcome] = useState<'pending' | 'success' | 'error'>('pending');
+  const [isLoading, setIsLoading] = useState(false);
+  const chefMinTimerDoneRef = useRef(false);
+  const chefTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const checkOutcomeRef = useRef<'pending' | 'success' | 'error'>('pending');
   const [errorMessage, setErrorMessage] = useState('');
 
   const validatePassword = (password: string) => {
@@ -74,58 +79,83 @@ export default function RedefinirSenhaScreen() {
     setIsPasswordInvalid(false);
     setIsConfirmInvalid(false);
     setPasswordRequirementsMessage('');
+    setErrorMessage('');
     let hasError = false;
     
     // Validação completa da senha
     if (!password || !validatePassword(password)) {
       setIsPasswordInvalid(true);
       hasError = true;
-      setPasswordRequirementsMessage('A senha deve ter pelo menos 8 caracteres, incluindo ao menos 1 letra maiúscula, 1 número e 1 caractere especial.');
+      setPasswordRequirementsMessage('A senha deve ter pelo menos 8 caracteres, incluindo ao menos 1 letra maiúscula, 1 número, 1 caractere especial e não pode ser igual à senha antiga.');
     }
     
     // Validação de confirmação da senha
-    if (!confirmPassword || password !== confirmPassword || !validatePassword(password)) {
+    if (!confirmPassword || password !== confirmPassword) {
       setIsConfirmInvalid(true);
       hasError = true;
     }
     
     if (hasError) return;
     
-    // Mostra modal de loading
-    setShowSuccessModal(true);
-    setShowSuccessState(false);
+    // Configura todos os estados do loader ANTES de mostrar o modal
+    setIsLoading(true);
+    setShowChefLoader(true);
+    setChefExit(false);
+    setCheckOutcome('pending');
+    checkOutcomeRef.current = 'pending';
+    
+    // Limpa timer anterior se existir
+    if (chefTimerRef.current) {
+      clearTimeout(chefTimerRef.current);
+      chefTimerRef.current = null;
+    }
+    chefMinTimerDoneRef.current = false;
+    
+    // Timer de duração mínima (1 segundo)
+    chefTimerRef.current = setTimeout(() => {
+      chefMinTimerDoneRef.current = true;
+      if (checkOutcomeRef.current !== 'pending') {
+        setChefExit(true);
+      }
+    }, 1000);
+    
+    // Mostra o modal com pequeno delay
+    setTimeout(() => {
+      setShowLoadingModal(true);
+    }, 50);
     
     try {
-      // Aguarda um tempo para mostrar o loading
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      
       const response = await api.post('/reset-password', { email, code, newPassword: password });
       const data = response.data;
       
       if (data.success) {
-        // Mostra estado de sucesso por 2 segundos
-        setShowSuccessState(true);
-        
-        setTimeout(() => {
-          setShowSuccessModal(false);
-          // Volta para login após fechar o modal
-          router.replace('/login');
-        }, 2000);
+        // Sinaliza sucesso
+        setCheckOutcome('success');
+        checkOutcomeRef.current = 'success';
+        if (chefMinTimerDoneRef.current) {
+          setChefExit(true);
+        }
       } else {
-        // This case might not be reached if the API throws an error for non-success
-        setShowSuccessModal(false);
+        // Sinaliza erro
+        setCheckOutcome('error');
+        checkOutcomeRef.current = 'error';
         setErrorMessage(data.error || 'Não foi possível redefinir a senha.');
-        setShowErrorModal(true);
+        if (chefMinTimerDoneRef.current) {
+          setChefExit(true);
+        }
       }
     } catch (err: any) {
-      // Mostra modal de erro
-      setShowSuccessModal(false);
+      // Sinaliza erro
+      setCheckOutcome('error');
+      checkOutcomeRef.current = 'error';
       if (err.response && err.response.data && err.response.data.error) {
         setErrorMessage(err.response.data.error);
       } else {
         setErrorMessage('Erro ao redefinir senha.');
       }
-      setShowErrorModal(true);
+      if (chefMinTimerDoneRef.current) {
+        setChefExit(true);
+      }
     }
   };
 
@@ -133,7 +163,11 @@ export default function RedefinirSenhaScreen() {
 
   return (
     <View style={styles.container}>
-      <TouchableOpacity style={styles.backButton} onPress={() => router.replace('/login')} hitSlop={{ top: 16, bottom: 16, left: 16, right: 16 }}>
+      <TouchableOpacity 
+        style={styles.backButton} 
+        onPress={() => router.replace(from === 'settings' ? '/settings' : '/login')} 
+        hitSlop={{ top: 16, bottom: 16, left: 16, right: 16 }}
+      >
         <Octicons name="chevron-left" size={30} color="#fff" />
       </TouchableOpacity>
       <Text style={styles.title}>Nova senha</Text>
@@ -221,43 +255,64 @@ export default function RedefinirSenhaScreen() {
 
         {/* Aviso de requisitos (exibido apenas ao tentar trocar senha) */}
         {passwordRequirementsMessage ? (
-          <View style={styles.passwordRequirementsRow}>
-            <Octicons name="x" size={16} color="rgb(255, 65, 65)" />
+          <View style={styles.errorMessageRow}>
+            <Octicons name="x" size={14} color="rgb(255, 65, 65)" />
             <Text style={styles.errorInlineMessage}>{passwordRequirementsMessage}</Text>
           </View>
         ) : null}
+        
+        {/* Exibir erro inline abaixo dos inputs quando houver */}
+        {errorMessage && !showLoadingModal && (
+          <View style={styles.errorMessageRow}>
+            <Octicons name="x" size={14} color="rgb(255, 65, 65)" />
+            <Text style={styles.errorInlineMessage}>{errorMessage}</Text>
+          </View>
+        )}
       </View>
       <View style={styles.bottomContainer}>
-        <TouchableOpacity style={styles.button} onPress={handleReset} disabled={showSuccessModal}>
-          <Text style={styles.buttonText}>{showSuccessModal ? 'Trocando...' : 'Trocar senha'}</Text>
+        <TouchableOpacity style={styles.button} onPress={handleReset} disabled={showLoadingModal}>
+          <Text style={styles.buttonText}>Trocar senha</Text>
         </TouchableOpacity>
       </View>
 
-      
-
-      {/* Modal de Loading/Sucesso */}
+      {/* Modal com Chef Loader */}
       <SuccessModal
-        visible={showSuccessModal}
+        visible={showLoadingModal}
         onClose={() => {}}
-        title={showSuccessState ? "Nova senha criada!" : "Redefinindo senha..."}
-        message={
-          showSuccessState
-            ? "Sua senha foi redefinida com sucesso!"
-            : "Aguarde enquanto processamos a sua nova senha."
-        }
+        title=""
+        message=""
         buttonText=""
-        isLoading={!showSuccessState}
-      />
-
-      {/* Modal de Erro */}
-      <SuccessModal
-        visible={showErrorModal}
-        onClose={() => setShowErrorModal(false)}
-        title="Atenção"
-        message={errorMessage}
-        buttonText="Fechar"
-        isLoading={false}
-        isError={true}
+        isLoading={isLoading}
+        successLogoSource={require('../../assets/images/Chef.png')}
+        loaderVariant={showChefLoader ? 'chefLoader' : undefined}
+        loaderShouldExit={chefExit}
+        isError={checkOutcome === 'error'}
+        showResultIcon={checkOutcome !== 'pending'}
+        onLoaderExitComplete={() => {
+          if (chefTimerRef.current) {
+            clearTimeout(chefTimerRef.current);
+            chefTimerRef.current = null;
+          }
+          setShowChefLoader(false);
+          setShowLoadingModal(false);
+          setIsLoading(false);
+          setChefExit(false);
+          chefMinTimerDoneRef.current = false;
+          
+          if (checkOutcome === 'success') {
+            // Redireciona após sucesso
+            setTimeout(() => {
+              router.replace(from === 'settings' ? '/settings' : '/login');
+            }, 500);
+          } else if (checkOutcome === 'error') {
+            // Exibe mensagem de erro inline
+            setIsPasswordInvalid(true);
+            setIsConfirmInvalid(true);
+          }
+          
+          setCheckOutcome('pending');
+          checkOutcomeRef.current = 'pending';
+        }}
       />
     </View>
   );
@@ -370,15 +425,16 @@ const styles = StyleSheet.create({
     borderColor: '#22c55e',
     borderWidth: 1,
   },
-  passwordRequirementsRow: {
+  errorMessageRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    marginTop: 6,
     marginLeft: 4,
+    alignSelf: 'flex-start',
   },
   errorInlineMessage: {
     color: 'rgb(255, 65, 65)',
-    fontSize: 12,
-    marginTop: 5,
+    fontSize: 13,
     marginLeft: 6,
   },
 });

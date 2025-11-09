@@ -53,8 +53,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setToken(token);
     await AsyncStorage.setItem('userToken', token);
     await AsyncStorage.setItem('user', JSON.stringify(user));
-    // Busca os dados mais recentes do usuário após o login
-    await fetchAndUpdateUser(token);
+    // Desabilitado temporariamente - endpoint /profile/me não existe no backend
+    // await fetchAndUpdateUser(token);
   };
 
   const signOut = async () => {
@@ -88,8 +88,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             return updatedUser as User;
           });
         }
-      } catch (error) {
-        console.error('Failed to fetch and update user:', error);
+      } catch (error: any) {
+        // Silencia erro 404 - endpoint ainda não implementado no backend
+        if (error?.response?.status !== 404) {
+          console.error('Failed to fetch and update user:', error);
+        }
       }
     }
   };

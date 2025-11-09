@@ -39,6 +39,8 @@ interface SuccessModalProps {
   loaderShouldExit?: boolean;
   // Callback chamado ao finalizar a animação de saída
   onLoaderExitComplete?: () => void;
+  // Resultado para mostrar após chef sair (sucesso ou erro)
+  showResultIcon?: boolean;
 }
 
 const { width } = Dimensions.get('window');
@@ -61,6 +63,7 @@ export default function SuccessModal({
   loaderVariant,
   loaderShouldExit,
   onLoaderExitComplete,
+  showResultIcon = false,
 }: SuccessModalProps) {
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(0.8)).current;
@@ -70,6 +73,8 @@ export default function SuccessModal({
   const pulseLoopRef = useRef<Animated.CompositeAnimation | null>(null);
   const loaderInnerScale = useRef(new Animated.Value(1)).current;
   const loaderInnerOpacity = useRef(new Animated.Value(1)).current;
+  const resultIconScale = useRef(new Animated.Value(0)).current;
+  const resultIconOpacity = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     if (visible) {
@@ -156,26 +161,51 @@ export default function SuccessModal({
       // interrompe rotações e pulsos e anima fade/scale do conteúdo
       if (rotateLoopRef.current) rotateLoopRef.current.stop();
       if (pulseLoopRef.current) pulseLoopRef.current.stop();
-      Animated.parallel([
-        Animated.timing(loaderInnerOpacity, {
-          toValue: 0,
-          duration: 260,
-          easing: Easing.out(Easing.quad),
-          useNativeDriver: true,
-        }),
-        Animated.timing(loaderInnerScale, {
-          toValue: 0.8,
-          duration: 260,
-          easing: Easing.out(Easing.quad),
-          useNativeDriver: true,
-        }),
+      
+      Animated.sequence([
+        // Fade out do chef
+        Animated.parallel([
+          Animated.timing(loaderInnerOpacity, {
+            toValue: 0,
+            duration: 260,
+            easing: Easing.out(Easing.quad),
+            useNativeDriver: true,
+          }),
+          Animated.timing(loaderInnerScale, {
+            toValue: 0.8,
+            duration: 260,
+            easing: Easing.out(Easing.quad),
+            useNativeDriver: true,
+          }),
+        ]),
+        // Mostra ícone de resultado se solicitado
+        ...(showResultIcon ? [
+          Animated.parallel([
+            Animated.spring(resultIconScale, {
+              toValue: 1,
+              tension: 80,
+              friction: 8,
+              useNativeDriver: true,
+            }),
+            Animated.timing(resultIconOpacity, {
+              toValue: 1,
+              duration: 200,
+              useNativeDriver: true,
+            }),
+          ]),
+          // Aguarda um pouco antes de fechar
+          Animated.delay(800),
+        ] : []),
       ]).start(({ finished }) => {
         if (finished) {
+          // Reset das animações do ícone
+          resultIconScale.setValue(0);
+          resultIconOpacity.setValue(0);
           onLoaderExitComplete && onLoaderExitComplete();
         }
       });
     }
-  }, [visible, loaderVariant, loaderShouldExit, loaderInnerOpacity, loaderInnerScale, onLoaderExitComplete]);
+  }, [visible, loaderVariant, loaderShouldExit, loaderInnerOpacity, loaderInnerScale, showResultIcon, resultIconScale, resultIconOpacity, onLoaderExitComplete]);
 
   return visible ? (
     <Modal
@@ -205,38 +235,18 @@ export default function SuccessModal({
           >
             {loaderVariant === 'chefLoader' ? (
               // Loader do Chef: só animação (sem título/mensagem)
-              <Animated.View style={[styles.loaderContainer, { opacity: loaderInnerOpacity, transform: [{ scale: loaderInnerScale }] }]}>
-                <View style={styles.loaderRingBase} />
-                <Animated.View
-                  style={[
-                    styles.loaderRingSpinner,
-                    {
-                      transform: [
-                        {
-                          rotate: rotateAnim.interpolate({
-                            inputRange: [0, 1],
-                            outputRange: ['0deg', '360deg'],
-                          }),
-                        },
-                      ],
-                      opacity: fadeAnim,
-                    },
-                  ]}
-                />
-                {successLogoSource ? (
-                  <Animated.Image
-                    source={successLogoSource}
-                    resizeMode="contain"
+              <View style={styles.loaderContainer}>
+                <Animated.View style={[styles.loaderInnerContainer, { opacity: loaderInnerOpacity, transform: [{ scale: loaderInnerScale }] }]}>
+                  <View style={styles.loaderRingBase} />
+                  <Animated.View
                     style={[
-                      styles.loaderLogo,
+                      styles.loaderRingSpinner,
                       {
                         transform: [
-                          { translateX: -1 },
-                          { translateY: 2 },
                           {
-                            scale: pulseAnim.interpolate({
+                            rotate: rotateAnim.interpolate({
                               inputRange: [0, 1],
-                              outputRange: [0.92, 1.06],
+                              outputRange: ['0deg', '360deg'],
                             }),
                           },
                         ],
@@ -244,8 +254,40 @@ export default function SuccessModal({
                       },
                     ]}
                   />
-                ) : null}
-              </Animated.View>
+                  {successLogoSource ? (
+                    <Animated.Image
+                      source={successLogoSource}
+                      resizeMode="contain"
+                      style={[
+                        styles.loaderLogo,
+                        {
+                          transform: [
+                            { translateX: -1 },
+                            { translateY: 2 },
+                            {
+                              scale: pulseAnim.interpolate({
+                                inputRange: [0, 1],
+                                outputRange: [0.92, 1.06],
+                              }),
+                            },
+                          ],
+                          opacity: fadeAnim,
+                        },
+                      ]}
+                    />
+                  ) : null}
+                </Animated.View>
+                {/* Ícone de resultado (sucesso ou erro) */}
+                {showResultIcon && (
+                  <Animated.View style={[styles.resultIconContainer, { opacity: resultIconOpacity, transform: [{ scale: resultIconScale }] }]}>
+                    {isError ? (
+                      <Octicons name="x" size={80} color="#FF4141" />
+                    ) : (
+                      <Octicons name="check" size={80} color="#4CAF50" />
+                    )}
+                  </Animated.View>
+                )}
+              </View>
             ) : (!isLoading && !isError && successVariant === 'messageCheckLogo') ? (
               <>
                 {title && title.trim() !== '' ? (
@@ -363,6 +405,13 @@ const styles = StyleSheet.create({
     height: 160,
     alignItems: 'center',
     justifyContent: 'center',
+    position: 'relative',
+  },
+  loaderInnerContainer: {
+    width: 120,
+    height: 120,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   loaderRingBase: {
     position: 'absolute',
@@ -387,6 +436,15 @@ const styles = StyleSheet.create({
   loaderLogo: {
     width: 80,
     height: 80,
+  },
+  resultIconContainer: {
+    position: 'absolute',
+    width: 160,
+    height: 160,
+    justifyContent: 'center',
+    alignItems: 'center',
+    top: 0,
+    left: 0,
   },
   title: {
     fontSize: 24,
