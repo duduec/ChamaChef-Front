@@ -13,6 +13,7 @@ import {
   PanResponder,
   Platform,
   Animated as RNAnimated,
+  RefreshControl,
   ScrollView,
   Share,
   StyleSheet,
@@ -85,14 +86,6 @@ export default function HomeScreen() {
   const [commentsLoadingByPost, setCommentsLoadingByPost] = useState<{ [postId: string]: boolean }>({});
   const [commentsOpacity] = useState(new RNAnimated.Value(1));
   const [skeletonOpacity] = useState(new RNAnimated.Value(1));
-  const refreshSpin = React.useRef(new RNAnimated.Value(0)).current;
-  const pullProgress = React.useRef(new RNAnimated.Value(0)).current; 
-  const [pullY, setPullY] = useState(0);
-  const lastPullYRef = React.useRef(0);
-  const refreshBounce = React.useRef(new RNAnimated.Value(0)).current;
-  const refreshVisibility = React.useRef(new RNAnimated.Value(0)).current;
-  const [mountedRefresh, setMountedRefresh] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -249,33 +242,6 @@ useEffect(() => {
   }
 }, [fetchPosts, userId]);
 
-  // Controla montagem do indicador (sem animação de aparecer/sumir)
-  useEffect(() => {
-    const APPEAR_THRESHOLD = 80;
-    const shouldShow = refreshing || (isDragging && pullY >= APPEAR_THRESHOLD);
-    setMountedRefresh(shouldShow);
-  }, [refreshing, pullY, isDragging]);
-
-  // Animação de rotação do indicador de refresh (chef com círculo girando)
-  useEffect(() => {
-    let loop: RNAnimated.CompositeAnimation | undefined;
-    if (refreshing) {
-      refreshSpin.setValue(0);
-      loop = RNAnimated.loop(
-        RNAnimated.timing(refreshSpin, {
-          toValue: 1,
-          duration: 900,
-          easing: Easing.linear,
-          useNativeDriver: true,
-        })
-      );
-      loop.start();
-    }
-    return () => {
-      loop?.stop?.();
-    };
-  }, [refreshing]);
-
   // ✅ NÃO zere contadores; apenas garanta que existam chaves faltantes
 useEffect(() => {
   setLikeCounts(prev => {
@@ -332,19 +298,16 @@ useEffect(() => {
   // observe que dependemos também de likeCounts para calcular as larguras iniciais
 }, [posts, likeCounts]);
 
-  const onRefresh = useCallback(() => {
+  const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    // Animação de bounce: desce levemente e volta
-    RNAnimated.sequence([
-      RNAnimated.timing(refreshBounce, { toValue: 10, duration: 120, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-      RNAnimated.timing(refreshBounce, { toValue: 0, duration: 220, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-    ]).start();
-    // Não força scroll para o topo para evitar travadinhas
     const minTime = new Promise(resolve => setTimeout(resolve, 1000));
     const fetchPromise = fetchPosts();
-    Promise.all([minTime, fetchPromise]).then(() => {
+    
+    try {
+      await Promise.all([minTime, fetchPromise]);
+    } finally {
       setRefreshing(false);
-    });
+    }
   }, [fetchPosts]);
 
   // Ao abrir o menu: anima modal, depois anima menu
@@ -802,6 +765,21 @@ useEffect(() => {
     return () => {};
   }, []);
 
+  // Listener para scroll ao topo e refresh quando clicar na tab home já estando nela
+  useEffect(() => {
+    const unsubscribe = navigation.addListener('tabPress' as any, (e: any) => {
+      // Scroll suave para o topo
+      scrollRef.current?.scrollTo({ y: 0, animated: true });
+      
+      // Aguarda um pouco para o scroll começar e então faz o refresh
+      setTimeout(() => {
+        onRefresh();
+      }, 200);
+    });
+
+    return unsubscribe;
+  }, [navigation, onRefresh]);
+
   return (
     <View style={styles.container}>
       {/* Header sempre visível, acima de tudo */}
@@ -933,86 +911,22 @@ useEffect(() => {
       <TouchableOpacity style={styles.closeButton} onPress={() => router.replace('/')}>
         <Text style={styles.closeButtonText}>×</Text>
       </TouchableOpacity>
-      <RNAnimated.View style={{ flex: 1, transform: [{ translateY: refreshBounce }] }}>
+      
+      <View style={{ flex: 1 }}>
         <ScrollView
           ref={scrollRef}
           contentContainerStyle={styles.scrollContent}
-          alwaysBounceVertical={true}
-          onScrollBeginDrag={() => setIsDragging(true)}
-          onScroll={({ nativeEvent }) => {
-            const y = nativeEvent?.contentOffset?.y ?? 0;
-            if (y < 0) {
-              const MAX_PULL = 160; 
-              const d = Math.min(Math.abs(y), MAX_PULL);
-              if (Math.abs(d - lastPullYRef.current) > 2) {
-                setPullY(d);
-                lastPullYRef.current = d;
-              }
-              pullProgress.setValue(d / MAX_PULL);
-            } else {
-              if (pullY !== 0) {
-                setPullY(0);
-                lastPullYRef.current = 0;
-              }
-              pullProgress.setValue(0);
-            }
-          }}
-          onScrollEndDrag={() => {
-            setIsDragging(false);
-            const TRIGGER = 120;
-            if (!refreshing && pullY >= TRIGGER) {
-              onRefresh();
-            }
-          }}
-          scrollEventThrottle={16}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor="#FFFFFF"
+              colors={['#FFFFFF']}
+              progressBackgroundColor="transparent"
+            />
+          }
           scrollEnabled={!showModal && !showNotificationModal && !showCommentsModal}
         >
-        {/* Indicador customizado no topo do conteúdo (mesma área do RefreshControl) */}
-        {mountedRefresh && (
-          <View
-            style={[
-              styles.refreshHeader,
-              {
-                height: refreshing ? 84 : 76, 
-                paddingTop: refreshing ? 20 : 12,
-              },
-            ]}
-          >
-            <RNAnimated.View
-              style={{
-                width: 64,
-                height: 64,
-                alignItems: 'center',
-                justifyContent: 'center',
-                overflow: 'visible',
-                marginTop: 0,
-              }}
-            >
-              {/* imagem do chef */}
-              <Image
-                source={require('../../assets/images/Chef.png')}
-                style={{ width: 36, height: 36, borderRadius: 18 }}
-                resizeMode="contain"
-              />
-              {/* círculo girando (arco) */}
-              <RNAnimated.View
-                style={{
-                  position: 'absolute',
-                  width: 52,
-                  height: 52,
-                  borderRadius: 26,
-                  borderWidth: 2,
-                  borderColor: 'transparent',
-                  borderTopColor: '#E76F51',
-                  transform: [{ rotate: (refreshing
-                    ? refreshSpin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] })
-                    : pullProgress.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '270deg'] })
-                  ) }],
-                }}
-              />
-            </RNAnimated.View>
-          </View>
-  )}
         {posts.map((post, idx) => {
           const isFirst = idx === 0;
           const onlyImage = !!post.imageUrl && (!post.caption || post.caption.trim() === '');
@@ -1159,7 +1073,7 @@ useEffect(() => {
           </View>
         )}
         </ScrollView>
-      </RNAnimated.View>
+      </View>
       {/* Modal de Comentários: estilo Instagram (tela cheia com teclado) */}
       {showCommentsModal && (
         <Modal visible={true} transparent animationType="none" onRequestClose={handleCloseCommentsModal}>
@@ -1641,6 +1555,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingBottom: 0,
     overflow: 'visible',
+  },
+  refreshIndicatorAbsolute: {
+    position: 'absolute',
+    top: 120,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: 60,
+    zIndex: 100,
   },
 });
 

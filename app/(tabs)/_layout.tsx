@@ -69,7 +69,16 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
                 Alert.alert('Acesso restrito', 'Entre para acessar esta área.');
                 return;
               }
-              if (!focused) navigation.navigate(route.name);
+              // Se já está focado e é a home, emite evento para scroll ao topo
+              if (focused && route.name === 'home') {
+                navigation.emit({
+                  type: 'tabPress',
+                  target: route.key,
+                  canPreventDefault: true,
+                });
+              } else if (!focused) {
+                navigation.navigate(route.name);
+              }
             }}
             style={[styles.tab, { width: tabWidth, height: TAB_BAR_HEIGHT }]}
             activeOpacity={isDisabled ? 1 : 0.7}
