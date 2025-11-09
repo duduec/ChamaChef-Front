@@ -42,7 +42,8 @@ export default function ChangePasswordFromSettingsScreen() {
   const [chefExit, setChefExit] = useState(false);
   const [checkOutcome, setCheckOutcome] = useState<'pending' | 'success' | 'error'>('pending');
   // Controle de duração mínima do loader (igual ao login)
-  const [chefMinTimerDone, setChefMinTimerDone] = useState(false);
+  const [_chefMinTimerDone, setChefMinTimerDone] = useState(false);
+  const chefMinTimerDoneRef = useRef(false);
   const chefTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const checkOutcomeRef = useRef<'pending' | 'success' | 'error'>('pending');
   // Estado de bloqueio/indicador, como no login, para manter consistência com SuccessModal
@@ -87,8 +88,10 @@ export default function ChangePasswordFromSettingsScreen() {
       chefTimerRef.current = null;
     }
     setChefMinTimerDone(false);
+    chefMinTimerDoneRef.current = false;
     chefTimerRef.current = setTimeout(() => {
       setChefMinTimerDone(true);
+      chefMinTimerDoneRef.current = true;
       if (checkOutcomeRef.current !== 'pending') {
         setChefExit(true);
       }
@@ -103,7 +106,7 @@ export default function ChangePasswordFromSettingsScreen() {
         // Sinaliza sucesso e inicia saída do loader
         setCheckOutcome('success');
         checkOutcomeRef.current = 'success';
-        if (chefMinTimerDone) {
+        if (chefMinTimerDoneRef.current) {
           setChefExit(true);
         }
       } else {
@@ -112,7 +115,7 @@ export default function ChangePasswordFromSettingsScreen() {
         setEmailError('E-mail não cadastrado.');
         setCheckOutcome('error');
         checkOutcomeRef.current = 'error';
-        if (chefMinTimerDone) {
+        if (chefMinTimerDoneRef.current) {
           setChefExit(true);
         }
       }
@@ -123,7 +126,7 @@ export default function ChangePasswordFromSettingsScreen() {
         setEmailError('E-mail não cadastrado.');
         setCheckOutcome('error');
         checkOutcomeRef.current = 'error';
-        if (chefMinTimerDone) {
+        if (chefMinTimerDoneRef.current) {
           setChefExit(true);
         }
       } else {
@@ -132,6 +135,7 @@ export default function ChangePasswordFromSettingsScreen() {
         setIsLoading(false);
         setShowChefLoader(false);
         setChefMinTimerDone(false);
+        chefMinTimerDoneRef.current = false;
         if (chefTimerRef.current) {
           clearTimeout(chefTimerRef.current);
           chefTimerRef.current = null;
@@ -300,6 +304,7 @@ export default function ChangePasswordFromSettingsScreen() {
           setIsLoading(false);
           setChefExit(false);
           setChefMinTimerDone(false);
+          chefMinTimerDoneRef.current = false;
           if (checkOutcome === 'success') {
             setModalVisible(true);
             setShowResend(true);
