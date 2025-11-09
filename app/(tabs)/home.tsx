@@ -73,6 +73,7 @@ export default function HomeScreen() {
   const [fireAnims, setFireAnims] = useState<{ [postId: string]: Animated.Value }>({});
   const [likeCountAnims, setLikeCountAnims] = useState<{ [postId: string]: Animated.Value }>({});
   const [likeCountWidthAnims, setLikeCountWidthAnims] = useState<{ [postId: string]: Animated.Value }>({});
+  const [floatingHearts, setFloatingHearts] = useState<{ [postId: string]: { id: number; anim: Animated.Value }[] }>({});
   const [commentsModalAnim] = useState(new RNAnimated.Value(0));
   const [currentCommentsPostId, setCurrentCommentsPostId] = useState<string | null>(null);
   const commentsDragY = React.useRef(new RNAnimated.Value(0)).current;
@@ -596,6 +597,30 @@ useEffect(() => {
       ]).start();
     }
 
+    // Animação de coração flutuante apenas ao curtir
+    if (newLikedState) {
+      const heartId = Date.now();
+      const heartAnim = new Animated.Value(0);
+      
+      setFloatingHearts(prev => ({
+        ...prev,
+        [postId]: [...(prev[postId] || []), { id: heartId, anim: heartAnim }]
+      }));
+
+      Animated.timing(heartAnim, {
+        toValue: 1,
+        duration: 1200,
+        useNativeDriver: true,
+        easing: Easing.out(Easing.ease),
+      }).start(() => {
+        // Remove coração após animação
+        setFloatingHearts(prev => ({
+          ...prev,
+          [postId]: (prev[postId] || []).filter(h => h.id !== heartId)
+        }));
+      });
+    }
+
     try {
       const userId = getUserId();
       await api.post(`/posts/${postId}/like`, { userId });
@@ -1026,6 +1051,41 @@ useEffect(() => {
                       color={heartColor}
                     />
                   </Animated.View>
+                  {/* Corações flutuantes */}
+                  {(floatingHearts[post.id] || []).map(heart => {
+                    const translateY = heart.anim.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [0, -80]
+                    });
+                    const opacity = heart.anim.interpolate({
+                      inputRange: [0, 0.3, 1],
+                      outputRange: [1, 1, 0]
+                    });
+                    const scale = heart.anim.interpolate({
+                      inputRange: [0, 0.3, 1],
+                      outputRange: [1, 1.2, 0.8]
+                    });
+                    
+                    return (
+                      <Animated.View
+                        key={heart.id}
+                        style={{
+                          position: 'absolute',
+                          left: 3,
+                          top: -5,
+                          transform: [{ translateY }, { scale }],
+                          opacity,
+                        }}
+                        pointerEvents="none"
+                      >
+                        <MaterialCommunityIcons
+                          name="heart"
+                          size={32}
+                          color="#E76F51"
+                        />
+                      </Animated.View>
+                    );
+                  })}
                 </TouchableOpacity>
                 {/* Contador de curtidas com animação e largura responsiva conforme quantidade de dígitos */}
                 <Animated.View pointerEvents="none" style={{ marginLeft: counterMarginLeft, width: likeCountWidthAnimValue, alignItems: 'flex-start' }}>
