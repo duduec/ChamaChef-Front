@@ -237,10 +237,8 @@ export default function HomeScreen() {
 }, [userId]);
 
 useEffect(() => {
-  if (userId) {
-    fetchPosts();
-  }
-}, [fetchPosts, userId]);
+  fetchPosts();
+}, [userId]);
 
   // ✅ NÃO zere contadores; apenas garanta que existam chaves faltantes
 useEffect(() => {
@@ -773,12 +771,18 @@ useEffect(() => {
       
       // Aguarda um pouco para o scroll começar e então faz o refresh
       setTimeout(() => {
-        onRefresh();
+        setRefreshing(true);
+        const minTime = new Promise(resolve => setTimeout(resolve, 1000));
+        const fetchPromise = fetchPosts();
+        
+        Promise.all([minTime, fetchPromise]).finally(() => {
+          setRefreshing(false);
+        });
       }, 200);
     });
 
     return unsubscribe;
-  }, [navigation, onRefresh]);
+  }, [navigation, fetchPosts]);
 
   return (
     <View style={styles.container}>
@@ -922,7 +926,6 @@ useEffect(() => {
               onRefresh={onRefresh}
               tintColor="#FFFFFF"
               colors={['#FFFFFF']}
-              progressBackgroundColor="transparent"
             />
           }
           scrollEnabled={!showModal && !showNotificationModal && !showCommentsModal}
