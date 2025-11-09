@@ -766,8 +766,8 @@ useEffect(() => {
   // Listener para scroll ao topo e refresh quando clicar na tab home já estando nela
   useEffect(() => {
     const unsubscribe = navigation.addListener('tabPress' as any, (e: any) => {
-      // Scroll suave para o topo
-      scrollRef.current?.scrollTo({ y: 0, animated: true });
+      // Scroll suave para o topo com um offset negativo para mostrar o refresh
+      scrollRef.current?.scrollTo({ y: -60, animated: true });
       
       // Aguarda um pouco para o scroll começar e então faz o refresh
       setTimeout(() => {
@@ -777,6 +777,10 @@ useEffect(() => {
         
         Promise.all([minTime, fetchPromise]).finally(() => {
           setRefreshing(false);
+          // Volta ao topo normal após o refresh
+          setTimeout(() => {
+            scrollRef.current?.scrollTo({ y: 0, animated: true });
+          }, 100);
         });
       }, 200);
     });
