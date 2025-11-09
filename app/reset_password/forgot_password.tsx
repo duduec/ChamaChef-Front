@@ -3,7 +3,9 @@ import Octicons from '@expo/vector-icons/Octicons';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   TextInput as RNTextInput,
   StyleSheet,
   Text,
@@ -321,7 +323,10 @@ export default function ForgotPasswordScreen() {
         animationType="fade"
         onRequestClose={() => setModalVisible(false)}
       >
-        <View style={styles.modalOverlay}>
+        <KeyboardAvoidingView 
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.modalOverlay}
+        >
           <View style={styles.modalContent}>
             <TouchableOpacity
               style={{ position: 'absolute', top: 12, left: 12, zIndex: 2 }}
@@ -359,7 +364,7 @@ export default function ForgotPasswordScreen() {
               )}
             </View>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {!modalVisible && showResendHint && (
@@ -477,9 +482,8 @@ const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
     backgroundColor: '#1E1E1E', 
-    justifyContent: 'flex-start', 
+    justifyContent: 'center', 
     alignItems: 'center',
-    paddingTop: 120, 
   },
   modalContent: {
     backgroundColor: '#232323',

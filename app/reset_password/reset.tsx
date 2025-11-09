@@ -19,13 +19,13 @@ export default function RedefinirSenhaScreen() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isPasswordInvalid, setIsPasswordInvalid] = useState(false);
   const [isConfirmInvalid, setIsConfirmInvalid] = useState(false);
-  const [isPasswordValid, setIsPasswordValid] = useState(false);
-  const [isConfirmPasswordValid, setIsConfirmPasswordValid] = useState(false);
   
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [isConfirmPasswordVisible, setIsConfirmPasswordVisible] = useState(false);
   const [passwordFocused, setPasswordFocused] = useState(false);
   const [confirmPasswordFocused, setConfirmPasswordFocused] = useState(false);
+  const [passwordRequirementsMessage, setPasswordRequirementsMessage] = useState('');
+  
   // Animação dos botões "eye"
   const eyeScalePassword = useRef(new Animated.Value(1)).current;
   const eyeScaleConfirm = useRef(new Animated.Value(1)).current;
@@ -54,13 +54,6 @@ export default function RedefinirSenhaScreen() {
   const [showErrorModal, setShowErrorModal] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
-  // Validações derivadas para exibir checklist de requisitos
-  const hasMinLength = password.length >= 8;
-  const hasUppercase = /[A-Z]/.test(password);
-  const hasNumber = /[0-9]/.test(password);
-  const hasSpecialChar = /[!@#$%^&*()_+]/.test(password);
-  const passwordsMatch = password.length > 0 && confirmPassword.length > 0 && password === confirmPassword;
-
   const validatePassword = (password: string) => {
     // Mínimo de 8 caracteres
     if (password.length < 8) return false;
@@ -80,16 +73,18 @@ export default function RedefinirSenhaScreen() {
   const handleReset = async () => {
     setIsPasswordInvalid(false);
     setIsConfirmInvalid(false);
+    setPasswordRequirementsMessage('');
     let hasError = false;
     
     // Validação completa da senha
     if (!password || !validatePassword(password)) {
       setIsPasswordInvalid(true);
       hasError = true;
+      setPasswordRequirementsMessage('A senha deve ter pelo menos 8 caracteres, incluindo ao menos 1 letra maiúscula, 1 número e 1 caractere especial.');
     }
     
     // Validação de confirmação da senha
-    if (!confirmPassword || password !== confirmPassword) {
+    if (!confirmPassword || password !== confirmPassword || !validatePassword(password)) {
       setIsConfirmInvalid(true);
       hasError = true;
     }
@@ -134,24 +129,7 @@ export default function RedefinirSenhaScreen() {
     }
   };
 
-  const handleConfirmPasswordChange = (text: string) => {
-    setConfirmPassword(text);
-    const isPasswordValidated = validatePassword(password);
-    // Verde enquanto o texto digitado for exatamente o início da senha principal
-    if (text.length > 0 && password.startsWith(text)) {
-      setIsConfirmInvalid(false);
-      setIsConfirmPasswordValid(false); 
-      if (text === password && isPasswordValidated) {
-        setIsConfirmPasswordValid(true);
-      }
-    } else if (text.length > 0) {
-      setIsConfirmInvalid(true);
-      setIsConfirmPasswordValid(false);
-    } else {
-      setIsConfirmInvalid(false);
-      setIsConfirmPasswordValid(false);
-    }
-  };
+
 
   return (
     <View style={styles.container}>
@@ -167,34 +145,21 @@ export default function RedefinirSenhaScreen() {
               placeholderTextColor="rgba(245, 245, 245, 0.5)"
               style={[
                 styles.passwordInput, 
-                passwordFocused && !isPasswordInvalid && !isPasswordValid && styles.focusedBorder,
-                isPasswordInvalid && styles.errorBorder, 
-                isPasswordValid && styles.validBorder
+                passwordFocused && styles.focusedBorder,
+                isPasswordInvalid && styles.errorBorder
               ]}
               value={password}
               onChangeText={text => {
                 setPassword(text);
-                const isValid = validatePassword(text);
-                setIsPasswordValid(isValid);
-                
-                // Remove erro apenas se a senha atender a todos os requisitos
-                if (isPasswordInvalid && isValid) {
-                  setIsPasswordInvalid(false);
-                }
-                
-                // Atualiza também a validação da confirmação se ela já foi preenchida
-                if (confirmPassword) {
-                  const isConfirmValid = text === confirmPassword && isValid;
-                  setIsConfirmPasswordValid(isConfirmValid);
-                  if (isConfirmInvalid && isConfirmValid) {
-                    setIsConfirmInvalid(false);
-                  }
-                }
+                // Limpamos avisos/erros enquanto o usuário digita
+                if (passwordRequirementsMessage) setPasswordRequirementsMessage('');
+                if (isPasswordInvalid) setIsPasswordInvalid(false);
               }}
               onFocus={() => setPasswordFocused(true)}
               onBlur={() => setPasswordFocused(false)}
               secureTextEntry={!isPasswordVisible}
               autoCapitalize="none"
+              autoCorrect={false}
             />
             <TouchableOpacity
               onPress={() => setIsPasswordVisible(!isPasswordVisible)}
@@ -221,16 +186,19 @@ export default function RedefinirSenhaScreen() {
               placeholderTextColor="rgba(245, 245, 245, 0.5)"
               style={[
                 styles.passwordInput, 
-                confirmPasswordFocused && !isConfirmInvalid && !isConfirmPasswordValid && styles.focusedBorder,
-                isConfirmInvalid && styles.errorBorder, 
-                isConfirmPasswordValid && styles.validBorder
+                confirmPasswordFocused && styles.focusedBorder,
+                isConfirmInvalid && styles.errorBorder
               ]}
               value={confirmPassword}
-              onChangeText={handleConfirmPasswordChange}
+              onChangeText={text => {
+                setConfirmPassword(text);
+                if (isConfirmInvalid) setIsConfirmInvalid(false);
+              }}
               onFocus={() => setConfirmPasswordFocused(true)}
               onBlur={() => setConfirmPasswordFocused(false)}
               secureTextEntry={!isConfirmPasswordVisible}
               autoCapitalize="none"
+              autoCorrect={false}
             />
             <TouchableOpacity
               onPress={() => setIsConfirmPasswordVisible(!isConfirmPasswordVisible)}
@@ -250,49 +218,14 @@ export default function RedefinirSenhaScreen() {
             </TouchableOpacity>
           </View>
         </View>
-        {/* Checklist de requisitos da senha */}
-        <View style={styles.requirementsContainer}>
-          <View style={styles.requirementRow}>
-            <Octicons
-              name={hasMinLength ? 'check' : 'x'}
-              size={16}
-              color={hasMinLength ? '#22c55e' : 'rgb(255, 65, 65)'}
-            />
-            <Text style={[styles.requirementText, hasMinLength ? styles.requirementTextMet : styles.requirementTextUnmet]}>Mínimo de 8 caracteres</Text>
+
+        {/* Aviso de requisitos (exibido apenas ao tentar trocar senha) */}
+        {passwordRequirementsMessage ? (
+          <View style={styles.passwordRequirementsRow}>
+            <Octicons name="x" size={16} color="rgb(255, 65, 65)" />
+            <Text style={styles.errorInlineMessage}>{passwordRequirementsMessage}</Text>
           </View>
-          <View style={styles.requirementRow}>
-            <Octicons
-              name={hasUppercase ? 'check' : 'x'}
-              size={16}
-              color={hasUppercase ? '#22c55e' : 'rgb(255, 65, 65)'}
-            />
-            <Text style={[styles.requirementText, hasUppercase ? styles.requirementTextMet : styles.requirementTextUnmet]}>Pelo menos 1 letra maiúscula</Text>
-          </View>
-          <View style={styles.requirementRow}>
-            <Octicons
-              name={hasNumber ? 'check' : 'x'}
-              size={16}
-              color={hasNumber ? '#22c55e' : 'rgb(255, 65, 65)'}
-            />
-            <Text style={[styles.requirementText, hasNumber ? styles.requirementTextMet : styles.requirementTextUnmet]}>Pelo menos 1 número</Text>
-          </View>
-          <View style={styles.requirementRow}>
-            <Octicons
-              name={passwordsMatch ? 'check' : 'x'}
-              size={16}
-              color={passwordsMatch ? '#22c55e' : 'rgb(255, 65, 65)'}
-            />
-            <Text style={[styles.requirementText, passwordsMatch ? styles.requirementTextMet : styles.requirementTextUnmet]}>As senhas devem coincidir</Text>
-          </View>
-          <View style={styles.requirementRow}>
-            <Octicons
-              name={hasSpecialChar ? 'check' : 'x'}
-              size={16}
-              color={hasSpecialChar ? '#22c55e' : 'rgb(255, 65, 65)'}
-            />
-            <Text style={[styles.requirementText, hasSpecialChar ? styles.requirementTextMet : styles.requirementTextUnmet]}>Pelo menos 1 caractere especial (!@#$%^&*()_+)</Text>
-          </View>
-        </View>
+        ) : null}
       </View>
       <View style={styles.bottomContainer}>
         <TouchableOpacity style={styles.button} onPress={handleReset} disabled={showSuccessModal}>
@@ -437,26 +370,15 @@ const styles = StyleSheet.create({
     borderColor: '#22c55e',
     borderWidth: 1,
   },
-  requirementsContainer: {
-    width: '100%',
-    marginTop: 8,
-    marginBottom: 4,
-    paddingHorizontal: 4,
-  },
-  requirementRow: {
+  passwordRequirementsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    marginTop: 6,
+    marginLeft: 4,
   },
-  requirementText: {
-    fontSize: 13,
-    color: '#F5F5F5',
-  },
-  requirementTextMet: {
-    opacity: 1,
-  },
-  requirementTextUnmet: {
-    opacity: 0.7,
+  errorInlineMessage: {
+    color: 'rgb(255, 65, 65)',
+    fontSize: 12,
+    marginTop: 5,
+    marginLeft: 6,
   },
 });

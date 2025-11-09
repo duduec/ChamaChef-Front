@@ -83,6 +83,8 @@ export default function HomeScreen() {
   const [commentsByPost, setCommentsByPost] = useState<{ [postId: string]: Comment[] }>({});
   const [commentCounts, setCommentCounts] = useState<{ [postId: string]: number }>({});
   const [commentsLoadingByPost, setCommentsLoadingByPost] = useState<{ [postId: string]: boolean }>({});
+  const [commentsOpacity] = useState(new RNAnimated.Value(1));
+  const [skeletonOpacity] = useState(new RNAnimated.Value(1));
   const refreshSpin = React.useRef(new RNAnimated.Value(0)).current;
   const pullProgress = React.useRef(new RNAnimated.Value(0)).current; 
   const [pullY, setPullY] = useState(0);
@@ -163,7 +165,9 @@ export default function HomeScreen() {
   }, []);
 
   const fetchPosts = useCallback(async () => {
-  if (!userId) return;
+  const currentUserId = userId || await AsyncStorage.getItem('userId');
+  if (!currentUserId) return;
+  
   setLoading(true);
   try {
     const response = await api.get('/posts');
@@ -172,7 +176,7 @@ export default function HomeScreen() {
 
     // Fetch engagement and comments in parallel
     const engagementPromises = postsData.map((p: any) =>
-      api.get(`/posts/${p.id}/engagement`, { params: { userId } })
+      api.get(`/posts/${p.id}/engagement`, { params: { userId: currentUserId } })
     );
     const commentsPromises = postsData.map((p: any) =>
       api.get(`/posts/${p.id}/comments`)
@@ -229,16 +233,21 @@ export default function HomeScreen() {
     });
     setCommentCounts(_commentCounts);
 
-  } catch (error) {
+  } catch (error: any) {
     console.error('Erro ao carregar posts:', error);
+    console.error('Detalhes do erro:', error?.response?.data || error?.message);
+    // Em caso de erro, pelo menos mostra tela vazia ao invés de travar
+    setPosts([]);
   } finally {
     setLoading(false);
   }
 }, [userId]);
 
 useEffect(() => {
-  fetchPosts();
-}, [fetchPosts]);
+  if (userId) {
+    fetchPosts();
+  }
+}, [fetchPosts, userId]);
 
   // Controla montagem do indicador (sem animação de aparecer/sumir)
   useEffect(() => {
@@ -705,30 +714,56 @@ useEffect(() => {
     commentsDragY.setValue(0);
     setCommentText('');
     commentsModalAnim.setValue(1); // Já começa visível
+    
+    // Reset das animações
+    skeletonOpacity.setValue(1);
+    commentsOpacity.setValue(0);
 
-    // tenta carregar comentários
+    // tenta carregar comentários com loading de 1 segundo mínimo
     setCommentsLoadingByPost(prev => ({ ...prev, [postId]: true }));
-    (async () => {
+    
+    const minLoadingTime = new Promise(resolve => setTimeout(resolve, 1000));
+    const fetchComments = (async () => {
       try {
         const res = await api.get(`/posts/${postId}/comments`);
         if (Array.isArray(res.data)) {
           const mapped: Comment[] = res.data.map((c: any, idx: number) => ({
             id: String(c.id ?? idx),
             userName: c.user?.name ?? 'Usuário',
-            text: c.content ?? '', // Corrigido de `c.text` ou `c.message`
+            text: c.content ?? c.text ?? c.message ?? '', // Tenta múltiplos campos
             createdAt: c.createdAt ?? new Date().toISOString(),
             userProfilePicture: c.user?.profilePicture ?? null,
           }));
-          setCommentsByPost(prev => ({ ...prev, [postId]: mapped }));
-        } else {
-          setCommentsByPost(prev => ({ ...prev, [postId]: prev[postId] ?? [] }));
+          return mapped;
         }
-      } catch (_e) {
-        setCommentsByPost(prev => ({ ...prev, [postId]: prev[postId] ?? [] }));
-      } finally {
-        setCommentsLoadingByPost(prev => ({ ...prev, [postId]: false }));
+        return [];
+      } catch (error: any) {
+        console.error('Erro ao carregar comentários:', error?.response?.data || error?.message);
+        return [];
       }
     })();
+
+    Promise.all([minLoadingTime, fetchComments]).then(([_, comments]) => {
+      // Fade out do skeleton
+      RNAnimated.timing(skeletonOpacity, {
+        toValue: 0,
+        duration: 250,
+        useNativeDriver: true,
+        easing: Easing.out(Easing.ease),
+      }).start(() => {
+        // Atualiza os comentários
+        setCommentsByPost(prev => ({ ...prev, [postId]: comments }));
+        setCommentsLoadingByPost(prev => ({ ...prev, [postId]: false }));
+        
+        // Fade in dos comentários
+        RNAnimated.timing(commentsOpacity, {
+          toValue: 1,
+          duration: 300,
+          useNativeDriver: true,
+          easing: Easing.out(Easing.ease),
+        }).start();
+      });
+    });
   };
 
   const handleCloseCommentsModal = () => {
@@ -993,6 +1028,12 @@ useEffect(() => {
             : (likeLen === 1 || likeLen === 2)
               ? 0
               : 1;
+          
+          // Proteção contra valores undefined
+          const likeAnimValue = likeAnims[post.id] || new Animated.Value(1);
+          const fireAnimValue = fireAnims[post.id] || new Animated.Value(1);
+          const likeCountAnimValue = likeCountAnims[post.id] || new Animated.Value(likeCountValue > 0 ? 1 : 0);
+          const likeCountWidthAnimValue = likeCountWidthAnims[post.id] || new Animated.Value(counterWidth);
           return (
             <View style={[styles.post, isFirst ? styles.firstPost : null]} key={post.id}>
               <View style={styles.postHeader}>
@@ -1057,7 +1098,7 @@ useEffect(() => {
                   onPress={() => { if (isGuest) return; handleLike(post.id); }}
                   style={styles.actionButton}
                 >
-                  <Animated.View style={{ transform: [{ scale: likeAnims[post.id] || 1 }] }}>
+                  <Animated.View style={{ transform: [{ scale: likeAnimValue }] }}>
                     <MaterialCommunityIcons
                       name={userLikes[post.id] ? "heart" : "heart-outline"}
                       size={26}
@@ -1066,14 +1107,14 @@ useEffect(() => {
                   </Animated.View>
                 </TouchableOpacity>
                 {/* Contador de curtidas com animação e largura responsiva conforme quantidade de dígitos */}
-                <Animated.View pointerEvents="none" style={{ marginLeft: counterMarginLeft, width: likeCountWidthAnims[post.id] ?? counterWidth, alignItems: 'flex-start' }}>
+                <Animated.View pointerEvents="none" style={{ marginLeft: counterMarginLeft, width: likeCountWidthAnimValue, alignItems: 'flex-start' }}>
                   <Animated.Text
                     style={[
                       styles.likeCount,
                       {
                         color: heartColor,
-                        opacity: likeCountAnims[post.id] || 0,
-                        transform: [{ scale: likeCountAnims[post.id] || 0 }],
+                        opacity: likeCountAnimValue,
+                        transform: [{ scale: likeCountAnimValue }],
                       },
                     ]}
                     numberOfLines={1}
@@ -1102,7 +1143,7 @@ useEffect(() => {
                   activeOpacity={isGuest ? 1 : 0.7}
                   style={[styles.actionButton, { marginLeft: 0 }]}
                 >
-                  <Animated.View style={{ transform: [{ scale: fireAnims[post.id] || 1 }] }}>
+                  <Animated.View style={{ transform: [{ scale: fireAnimValue }] }}>
                     {userFires[post.id]
                       ? (<Ionicons name="flame" size={26} color={fireColor} />)
                       : (<Ionicons name="flame-outline" size={26} color={fireColor} />)}
@@ -1177,10 +1218,32 @@ useEffect(() => {
                     keyboardShouldPersistTaps="handled"
                     showsVerticalScrollIndicator={true}
                   >
-                    {commentsLoadingByPost[currentCommentsPostId ?? ''] && (
-                      <Text style={{ color: '#bbb', textAlign: 'center', marginTop: 16 }}>Carregando comentários...</Text>
-                    )}
-                    {(commentsByPost[currentCommentsPostId ?? ''] ?? []).map((c) => (
+                    {commentsLoadingByPost[currentCommentsPostId ?? ''] ? (
+                      // Skeleton loading com animação
+                      <RNAnimated.View style={{ opacity: skeletonOpacity }}>
+                        {[1, 2, 3].map((skeletonId) => (
+                          <View key={`skeleton-${skeletonId}`} style={styles.commentItemRow}>
+                            {/* Avatar skeleton */}
+                            <View style={[styles.commentAvatar, { backgroundColor: '#3A3A3A' }]} />
+                            <View style={{ flex: 1 }}>
+                              {/* Nome e tempo skeleton */}
+                              <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
+                                <View style={{ width: 80, height: 12, backgroundColor: '#3A3A3A', borderRadius: 4 }} />
+                                <View style={{ width: 4, height: 4, backgroundColor: '#3A3A3A', borderRadius: 2, marginHorizontal: 6 }} />
+                                <View style={{ width: 40, height: 12, backgroundColor: '#3A3A3A', borderRadius: 4 }} />
+                              </View>
+                              {/* Texto skeleton - linhas variadas */}
+                              <View style={{ width: skeletonId === 1 ? '90%' : skeletonId === 2 ? '75%' : '85%', height: 14, backgroundColor: '#3A3A3A', borderRadius: 4, marginBottom: 3 }} />
+                              {skeletonId !== 3 && (
+                                <View style={{ width: skeletonId === 1 ? '60%' : '50%', height: 14, backgroundColor: '#3A3A3A', borderRadius: 4 }} />
+                              )}
+                            </View>
+                          </View>
+                        ))}
+                      </RNAnimated.View>
+                    ) : (
+                      <RNAnimated.View style={{ opacity: commentsOpacity }}>
+                        {(commentsByPost[currentCommentsPostId ?? ''] ?? []).map((c) => (
                       <View key={c.id} style={styles.commentItemRow}>
                         {c.userProfilePicture ? (
                           <Image 
@@ -1206,9 +1269,11 @@ useEffect(() => {
                           <Text style={styles.commentText}>{c.text}</Text>
                         </View>
                       </View>
-                    ))}
-                    {(!commentsLoadingByPost[currentCommentsPostId ?? ''] && (commentsByPost[currentCommentsPostId ?? ''] ?? []).length === 0) && (
-                      <Text style={{ color: '#bbb', textAlign: 'center', marginTop: 16 }}>Seja o primeiro a comentar</Text>
+                        ))}
+                        {(commentsByPost[currentCommentsPostId ?? ''] ?? []).length === 0 && (
+                          <Text style={{ color: '#bbb', textAlign: 'center', marginTop: 16 }}>Seja o primeiro a comentar</Text>
+                        )}
+                      </RNAnimated.View>
                     )}
                   </ScrollView>
                 </View>
