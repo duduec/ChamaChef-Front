@@ -1198,7 +1198,8 @@ useEffect(() => {
                 <View style={[
                   styles.commentInputSection,
                   { 
-                    paddingBottom: Platform.OS === 'ios' ? (kbHeight > 0 ? 8 : 24) : 24,
+                    paddingBottom: Platform.OS === 'ios' ? (kbHeight > 0 ? 8 : 40) : 40,
+                    paddingTop: 12,
                     position: 'relative',
                   }
                 ]}>
@@ -1512,7 +1513,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#1E1E1E', 
     marginHorizontal: -16,    
     paddingHorizontal: 16,
-    paddingTop: 18,             
     paddingBottom: 24,
     marginBottom: -12,
     borderTopWidth: StyleSheet.hairlineWidth,
