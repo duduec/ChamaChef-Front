@@ -2,8 +2,9 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import Octicons from '@expo/vector-icons/Octicons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
+  Alert,
   Animated,
   Easing,
   ScrollView,
@@ -15,11 +16,15 @@ import {
 } from 'react-native';
 import { TextInputMask } from 'react-native-masked-text';
 import CustomSelect from '../../components/CustomSelect';
+import SuccessModal from '../../components/SuccessModal';
+import { useAuth } from '../../contexts/AuthContext';
+import { registerUser } from '../../services/auth';
 
 export default function RegisterSecondStepScreen() {
   const router = useRouter();
   const navigation = useNavigation();
   const params = useLocalSearchParams();
+  const { setGuest } = useAuth();
 
   // Estados dos campos
   const [city, setCity] = useState('');
@@ -28,6 +33,18 @@ export default function RegisterSecondStepScreen() {
   const [selectedRole, setSelectedRole] = useState<string | null>(null);
   const [establishmentName, setEstablishmentName] = useState('');
   const [establishmentNameFocused, setEstablishmentNameFocused] = useState(false);
+  
+  // Estados para o modal de sucesso e registro
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [isClosingModal, setIsClosingModal] = useState(false);
+  const [isRegistering, setIsRegistering] = useState(false);
+  const [showChefLoader, setShowChefLoader] = useState(false);
+  const [chefExit, setChefExit] = useState(false);
+  const chefTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const registerOutcomeRef = useRef<'pending' | 'success' | 'error'>('pending');
+  const [chefMinTimerDone, setChefMinTimerDone] = useState(false);
+  const [registerOutcome, setRegisterOutcome] = useState<'pending' | 'success' | 'error'>('pending');
+  const [registerErrorText, setRegisterErrorText] = useState('');
 
   // Estados de validação
   const [isCityInvalid, setIsCityInvalid] = useState(false);
@@ -159,29 +176,89 @@ export default function RegisterSecondStepScreen() {
     setIsRoleValid(validateRole(role));
   };
 
-  const goToRolePage = () => {
-    const { name, email, password } = params;
-    const allParams = {
-      name,
-      email,
-      password,
-      city,
-      birthDate,
-      phone,
-      establishmentName,
-    };
-    if (selectedRole === 'chef') {
-      router.push({ pathname: '/register/chef', params: { ...allParams, userType: 'chef' } });
-    } else if (selectedRole === 'contratante') {
-      router.push({ pathname: '/register/contractor', params: { ...allParams, userType: 'contratante' } });
-    } else if (selectedRole === 'estabelecimento') {
-      router.push({ pathname: '/register/establishment', params: { ...allParams, userType: 'estabelecimento' } });
-    }
-  };
+
 
   const handleBack = async () => {
     await saveSecondStepData();
     router.replace('/register/register');
+  };
+
+  // Função para registro direto (contratante e estabelecimento)
+  const handleDirectRegister = async () => {
+    // Mostrar loader Chef imediatamente
+    setShowSuccessModal(true);
+    setShowChefLoader(true);
+    setIsRegistering(false);
+    setChefExit(false);
+    setChefMinTimerDone(false);
+    setRegisterOutcome('pending');
+    registerOutcomeRef.current = 'pending';
+    setRegisterErrorText('');
+    if (chefTimerRef.current) clearTimeout(chefTimerRef.current);
+    chefTimerRef.current = setTimeout(() => {
+      setChefMinTimerDone(true);
+      if (registerOutcomeRef.current !== 'pending') {
+        setChefExit(true);
+      }
+    }, 1000);
+
+    const { name, email, password } = params;
+    
+    try {
+      const response = await registerUser({
+        name: String(name),
+        email: String(email),
+        phone: String(phone),
+        birthDate: String(birthDate),
+        city: String(city),
+        password: String(password),
+        userType: String(selectedRole),
+        establishmentName: selectedRole === 'estabelecimento' ? establishmentName : undefined,
+      });
+
+      // Salva o ID e tipo do usuário
+      if (response?.user?.id) {
+        await AsyncStorage.setItem('userId', response.user.id);
+        await AsyncStorage.setItem('userType', String(selectedRole));
+      }
+      
+      setRegisterOutcome('success');
+      registerOutcomeRef.current = 'success';
+      if (chefMinTimerDone) {
+        setChefExit(true);
+      }
+    } catch (err: any) {
+      let msg = 'Não foi possível criar a conta.';
+      if (err?.message) msg += ' ' + err.message;
+      else if (err?.response?.data?.message) msg += ' ' + err.response.data.message;
+      setRegisterErrorText(msg);
+      setRegisterOutcome('error');
+      registerOutcomeRef.current = 'error';
+      if (chefMinTimerDone) {
+        setChefExit(true);
+      }
+    }
+  };
+
+  // Função para lidar com o sucesso do cadastro
+  const handleSuccessModalClose = async () => {
+    if (isClosingModal) return;
+    
+    setIsClosingModal(true);
+    
+    try {
+      await AsyncStorage.multiRemove(['registerFirstStep', 'registerSecondStep']);
+    } catch (e) {
+      // Erro silencioso
+    }
+    
+    setShowSuccessModal(false);
+    setIsRegistering(false);
+    
+    setTimeout(() => {
+      setIsClosingModal(false);
+      router.replace('/(tabs)/home');
+    }, 100);
   };
 
   // Persistência dos dados
@@ -261,8 +338,11 @@ export default function RegisterSecondStepScreen() {
 
     // Se houver qualquer erro, não faz nada além de mostrar as bordas vermelhas
     if (hasError) return;
+    
     await saveSecondStepData();
-    goToRolePage();
+    
+    // Faz o registro direto para todos os tipos de perfil
+    handleDirectRegister();
   };
 
   return (
@@ -459,12 +539,43 @@ export default function RegisterSecondStepScreen() {
         )}
       </ScrollView>
 
-      {/* Botão avançar */}
+      {/* Botão criar conta */}
       <View style={styles.bottomContainer}>
         <TouchableOpacity style={styles.button} onPress={validateFields}>
-          <Text style={styles.buttonText}>Avançar</Text>
+          <Text style={styles.buttonText}>Criar Conta</Text>
         </TouchableOpacity>
       </View>
+
+      {/* Modal de sucesso/loading */}
+      {showSuccessModal && !isClosingModal && (
+        <SuccessModal
+          visible={showSuccessModal}
+          onClose={handleSuccessModalClose}
+          title={showChefLoader ? '' : (isRegistering ? 'Verificando...' : '')}
+          message={''}
+          isLoading={showChefLoader ? false : isRegistering}
+          successVariant={undefined}
+          successLogoSource={require('../../assets/images/Chef.png')}
+          loaderVariant={showChefLoader ? 'chefLoader' : undefined}
+          loaderShouldExit={chefExit}
+          onLoaderExitComplete={() => {
+            if (chefTimerRef.current) {
+              clearTimeout(chefTimerRef.current);
+              chefTimerRef.current = null;
+            }
+            setShowChefLoader(false);
+            setShowSuccessModal(false);
+            setChefExit(false);
+            if (registerOutcome === 'success') {
+              setGuest(false);
+              try { AsyncStorage.multiRemove(['registerFirstStep', 'registerSecondStep']); } catch {}
+              router.replace('/(tabs)/home');
+            } else {
+              Alert.alert('Erro', registerErrorText || 'Não foi possível criar a conta.');
+            }
+          }}
+        />
+      )}
 
       {/* Modais de info de nascimento e telefone removidos conforme solicitado */}
 

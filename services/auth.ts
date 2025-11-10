@@ -6,8 +6,6 @@ export async function registerUser(data: {
   phone: string;
   birthDate: string;
   password: string;
-  role: string;
-  interest: string;
   userType: string;
   city: string;
   establishmentName?: string; 
