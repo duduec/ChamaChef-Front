@@ -36,6 +36,66 @@ export default function ProfileScreen() {
 		}
 	}, [user]);
 
+	useEffect(() => {
+		if (!user?.id) {
+			return;
+		}
+
+		let isMounted = true;
+		const controller = new AbortController();
+
+		async function fetchProfileDetails() {
+			try {
+				const response = await api.get(`/users/${user.id}`, {
+					signal: controller.signal,
+					...(token
+						? {
+								headers: {
+									Authorization: `Bearer ${token}`,
+								},
+						  }
+						: {}),
+				});
+
+				if (!isMounted) return;
+
+				const data = response.data ?? {};
+
+				if (typeof data.name === 'string' && data.name.trim().length > 0) {
+					setDisplayName(data.name);
+				}
+
+				if (typeof data.age === 'number' && !Number.isNaN(data.age)) {
+					const parsedAge = data.age === 1 ? '1 ano' : `${data.age} anos`;
+					setAge(parsedAge);
+				}
+
+				if (typeof data.city === 'string') {
+					setCity(data.city);
+					setCityDraft(data.city);
+				}
+
+				if (typeof data.profilePicture === 'string' && data.profilePicture.length > 0) {
+					setProfilePicture(data.profilePicture);
+				}
+
+				if (typeof data.coverPicture === 'string' && data.coverPicture.length > 0) {
+					setCoverPicture(data.coverPicture);
+				}
+			} catch (error) {
+				if (controller.signal.aborted) return;
+				console.error('Erro ao buscar perfil do usuário:', error);
+			}
+		}
+
+		fetchProfileDetails();
+
+		return () => {
+			isMounted = false;
+			controller.abort();
+		};
+	}, [token, user?.id]);
+
 	if (isGuest) {
 		return (
 			<SafeAreaView style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
@@ -58,10 +118,10 @@ export default function ProfileScreen() {
 	const [modalVisible, setModalVisible] = useState(false);
 
 	// placeholder do nome (virá da API no futuro)
-	const [displayName] = useState('Nome do Usuário');
+	const [displayName, setDisplayName] = useState(user?.name || 'Nome do Usuário');
 	// placeholders — futuramente virão da API
-	const [age] = useState('28 anos');
-	const [city, setCity] = useState('São Paulo');
+	const [age, setAge] = useState('28 anos');
+	const [city, setCity] = useState(user?.city || 'São Paulo');
 	const [bio, setBio] = useState('');
 	const [bioDraft, setBioDraft] = useState(bio);
 	const [cityDraft, setCityDraft] = useState(city);
@@ -214,7 +274,7 @@ export default function ProfileScreen() {
 				</View>
 
 				<View style={styles.infoContainer}>
-					<Text style={styles.title}>Nome do Usuário</Text>
+					<Text style={styles.title}>{displayName?.trim().length ? displayName : 'Nome do Usuário'}</Text>
 
 					{/* idade e cidade (placeholders — serão preenchidos pela API) */}
 					<View style={styles.metaRow}>
@@ -398,7 +458,9 @@ export default function ProfileScreen() {
 							contentInsetAdjustmentBehavior="automatic"
 						>
 							<View style={styles.profileInfoSection}>
-								<Text style={styles.profileInfoName}>{displayName}</Text>
+								<Text style={styles.profileInfoName}>
+									{displayName?.trim().length ? displayName : 'Nome do Usuário'}
+								</Text>
 								<View style={styles.profileInfoMeta}>
 									<Text style={styles.profileInfoMetaText}>{age}</Text>
 									<Text style={styles.profileInfoMetaSeparator}>•</Text>
