@@ -37,7 +37,8 @@ export default function ProfileScreen() {
 	}, [user]);
 
 	useEffect(() => {
-		if (!user?.id) {
+		const userId = user?.id;
+		if (!userId) {
 			return;
 		}
 
@@ -46,7 +47,7 @@ export default function ProfileScreen() {
 
 		async function fetchProfileDetails() {
 			try {
-				const response = await api.get(`/users/${user.id}`, {
+				const response = await api.get(`/users/${userId}`, {
 					signal: controller.signal,
 					...(token
 						? {
