@@ -1,11 +1,199 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useAuth } from '../../contexts/AuthContext';
+import { api, apiBaseUrl } from '../../services/api';
+
+type SearchResult = {
+  id: number;
+  name: string;
+  city?: string | null;
+  profilePicture?: string | null;
+  userType?: string | null;
+  interest?: string | null;
+};
+
+type SearchResponse = {
+  results: SearchResult[];
+  count: number;
+};
+
+const MIN_QUERY_LENGTH = 2;
 
 export default function SearchScreen() {
+  const { token } = useAuth();
   const [query, setQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
+  const [results, setResults] = useState<SearchResult[]>([]);
+  const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isFocused, setIsFocused] = useState(false);
+
+  const trimmedQuery = query.trim();
+  const isQueryTooShort =
+    trimmedQuery.length > 0 && trimmedQuery.length < MIN_QUERY_LENGTH;
+
+  useEffect(() => {
+    if (trimmedQuery.length < MIN_QUERY_LENGTH) {
+      setDebouncedQuery('');
+      setResults([]);
+      setStatus('idle');
+      setErrorMessage(null);
+      return;
+    }
+
+    const handler = setTimeout(() => {
+      setDebouncedQuery(trimmedQuery);
+    }, 350);
+
+    return () => clearTimeout(handler);
+  }, [trimmedQuery]);
+
+  useEffect(() => {
+    if (!debouncedQuery) {
+      return;
+    }
+
+    let isMounted = true;
+    const controller = new AbortController();
+
+    async function fetchUsers() {
+      setStatus('loading');
+      setErrorMessage(null);
+
+      try {
+        const response = await api.get<SearchResponse>('/users/search', {
+          params: { q: debouncedQuery, limit: 20 },
+          signal: controller.signal,
+          ...(token
+            ? {
+                headers: {
+                  Authorization: `Bearer ${token}`,
+                },
+              }
+            : {}),
+        });
+
+        if (!isMounted) return;
+
+        setResults(response.data?.results ?? []);
+        setStatus('success');
+      } catch (error: any) {
+        if (controller.signal.aborted || !isMounted) return;
+
+        const message =
+          error?.response?.data?.error ??
+          'Não foi possível buscar usuários. Tente novamente.';
+
+        setStatus('error');
+        setErrorMessage(message);
+      }
+    }
+
+    fetchUsers();
+
+    return () => {
+      isMounted = false;
+      controller.abort();
+    };
+  }, [debouncedQuery, token]);
+
+  const handleSubmitEditing = () => {
+    const nextQuery = trimmedQuery;
+    if (nextQuery.length >= MIN_QUERY_LENGTH) {
+      setDebouncedQuery(nextQuery);
+    }
+  };
+
+  const emptyState = useMemo(() => {
+    if (trimmedQuery.length === 0) {
+      return {
+        title: 'Encontre pessoas e chefs',
+        description: 'Busque por nome, cidade, tags ou interesses.',
+      };
+    }
+    if (isQueryTooShort) {
+      return {
+        title: 'Continue digitando',
+        description: `Use pelo menos ${MIN_QUERY_LENGTH} letras para buscar.`,
+      };
+    }
+    if (status === 'loading') {
+      return {
+        title: 'Buscando usuários...',
+        description: 'Estamos procurando os melhores resultados.',
+      };
+    }
+    if (status === 'error') {
+      return {
+        title: 'Algo deu errado',
+        description: errorMessage ?? 'Tente novamente em instantes.',
+      };
+    }
+    return {
+      title: 'Nenhum usuário encontrado',
+      description: 'Verifique o termo digitado ou tente algo diferente.',
+    };
+  }, [trimmedQuery.length, isQueryTooShort, status, errorMessage]);
+
+  const resolveAvatarUri = (path?: string | null) => {
+    if (!path) return null;
+    return path.startsWith('http') ? path : `${apiBaseUrl}${path}`;
+  };
+
+  const formatUserType = (value?: string | null) => {
+    if (!value) return '';
+    return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
+  };
+
+  const renderResultItem = ({ item }: { item: SearchResult }) => (
+    <View style={styles.resultCard}>
+      {item.profilePicture ? (
+        <Image source={{ uri: resolveAvatarUri(item.profilePicture) ?? undefined }} style={styles.resultAvatar} />
+      ) : (
+        <View style={[styles.resultAvatar, styles.resultAvatarFallback]}>
+          <Ionicons name="person" size={18} color="#B0B0B0" />
+        </View>
+      )}
+      <View style={styles.resultInfo}>
+        <Text style={styles.resultName} numberOfLines={1}>
+          {item.name}
+        </Text>
+        <View style={styles.resultMetaRow}>
+          {item.userType ? (
+            <View style={styles.resultChip}>
+              <Text style={styles.resultChipText}>{formatUserType(item.userType)}</Text>
+            </View>
+          ) : null}
+          {item.city ? (
+            <View style={styles.resultCity}>
+              <Ionicons name="location-outline" size={14} color="#B0B0B0" style={{ marginRight: 4 }} />
+              <Text style={styles.resultMetaText} numberOfLines={1}>
+                {item.city}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+        {item.interest ? (
+          <Text style={styles.resultInterest} numberOfLines={1}>
+            {item.interest}
+          </Text>
+        ) : null}
+      </View>
+    </View>
+  );
+
+  const shouldShowResults = results.length > 0;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -27,6 +215,7 @@ export default function SearchScreen() {
             onChangeText={setQuery}
             onFocus={() => setIsFocused(true)}
             onBlur={() => setIsFocused(false)}
+            onSubmitEditing={handleSubmitEditing}
             returnKeyType="search"
             autoCapitalize="none"
             autoCorrect={false}
@@ -37,6 +226,35 @@ export default function SearchScreen() {
             </Pressable>
           )}
         </View>
+      </View>
+
+      <View style={styles.content}>
+        {shouldShowResults ? (
+          <FlatList
+            data={results}
+            keyExtractor={item => String(item.id)}
+            renderItem={renderResultItem}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={styles.resultsList}
+            ItemSeparatorComponent={() => <View style={styles.resultDivider} />}
+            ListHeaderComponent={() => (
+              <Text style={styles.resultsCount}>
+                {results.length} {results.length === 1 ? 'resultado' : 'resultados'}
+              </Text>
+            )}
+          />
+        ) : status === 'loading' ? (
+          <View style={styles.stateContainer}>
+            <ActivityIndicator color="#FFFFFF" size="small" />
+            <Text style={styles.stateTitle}>{emptyState.title}</Text>
+            <Text style={styles.stateDescription}>{emptyState.description}</Text>
+          </View>
+        ) : (
+          <View style={styles.stateContainer}>
+            <Text style={styles.stateTitle}>{emptyState.title}</Text>
+            <Text style={styles.stateDescription}>{emptyState.description}</Text>
+          </View>
+        )}
       </View>
     </SafeAreaView>
   );
@@ -52,6 +270,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 8,
   },
+  content: {
+    flex: 1,
+    paddingHorizontal: 16,
+    paddingTop: 8,
+  },
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -65,5 +288,93 @@ const styles = StyleSheet.create({
     flex: 1,
     color: '#FFFFFF',
     fontSize: 14,
+  },
+  resultsList: {
+    paddingBottom: 40,
+  },
+  resultsCount: {
+    color: '#B0B0B0',
+    fontSize: 13,
+    marginBottom: 12,
+  },
+  stateContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+    gap: 8,
+  },
+  stateTitle: {
+    marginTop: 12,
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  stateDescription: {
+    color: '#9E9E9E',
+    fontSize: 14,
+    textAlign: 'center',
+  },
+  resultCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#262626',
+    borderRadius: 14,
+    padding: 12,
+  },
+  resultAvatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    marginRight: 12,
+    backgroundColor: '#1E1E1E',
+  },
+  resultAvatarFallback: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  resultInfo: {
+    flex: 1,
+  },
+  resultName: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 2,
+  },
+  resultMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 2,
+  },
+  resultChip: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    backgroundColor: '#333333',
+    borderRadius: 999,
+  },
+  resultChipText: {
+    color: '#E6E6E6',
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  resultCity: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    maxWidth: '75%',
+  },
+  resultMetaText: {
+    color: '#B0B0B0',
+    fontSize: 12,
+  },
+  resultInterest: {
+    color: '#9E9E9E',
+    fontSize: 13,
+    marginTop: 2,
+  },
+  resultDivider: {
+    height: 12,
   },
 });
