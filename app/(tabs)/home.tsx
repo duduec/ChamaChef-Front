@@ -28,12 +28,23 @@ import { api, apiBaseUrl } from '../../services/api';
 //const { isGuest, user }: any = useAuth();
 
 // Tipagem mínima local para os posts usados na Home
+type PostAuthor = {
+  id?: string | number | null;
+  name?: string | null;
+  profilePicture?: string | null;
+  coverPicture?: string | null;
+  city?: string | null;
+  userType?: string | null;
+  interest?: string | null;
+};
+
 type Post = {
   id: string;
+  userId?: string | number | null;
   imageUrl?: string | null;
   caption?: string | null;
   createdAt: string;
-  user?: { name?: string | null; profilePicture?: string | null } | null;
+  user?: PostAuthor | null;
 };
 
 type Comment = {
@@ -98,6 +109,22 @@ export default function HomeScreen() {
   }, []);
 
   const getUserId = (): string => (userId || '') as string;
+
+  const goToUserProfile = useCallback(
+    (author?: (PostAuthor & { userId?: string | number | null }) | null) => {
+      const authorId = author?.id ?? author?.userId ?? null;
+      if (!authorId) return;
+      const params: Record<string, string> = { id: String(authorId) };
+      if (author?.name) params.name = author.name;
+      if (author?.profilePicture) params.profilePicture = author.profilePicture;
+      if (author?.coverPicture) params.coverPicture = author.coverPicture;
+      if (author?.city) params.city = author.city;
+      if (author?.userType) params.userType = author.userType;
+      if (author?.interest) params.interest = author.interest;
+      router.push({ pathname: '/user/[id]', params });
+    },
+    [router]
+  );
 
   const commentsPanResponder = React.useRef(
     PanResponder.create({
@@ -974,7 +1001,17 @@ useEffect(() => {
             : (likeLen === 1 || likeLen === 2)
               ? 0
               : 1;
-          
+          const authorDetails: (PostAuthor & { userId?: string | number | null }) = {
+            id: post.user?.id ?? post.userId ?? null,
+            userId: post.userId ?? null,
+            name: post.user?.name ?? null,
+            profilePicture: post.user?.profilePicture ?? null,
+            coverPicture: post.user?.coverPicture ?? null,
+            city: post.user?.city ?? null,
+            userType: post.user?.userType ?? null,
+            interest: post.user?.interest ?? null,
+          };
+
           // Proteção contra valores undefined
           const likeAnimValue = likeAnims[post.id] || new Animated.Value(1);
           const fireAnimValue = fireAnims[post.id] || new Animated.Value(1);
@@ -983,27 +1020,34 @@ useEffect(() => {
           return (
             <View style={[styles.post, isFirst ? styles.firstPost : null]} key={post.id}>
               <View style={styles.postHeader}>
-                {post.user?.profilePicture ? (
-                  <Image 
-                    source={{ 
-                      uri: post.user.profilePicture.startsWith('http') 
-                        ? post.user.profilePicture 
-                        : `${apiBaseUrl}${post.user.profilePicture}` 
-                    }} 
-                    style={styles.avatarImage} 
-                  />
-                ) : (
-                  <Image 
-                    source={require('../../assets/images/3DCCHEF.png')} 
-                    style={styles.avatarImage} 
-                  />
-                )}
-                <View>
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  style={styles.avatar}
+                  onPress={() => goToUserProfile(authorDetails)}
+                >
+                  {post.user?.profilePicture ? (
+                    <Image
+                      source={{
+                        uri: post.user.profilePicture.startsWith('http')
+                          ? post.user.profilePicture
+                          : `${apiBaseUrl}${post.user.profilePicture}`,
+                      }}
+                      style={styles.avatarImage}
+                    />
+                  ) : (
+                    <Image
+                      source={require('../../assets/images/3DCCHEF.png')}
+                      style={styles.avatarImage}
+                    />
+                  )}
+                </TouchableOpacity>
+                <TouchableOpacity
+                  activeOpacity={0.8}
+                  onPress={() => goToUserProfile(authorDetails)}
+                >
                   <Text style={styles.name}>{post.user?.name || 'Anônimo'}</Text>
-                  <Text style={styles.timestamp}>
-                    {formatFullDate(post.createdAt)}
-                  </Text>
-                </View>
+                  <Text style={styles.timestamp}>{formatFullDate(post.createdAt)}</Text>
+                </TouchableOpacity>
               </View>
 
               {!!post.caption && (

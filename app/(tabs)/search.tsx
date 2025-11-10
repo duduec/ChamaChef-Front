@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -19,6 +20,7 @@ type SearchResult = {
   name: string;
   city?: string | null;
   profilePicture?: string | null;
+  coverPicture?: string | null;
   userType?: string | null;
   interest?: string | null;
 };
@@ -31,6 +33,7 @@ type SearchResponse = {
 const MIN_QUERY_LENGTH = 2;
 
 export default function SearchScreen() {
+  const router = useRouter();
   const { token } = useAuth();
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
@@ -156,8 +159,26 @@ export default function SearchScreen() {
     return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
   };
 
+  const handleOpenResult = (user: SearchResult) => {
+    if (!user?.id) return;
+    const params: Record<string, string> = { id: String(user.id) };
+    if (user.name) params.name = user.name;
+    if (user.city) params.city = user.city;
+    if (user.profilePicture) params.profilePicture = user.profilePicture;
+     if (user.coverPicture) params.coverPicture = user.coverPicture;
+    if (user.userType) params.userType = user.userType;
+    if (user.interest) params.interest = user.interest;
+    router.push({ pathname: '/user/[id]', params });
+  };
+
   const renderResultItem = ({ item }: { item: SearchResult }) => (
-    <View style={styles.resultCard}>
+    <Pressable
+      style={({ pressed }) => [
+        styles.resultCard,
+        pressed ? { opacity: 0.9, transform: [{ scale: 0.99 }] } : null,
+      ]}
+      onPress={() => handleOpenResult(item)}
+    >
       {item.profilePicture ? (
         <Image source={{ uri: resolveAvatarUri(item.profilePicture) ?? undefined }} style={styles.resultAvatar} />
       ) : (
@@ -190,7 +211,7 @@ export default function SearchScreen() {
           </Text>
         ) : null}
       </View>
-    </View>
+    </Pressable>
   );
 
   const shouldShowResults = results.length > 0;

@@ -1,0 +1,625 @@
+import { Ionicons } from '@expo/vector-icons';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  ActivityIndicator,
+  Image,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useAuth } from '../../contexts/AuthContext';
+import { api, apiBaseUrl } from '../../services/api';
+
+type RemoteProfile = {
+  id: string | number;
+  name?: string | null;
+  bio?: string | null;
+  city?: string | null;
+  userType?: string | null;
+  interest?: string | null;
+  profilePicture?: string | null;
+  coverPicture?: string | null;
+  specialties?: string[] | null;
+  tags?: string[] | null;
+  totalPosts?: number | null;
+  followersCount?: number | null;
+  followingCount?: number | null;
+  stats?: {
+    posts?: number;
+    followers?: number;
+    following?: number;
+  } | null;
+};
+
+type UserPost = {
+  id: string | number;
+  caption?: string | null;
+  imageUrl?: string | null;
+  createdAt?: string | null;
+};
+
+type Status = 'idle' | 'loading' | 'success' | 'error';
+
+const MIN_HEADER_HEIGHT = 180;
+
+const ensureSingleValue = (value?: string | string[]) => {
+  if (Array.isArray(value)) {
+    return value[0];
+  }
+  return value;
+};
+
+const resolveMediaUrl = (path?: string | null) => {
+  if (!path) return undefined;
+  return path.startsWith('http') ? path : `${apiBaseUrl}${path}`;
+};
+
+export default function PublicProfileScreen() {
+  const router = useRouter();
+  const params = useLocalSearchParams<{
+    id?: string;
+    name?: string;
+    city?: string;
+    profilePicture?: string;
+    coverPicture?: string;
+    userType?: string;
+    interest?: string;
+  }>();
+  const { token } = useAuth();
+  const authHeaders = useMemo(
+    () =>
+      token
+        ? {
+            Authorization: `Bearer ${token}`,
+          }
+        : null,
+    [token]
+  );
+
+  const userId = ensureSingleValue(params.id);
+  const optimisticProfile = useMemo<RemoteProfile | null>(() => {
+    if (!userId) return null;
+    const seededProfile: RemoteProfile = {
+      id: userId,
+      name: ensureSingleValue(params.name),
+      city: ensureSingleValue(params.city),
+      profilePicture: ensureSingleValue(params.profilePicture),
+      userType: ensureSingleValue(params.userType),
+      coverPicture: ensureSingleValue(params.coverPicture),
+      interest: ensureSingleValue(params.interest),
+    };
+    const hasExtraData =
+      !!seededProfile.name ||
+      !!seededProfile.city ||
+      !!seededProfile.profilePicture ||
+      !!seededProfile.userType ||
+      !!seededProfile.interest;
+    return hasExtraData ? seededProfile : null;
+  }, [params.city, params.interest, params.name, params.profilePicture, params.userType, userId]);
+
+  const [profile, setProfile] = useState<RemoteProfile | null>(optimisticProfile);
+  const [posts, setPosts] = useState<UserPost[]>([]);
+  const [status, setStatus] = useState<Status>(optimisticProfile ? 'idle' : 'loading');
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const fetchProfile = useCallback(
+    async (mode: 'initial' | 'refresh' = 'initial') => {
+      if (!userId) return;
+      const isRefresh = mode === 'refresh';
+      if (isRefresh) {
+        setRefreshing(true);
+      } else {
+        setStatus('loading');
+      }
+      setErrorMessage(null);
+
+      try {
+        const profileConfig = authHeaders ? { headers: authHeaders } : undefined;
+        const postsConfig = authHeaders
+          ? { headers: authHeaders, params: { limit: 12 } }
+          : { params: { limit: 12 } };
+
+        const [profileResponse, postsResponse] = await Promise.all([
+          api.get(`/users/${userId}`, profileConfig),
+          api.get(`/users/${userId}/posts`, postsConfig),
+        ]);
+
+        const remoteProfile =
+          profileResponse.data?.user ??
+          profileResponse.data?.data ??
+          profileResponse.data;
+
+        const remotePosts =
+          postsResponse.data?.results ??
+          postsResponse.data?.posts ??
+          postsResponse.data ??
+          [];
+
+        setProfile(remoteProfile);
+        setPosts(Array.isArray(remotePosts) ? remotePosts : []);
+        setStatus('success');
+      } catch (error: any) {
+        const friendlyMessage =
+          error?.response?.data?.message ??
+          error?.response?.data?.error ??
+          'Não foi possível carregar este perfil. Tente novamente em instantes.';
+
+        setErrorMessage(friendlyMessage);
+        if (!isRefresh) {
+          setStatus('error');
+        }
+      } finally {
+        if (isRefresh) {
+          setRefreshing(false);
+        }
+      }
+    },
+    [authHeaders, userId]
+  );
+
+  useEffect(() => {
+    if (!userId) return;
+    fetchProfile('initial');
+  }, [fetchProfile, userId]);
+
+  const handleBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/(tabs)/home');
+    }
+  };
+
+  const handleRetry = () => {
+    fetchProfile('initial');
+  };
+
+  const handleRefresh = () => {
+    fetchProfile('refresh');
+  };
+
+  const specialties = useMemo(() => {
+    if (!profile) return [];
+    if (Array.isArray(profile.specialties) && profile.specialties.length > 0) {
+      return profile.specialties;
+    }
+    if (Array.isArray(profile.tags) && profile.tags.length > 0) {
+      return profile.tags;
+    }
+    if (profile.interest) {
+      return [profile.interest];
+    }
+    return [];
+  }, [profile]);
+
+  const stats = useMemo(
+    () => [
+      {
+        label: 'Publicações',
+        value:
+          profile?.stats?.posts ??
+          profile?.totalPosts ??
+          posts.length ??
+          0,
+      },
+      {
+        label: 'Seguidores',
+        value: profile?.stats?.followers ?? profile?.followersCount ?? '—',
+      },
+      {
+        label: 'Cidade',
+        value: profile?.city ?? '—',
+      },
+    ],
+    [posts.length, profile]
+  );
+
+  const renderPost = (post: UserPost) => (
+    <View key={String(post.id)} style={styles.postCard}>
+      {post.imageUrl ? (
+        <Image
+          source={{ uri: resolveMediaUrl(post.imageUrl) }}
+          resizeMode="cover"
+          style={styles.postImage}
+        />
+      ) : null}
+      {post.caption ? <Text style={styles.postCaption}>{post.caption}</Text> : null}
+      {post.createdAt ? (
+        <Text style={styles.postTimestamp}>{formatRelativeDate(post.createdAt)}</Text>
+      ) : null}
+    </View>
+  );
+
+  if (!userId) {
+    return (
+      <SafeAreaView style={[styles.container, styles.centerContent]}>
+        <Text style={styles.unavailableTitle}>Perfil inválido</Text>
+        <Text style={styles.unavailableDescription}>
+          Não encontramos as informações necessárias para exibir este perfil.
+        </Text>
+        <TouchableOpacity style={styles.primaryButton} onPress={() => router.replace('/(tabs)/home')}>
+          <Text style={styles.primaryButtonText}>Voltar para o feed</Text>
+        </TouchableOpacity>
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor="#FFFFFF"
+            colors={['#FFFFFF']}
+          />
+        }
+      >
+        <View style={styles.coverContainer}>
+          {profile?.coverPicture ? (
+            <Image
+              source={{ uri: resolveMediaUrl(profile.coverPicture) }}
+              style={styles.coverImage}
+            />
+          ) : (
+            <View style={styles.coverPlaceholder}>
+              <Ionicons name="images-outline" size={28} color="#5A5A5A" />
+              <Text style={styles.coverPlaceholderText}>Sem capa</Text>
+            </View>
+          )}
+          <TouchableOpacity style={styles.backButton} onPress={handleBack} accessibilityRole="button">
+            <Ionicons name="chevron-back" size={22} color="#FFFFFF" />
+          </TouchableOpacity>
+          <View style={styles.avatarWrapper}>
+            {profile?.profilePicture ? (
+              <Image
+                source={{ uri: resolveMediaUrl(profile.profilePicture) }}
+                style={styles.avatar}
+              />
+            ) : (
+              <View style={[styles.avatar, styles.avatarFallback]}>
+                <Ionicons name="person-outline" size={26} color="#FFFFFF" />
+              </View>
+            )}
+          </View>
+        </View>
+
+        <View style={styles.profileCard}>
+          <Text style={styles.profileName}>{profile?.name ?? 'Usuário ChamaChef'}</Text>
+          {profile?.userType ? (
+            <View style={styles.badge}>
+              <Text style={styles.badgeText}>{formatUserType(profile.userType)}</Text>
+            </View>
+          ) : null}
+          {profile?.city ? <Text style={styles.profileCity}>{profile.city}</Text> : null}
+          {profile?.bio ? <Text style={styles.profileBio}>{profile.bio}</Text> : null}
+
+          {specialties.length > 0 ? (
+            <View style={styles.chipsRow}>
+              {specialties.map(tag => (
+                <View key={tag} style={styles.chip}>
+                  <Text style={styles.chipText}>{tag}</Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
+        </View>
+
+        <View style={styles.statsRow}>
+          {stats.map(stat => (
+            <View key={stat.label} style={styles.statCard}>
+              <Text style={styles.statValue}>{stat.value ?? '—'}</Text>
+              <Text style={styles.statLabel}>{stat.label}</Text>
+            </View>
+          ))}
+        </View>
+
+        {status === 'loading' && !profile ? (
+          <View style={styles.stateCard}>
+            <ActivityIndicator color="#FFFFFF" />
+            <Text style={styles.stateTitle}>Carregando perfil</Text>
+            <Text style={styles.stateDescription}>Buscando informações atualizadas.</Text>
+          </View>
+        ) : null}
+
+        {status === 'error' && errorMessage ? (
+          <View style={styles.stateCard}>
+            <Text style={styles.stateTitle}>Algo deu errado</Text>
+            <Text style={styles.stateDescription}>{errorMessage}</Text>
+            <TouchableOpacity style={styles.primaryButton} onPress={handleRetry}>
+              <Text style={styles.primaryButtonText}>Tentar novamente</Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
+
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Publicações</Text>
+          {status === 'loading' ? <ActivityIndicator color="#FFFFFF" size="small" /> : null}
+        </View>
+
+        {posts.length === 0 && status !== 'loading' ? (
+          <Text style={styles.emptyPostsText}>Ainda não há publicações deste perfil.</Text>
+        ) : (
+          posts.map(renderPost)
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+function formatRelativeDate(isoDate: string) {
+  const target = new Date(isoDate).getTime();
+  const now = Date.now();
+  const diff = Math.max(0, Math.floor((now - target) / 1000));
+  if (diff < 60) {
+    return `${diff}s atrás`;
+  }
+  const minutes = Math.floor(diff / 60);
+  if (minutes < 60) {
+    return `${minutes}min atrás`;
+  }
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) {
+    return `${hours}h atrás`;
+  }
+  const days = Math.floor(hours / 24);
+  if (days < 30) {
+    return `${days}d atrás`;
+  }
+  const months = Math.floor(days / 30);
+  if (months < 12) {
+    return `${months}m atrás`;
+  }
+  const years = Math.floor(months / 12);
+  return `${years}a atrás`;
+}
+
+function formatUserType(value?: string | null) {
+  if (!value) return '';
+  return value
+    .split('_')
+    .map(chunk => chunk.charAt(0).toUpperCase() + chunk.slice(1))
+    .join(' ');
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#151515',
+  },
+  centerContent: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+  },
+  scrollContent: {
+    paddingBottom: 48,
+  },
+  coverContainer: {
+    height: MIN_HEADER_HEIGHT,
+    backgroundColor: '#1F1F1F',
+    position: 'relative',
+  },
+  coverImage: {
+    width: '100%',
+    height: '100%',
+  },
+  coverPlaceholder: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderBottomWidth: 1,
+    borderBottomColor: '#2A2A2A',
+  },
+  coverPlaceholderText: {
+    color: '#7A7A7A',
+    fontSize: 12,
+    marginTop: 6,
+  },
+  backButton: {
+    position: 'absolute',
+    top: 16,
+    left: 16,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    padding: 6,
+    borderRadius: 999,
+  },
+  avatarWrapper: {
+    position: 'absolute',
+    bottom: -44,
+    left: 24,
+    borderWidth: 4,
+    borderColor: '#151515',
+    borderRadius: 64,
+  },
+  avatar: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+  },
+  avatarFallback: {
+    backgroundColor: '#2E2E2E',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  profileCard: {
+    marginTop: 56,
+    paddingHorizontal: 24,
+    paddingTop: 8,
+  },
+  profileName: {
+    color: '#FFFFFF',
+    fontSize: 24,
+    fontWeight: '700',
+  },
+  profileCity: {
+    color: '#C5C5C5',
+    fontSize: 14,
+    marginTop: 4,
+  },
+  profileBio: {
+    color: '#E8E8E8',
+    fontSize: 15,
+    lineHeight: 22,
+    marginTop: 16,
+  },
+  badge: {
+    marginTop: 10,
+    alignSelf: 'flex-start',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: '#2F2F2F',
+    borderWidth: 1,
+    borderColor: '#3D3D3D',
+  },
+  badgeText: {
+    color: '#F7F7F7',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  chipsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 16,
+  },
+  chip: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: '#242424',
+    borderWidth: 1,
+    borderColor: '#2F2F2F',
+  },
+  chipText: {
+    color: '#E2E2E2',
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  statsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    marginTop: 24,
+    paddingHorizontal: 16,
+  },
+  statCard: {
+    flex: 1,
+    marginHorizontal: 6,
+    backgroundColor: '#1F1F1F',
+    borderRadius: 16,
+    paddingVertical: 16,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#2A2A2A',
+  },
+  statValue: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  statLabel: {
+    color: '#9E9E9E',
+    marginTop: 4,
+    fontSize: 12,
+  },
+  stateCard: {
+    marginTop: 24,
+    marginHorizontal: 16,
+    padding: 16,
+    borderRadius: 18,
+    backgroundColor: '#1F1F1F',
+    borderWidth: 1,
+    borderColor: '#2A2A2A',
+    alignItems: 'center',
+    gap: 8,
+  },
+  stateTitle: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  stateDescription: {
+    color: '#B9B9B9',
+    fontSize: 14,
+    textAlign: 'center',
+  },
+  sectionHeader: {
+    marginTop: 32,
+    marginHorizontal: 16,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  sectionTitle: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  emptyPostsText: {
+    color: '#B0B0B0',
+    fontSize: 14,
+    marginTop: 12,
+    marginHorizontal: 16,
+  },
+  postCard: {
+    marginTop: 16,
+    marginHorizontal: 16,
+    borderRadius: 18,
+    backgroundColor: '#1F1F1F',
+    borderWidth: 1,
+    borderColor: '#2C2C2C',
+    overflow: 'hidden',
+  },
+  postImage: {
+    width: '100%',
+    aspectRatio: 1,
+    backgroundColor: '#0F0F0F',
+  },
+  postCaption: {
+    color: '#EDEDED',
+    fontSize: 14,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 6,
+  },
+  postTimestamp: {
+    color: '#8A8A8A',
+    fontSize: 12,
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+  },
+  primaryButton: {
+    marginTop: 8,
+    backgroundColor: '#E76F51',
+    borderRadius: 999,
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+  },
+  primaryButtonText: {
+    color: '#0F0F0F',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  unavailableTitle: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '700',
+    marginBottom: 8,
+  },
+  unavailableDescription: {
+    color: '#B0B0B0',
+    fontSize: 14,
+    textAlign: 'center',
+    marginBottom: 16,
+  },
+});
