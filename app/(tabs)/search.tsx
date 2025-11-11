@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Animated,
   FlatList,
   Image,
   Pressable,
@@ -41,6 +42,8 @@ export default function SearchScreen() {
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isFocused, setIsFocused] = useState(false);
+  const [skeletonOpacity] = useState(new Animated.Value(1));
+  const [resultsOpacity] = useState(new Animated.Value(0));
 
   const trimmedQuery = query.trim();
   const isQueryTooShort =
@@ -73,6 +76,10 @@ export default function SearchScreen() {
     async function fetchUsers() {
       setStatus('loading');
       setErrorMessage(null);
+      
+      // Reset animations
+      skeletonOpacity.setValue(1);
+      resultsOpacity.setValue(0);
 
       try {
         const response = await api.get<SearchResponse>('/users/search', {
@@ -89,8 +96,23 @@ export default function SearchScreen() {
 
         if (!isMounted) return;
 
-        setResults(response.data?.results ?? []);
-        setStatus('success');
+        // Fade out skeleton
+        Animated.timing(skeletonOpacity, {
+          toValue: 0,
+          duration: 200,
+          useNativeDriver: true,
+        }).start(() => {
+          // Update results
+          setResults(response.data?.results ?? []);
+          setStatus('success');
+          
+          // Fade in results
+          Animated.timing(resultsOpacity, {
+            toValue: 1,
+            duration: 300,
+            useNativeDriver: true,
+          }).start();
+        });
       } catch (error: any) {
         if (controller.signal.aborted || !isMounted) return;
 
@@ -121,20 +143,20 @@ export default function SearchScreen() {
   const emptyState = useMemo(() => {
     if (trimmedQuery.length === 0) {
       return {
-        title: 'Encontre pessoas e chefs',
-        description: 'Busque por nome, cidade, tags ou interesses.',
+        title: '',
+        description: '',
       };
     }
     if (isQueryTooShort) {
       return {
-        title: 'Continue digitando',
-        description: `Use pelo menos ${MIN_QUERY_LENGTH} letras para buscar.`,
+        title: '',
+        description: '',
       };
     }
     if (status === 'loading') {
       return {
         title: 'Buscando usuários...',
-        description: 'Estamos procurando os melhores resultados.',
+        description: '',
       };
     }
     if (status === 'error') {
@@ -145,7 +167,7 @@ export default function SearchScreen() {
     }
     return {
       title: 'Nenhum usuário encontrado',
-      description: 'Verifique o termo digitado ou tente algo diferente.',
+      description: '',
     };
   }, [trimmedQuery.length, isQueryTooShort, status, errorMessage]);
 
@@ -161,7 +183,9 @@ export default function SearchScreen() {
 
   const handleOpenResult = (user: SearchResult) => {
     if (!user?.id) return;
-    const params: Record<string, string> = { id: String(user.id) };
+    const params: { id: string; name?: string; city?: string; profilePicture?: string; coverPicture?: string; userType?: string; interest?: string } = { 
+      id: String(user.id) 
+    };
     if (user.name) params.name = user.name;
     if (user.city) params.city = user.city;
     if (user.profilePicture) params.profilePicture = user.profilePicture;
@@ -214,6 +238,24 @@ export default function SearchScreen() {
     </Pressable>
   );
 
+  const renderSkeletonItem = (index: number) => (
+    <View key={`skeleton-${index}`} style={styles.resultCard}>
+      {/* Avatar skeleton */}
+      <View style={[styles.resultAvatar, styles.skeletonBox]} />
+      <View style={styles.resultInfo}>
+        {/* Nome skeleton */}
+        <View style={[styles.skeletonLine, { width: index === 0 ? '60%' : index === 1 ? '75%' : '55%', height: 16, marginBottom: 6 }]} />
+        {/* Meta row skeleton */}
+        <View style={styles.resultMetaRow}>
+          <View style={[styles.skeletonLine, { width: 60, height: 18, borderRadius: 999 }]} />
+          <View style={[styles.skeletonLine, { width: 80, height: 12, marginLeft: 6 }]} />
+        </View>
+        {/* Interest skeleton */}
+        <View style={[styles.skeletonLine, { width: index === 0 ? '80%' : index === 1 ? '65%' : '70%', height: 12, marginTop: 6 }]} />
+      </View>
+    </View>
+  );
+
   const shouldShowResults = results.length > 0;
 
   return (
@@ -228,7 +270,7 @@ export default function SearchScreen() {
           <Ionicons name="search" size={20} color="#B0B0B0" style={{ marginRight: 8 }} />
           <TextInput
             style={styles.searchInput}
-            placeholder="Pesquise por nomes, tags ou estabelecimentos"
+            placeholder="Pesquise por chefs, contratantes e estabelecimentos"
             placeholderTextColor="#8A8A8A"
             selectionColor="#FFFFFF"
             cursorColor="#FFFFFF"
@@ -250,32 +292,34 @@ export default function SearchScreen() {
       </View>
 
       <View style={styles.content}>
-        {shouldShowResults ? (
-          <FlatList
-            data={results}
-            keyExtractor={item => String(item.id)}
-            renderItem={renderResultItem}
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={styles.resultsList}
-            ItemSeparatorComponent={() => <View style={styles.resultDivider} />}
-            ListHeaderComponent={() => (
-              <Text style={styles.resultsCount}>
-                {results.length} {results.length === 1 ? 'resultado' : 'resultados'}
-              </Text>
-            )}
-          />
-        ) : status === 'loading' ? (
-          <View style={styles.stateContainer}>
-            <ActivityIndicator color="#FFFFFF" size="small" />
-            <Text style={styles.stateTitle}>{emptyState.title}</Text>
-            <Text style={styles.stateDescription}>{emptyState.description}</Text>
-          </View>
-        ) : (
-          <View style={styles.stateContainer}>
-            <Text style={styles.stateTitle}>{emptyState.title}</Text>
-            <Text style={styles.stateDescription}>{emptyState.description}</Text>
-          </View>
+        {status === 'loading' && (
+          <Animated.View style={[styles.skeletonContainer, { opacity: skeletonOpacity }]}>
+            {[0, 1, 2, 3].map(renderSkeletonItem)}
+          </Animated.View>
         )}
+        
+        {shouldShowResults ? (
+          <Animated.View style={{ flex: 1, opacity: resultsOpacity }}>
+            <FlatList
+              data={results}
+              keyExtractor={item => String(item.id)}
+              renderItem={renderResultItem}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={styles.resultsList}
+              ItemSeparatorComponent={() => <View style={styles.resultDivider} />}
+              ListHeaderComponent={() => (
+                <Text style={styles.resultsCount}>
+                  {results.length} {results.length === 1 ? 'resultado' : 'resultados'}
+                </Text>
+              )}
+            />
+          </Animated.View>
+        ) : status !== 'loading' ? (
+          <View style={styles.stateContainer}>
+            <Text style={styles.stateTitle}>{emptyState.title}</Text>
+            <Text style={styles.stateDescription}>{emptyState.description}</Text>
+          </View>
+        ) : null}
       </View>
     </SafeAreaView>
   );
@@ -319,14 +363,12 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   stateContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
     paddingHorizontal: 24,
+    paddingTop: 16,
     gap: 8,
+    alignItems: 'center',
   },
   stateTitle: {
-    marginTop: 12,
     color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '600',
@@ -397,5 +439,19 @@ const styles = StyleSheet.create({
   },
   resultDivider: {
     height: 12,
+  },
+  skeletonContainer: {
+    paddingTop: 8,
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+  },
+  skeletonBox: {
+    backgroundColor: '#3A3A3A',
+  },
+  skeletonLine: {
+    backgroundColor: '#3A3A3A',
+    borderRadius: 4,
   },
 });
