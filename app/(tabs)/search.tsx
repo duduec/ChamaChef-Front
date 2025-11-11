@@ -221,18 +221,13 @@ export default function SearchScreen() {
           ) : null}
           {item.city ? (
             <View style={styles.resultCity}>
-              <Ionicons name="location-outline" size={14} color="#B0B0B0" style={{ marginRight: 4 }} />
+              <Ionicons name="location-outline" size={14} color="#B0B0B0" style={{ marginRight: 2 }} />
               <Text style={styles.resultMetaText} numberOfLines={1}>
                 {item.city}
               </Text>
             </View>
           ) : null}
         </View>
-        {item.interest ? (
-          <Text style={styles.resultInterest} numberOfLines={1}>
-            {item.interest}
-          </Text>
-        ) : null}
       </View>
     </Pressable>
   );
@@ -249,8 +244,6 @@ export default function SearchScreen() {
           <View style={[styles.skeletonLine, { width: 60, height: 18, borderRadius: 999 }]} />
           <View style={[styles.skeletonLine, { width: 80, height: 12, marginLeft: 6 }]} />
         </View>
-        {/* Interest skeleton */}
-        <View style={[styles.skeletonLine, { width: index === 0 ? '80%' : index === 1 ? '65%' : '70%', height: 12, marginTop: 6 }]} />
       </View>
     </View>
   );
@@ -291,6 +284,12 @@ export default function SearchScreen() {
       </View>
 
       <View style={styles.content}>
+        {shouldShowResults && (
+          <Text style={styles.resultsCount}>
+            {results.length} {results.length === 1 ? 'resultado' : 'resultados'}
+          </Text>
+        )}
+        
         {status === 'loading' && (
           <Animated.View style={[styles.skeletonContainer, { opacity: skeletonOpacity }]}>
             {[0, 1, 2, 3].map(renderSkeletonItem)}
@@ -306,11 +305,6 @@ export default function SearchScreen() {
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={styles.resultsList}
               ItemSeparatorComponent={() => <View style={styles.resultDivider} />}
-              ListHeaderComponent={() => (
-                <Text style={styles.resultsCount}>
-                  {results.length} {results.length === 1 ? 'resultado' : 'resultados'}
-                </Text>
-              )}
             />
           </Animated.View>
         ) : status !== 'loading' ? (
@@ -359,7 +353,9 @@ const styles = StyleSheet.create({
   resultsCount: {
     color: '#B0B0B0',
     fontSize: 13,
-    marginBottom: 12,
+    paddingTop: 4,
+    paddingBottom: 12,
+    textAlign: 'center',
   },
   stateContainer: {
     paddingHorizontal: 24,
@@ -403,24 +399,26 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '600',
-    marginBottom: 2,
+    marginBottom: 8,
   },
   resultMetaRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
     marginBottom: 2,
+    marginLeft: -8,
   },
   resultChip: {
     paddingHorizontal: 8,
     paddingVertical: 2,
-    backgroundColor: '#333333',
+    backgroundColor: '#3A3A3A',
     borderRadius: 999,
+    marginLeft: 8,
   },
   resultChipText: {
-    color: '#E6E6E6',
+    color: '#CCCCCC',
     fontSize: 12,
-    fontWeight: '500',
+    fontWeight: '400',
   },
   resultCity: {
     flexDirection: 'row',
