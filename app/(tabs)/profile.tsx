@@ -164,9 +164,7 @@ export default function ProfileScreen() {
 			setCoverPicture(null);
 		}
 
-		// TODO: DESCOMENTAR APÓS DEPLOY DA API
-		// Enviar remoção para a API
-		/* 
+		
 		try {
 			const fieldToRemove = photoModalType === 'profile' ? 'profilePicture' : 'coverPicture';
 			const { data } = await api.delete(`/profile/picture/${fieldToRemove}`, {
@@ -187,7 +185,7 @@ export default function ProfileScreen() {
 				setCoverPicture(user?.coverPicture || null);
 			}
 		}
-		*/
+		
 	};
 
 	const pickImage = async (type: 'profile' | 'cover') => {
