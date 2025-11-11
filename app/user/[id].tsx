@@ -121,6 +121,7 @@ export default function PublicProfileScreen() {
     async (mode: 'initial' | 'refresh' = 'initial') => {
       if (!userId) return;
       const isRefresh = mode === 'refresh';
+      console.log('[PublicProfile] fetchProfile:start', { userId, mode, isRefresh });
       if (isRefresh) {
         setRefreshing(true);
       } else {
@@ -131,8 +132,8 @@ export default function PublicProfileScreen() {
       try {
         const profileConfig = authHeaders ? { headers: authHeaders } : undefined;
         const postsConfig = authHeaders
-          ? { headers: authHeaders, params: { limit: 12 } }
-          : { params: { limit: 12 } };
+          ? { headers: authHeaders, params: { limit: 12, userId } }
+          : { params: { limit: 12, userId } };
 
         // Helper com retry leve para falhas transitórias de rede
         const getWithRetry = async <T = any>(path: string, config: any, retries = 2): Promise<import('axios').AxiosResponse<T>> => {
@@ -157,8 +158,14 @@ export default function PublicProfileScreen() {
 
         const [profileResponse, postsResponse] = await Promise.all([
           getWithRetry(`/users/${userId}`, profileConfig),
-          getWithRetry(`/users/${userId}/posts`, postsConfig),
+          getWithRetry(`/posts`, postsConfig),
         ] as const);
+        console.log('[PublicProfile] fetchProfile:responses', {
+          profileStatus: profileResponse.status,
+          postsStatus: postsResponse.status,
+          profileHasData: !!profileResponse.data,
+          postsHasData: !!postsResponse.data,
+        });
 
         const remoteProfile =
           profileResponse.data?.user ??
@@ -175,6 +182,16 @@ export default function PublicProfileScreen() {
         setPosts(Array.isArray(remotePosts) ? remotePosts : []);
         setStatus('success');
       } catch (error: any) {
+        console.error('[PublicProfile] fetchProfile:error', error);
+        if (error?.response) {
+          console.error('[PublicProfile] fetchProfile:error response', {
+            status: error.response.status,
+            data: error.response.data,
+            url: error.response.config?.url,
+          });
+        } else {
+          console.error('[PublicProfile] fetchProfile:error message', error?.message);
+        }
         const friendlyMessage =
           error?.response?.data?.message ??
           error?.response?.data?.error ??

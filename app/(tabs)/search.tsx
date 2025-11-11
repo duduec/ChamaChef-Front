@@ -5,10 +5,12 @@ import {
   Animated,
   FlatList,
   Image,
+  Keyboard,
   Pressable,
   StyleSheet,
   Text,
   TextInput,
+  TouchableWithoutFeedback,
   View
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -34,7 +36,7 @@ const MIN_QUERY_LENGTH = 2;
 
 export default function SearchScreen() {
   const router = useRouter();
-  const { token } = useAuth();
+  const { token, user: authUser } = useAuth();
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [results, setResults] = useState<SearchResult[]>([]);
@@ -43,6 +45,7 @@ export default function SearchScreen() {
   const [isFocused, setIsFocused] = useState(false);
   const [skeletonOpacity] = useState(new Animated.Value(1));
   const [resultsOpacity] = useState(new Animated.Value(0));
+  const currentUserId = authUser?.id ? String(authUser.id) : null;
 
   const trimmedQuery = query.trim();
   const isQueryTooShort =
@@ -180,17 +183,24 @@ export default function SearchScreen() {
     return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
   };
 
-  const handleOpenResult = (user: SearchResult) => {
-    if (!user?.id) return;
+  const handleOpenResult = (result: SearchResult) => {
+    if (!result?.id) return;
+    const resolvedId = String(result.id);
+
+    if (currentUserId && resolvedId === currentUserId) {
+      router.push('/(tabs)/profile');
+      return;
+    }
+
     const params: { id: string; name?: string; city?: string; profilePicture?: string; coverPicture?: string; userType?: string; interest?: string } = { 
-      id: String(user.id) 
+      id: resolvedId 
     };
-    if (user.name) params.name = user.name;
-    if (user.city) params.city = user.city;
-    if (user.profilePicture) params.profilePicture = user.profilePicture;
-     if (user.coverPicture) params.coverPicture = user.coverPicture;
-    if (user.userType) params.userType = user.userType;
-    if (user.interest) params.interest = user.interest;
+    if (result.name) params.name = result.name;
+    if (result.city) params.city = result.city;
+    if (result.profilePicture) params.profilePicture = result.profilePicture;
+     if (result.coverPicture) params.coverPicture = result.coverPicture;
+    if (result.userType) params.userType = result.userType;
+    if (result.interest) params.interest = result.interest;
     router.push({ pathname: '/user/[id]', params });
   };
 
@@ -252,70 +262,72 @@ export default function SearchScreen() {
   const shouldShowResults = results.length > 0;
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <View
-          style={[
-            styles.searchBar,
-            { borderColor: isFocused ? '#FFFFFF' : '#2E2E2E' },
-          ]}
-        >
-          <Ionicons name="search" size={20} color="#B0B0B0" style={{ marginRight: 8 }} />
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Pesquise por chefs, contratantes e estabelecimentos"
-            placeholderTextColor="#8A8A8A"
-            selectionColor="#FFFFFF"
-            cursorColor="#FFFFFF"
-            value={query}
-            onChangeText={setQuery}
-            onFocus={() => setIsFocused(true)}
-            onBlur={() => setIsFocused(false)}
-            onSubmitEditing={handleSubmitEditing}
-            returnKeyType="search"
-            autoCapitalize="none"
-            autoCorrect={false}
-          />
-          {query.length > 0 && (
-            <Pressable onPress={() => setQuery('')} accessibilityLabel="Limpar busca">
-              <Ionicons name="close-circle" size={20} color="#B0B0B0" />
-            </Pressable>
-          )}
-        </View>
-      </View>
-
-      <View style={styles.content}>
-        {shouldShowResults && (
-          <Text style={styles.resultsCount}>
-            {results.length} {results.length === 1 ? 'resultado' : 'resultados'}
-          </Text>
-        )}
-        
-        {status === 'loading' && (
-          <Animated.View style={[styles.skeletonContainer, { opacity: skeletonOpacity }]}>
-            {[0, 1, 2, 3].map(renderSkeletonItem)}
-          </Animated.View>
-        )}
-        
-        {shouldShowResults ? (
-          <Animated.View style={{ flex: 1, opacity: resultsOpacity }}>
-            <FlatList
-              data={results}
-              keyExtractor={item => String(item.id)}
-              renderItem={renderResultItem}
-              keyboardShouldPersistTaps="handled"
-              contentContainerStyle={styles.resultsList}
-              ItemSeparatorComponent={() => <View style={styles.resultDivider} />}
+    <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
+          <View
+            style={[
+              styles.searchBar,
+              { borderColor: isFocused ? '#FFFFFF' : '#2E2E2E' },
+            ]}
+          >
+            <Ionicons name="search" size={20} color="#B0B0B0" style={{ marginRight: 8 }} />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Pesquise por chefs, contratantes e estabelecimentos"
+              placeholderTextColor="#8A8A8A"
+              selectionColor="#FFFFFF"
+              cursorColor="#FFFFFF"
+              value={query}
+              onChangeText={setQuery}
+              onFocus={() => setIsFocused(true)}
+              onBlur={() => setIsFocused(false)}
+              onSubmitEditing={handleSubmitEditing}
+              returnKeyType="search"
+              autoCapitalize="none"
+              autoCorrect={false}
             />
-          </Animated.View>
-        ) : status !== 'loading' ? (
-          <View style={styles.stateContainer}>
-            <Text style={styles.stateTitle}>{emptyState.title}</Text>
-            <Text style={styles.stateDescription}>{emptyState.description}</Text>
+            {query.length > 0 && (
+              <Pressable onPress={() => setQuery('')} accessibilityLabel="Limpar busca">
+                <Ionicons name="close-circle" size={20} color="#B0B0B0" />
+              </Pressable>
+            )}
           </View>
-        ) : null}
-      </View>
-    </SafeAreaView>
+        </View>
+
+        <View style={styles.content}>
+          {shouldShowResults && (
+            <Text style={styles.resultsCount}>
+              {results.length} {results.length === 1 ? 'resultado' : 'resultados'}
+            </Text>
+          )}
+          
+          {status === 'loading' && (
+            <Animated.View style={[styles.skeletonContainer, { opacity: skeletonOpacity }]}>
+              {[0, 1, 2, 3].map(renderSkeletonItem)}
+            </Animated.View>
+          )}
+          
+          {shouldShowResults ? (
+            <Animated.View style={{ flex: 1, opacity: resultsOpacity }}>
+              <FlatList
+                data={results}
+                keyExtractor={item => String(item.id)}
+                renderItem={renderResultItem}
+                keyboardShouldPersistTaps="handled"
+                contentContainerStyle={styles.resultsList}
+                ItemSeparatorComponent={() => <View style={styles.resultDivider} />}
+              />
+            </Animated.View>
+          ) : status !== 'loading' ? (
+            <View style={styles.stateContainer}>
+              <Text style={styles.stateTitle}>{emptyState.title}</Text>
+              <Text style={styles.stateDescription}>{emptyState.description}</Text>
+            </View>
+          ) : null}
+        </View>
+      </SafeAreaView>
+    </TouchableWithoutFeedback>
   );
 }
 

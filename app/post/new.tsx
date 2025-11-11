@@ -5,10 +5,12 @@ import { useEffect, useState } from 'react';
 import {
   Alert,
   Image,
+  Keyboard,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
+  TouchableWithoutFeedback,
   View,
 } from 'react-native';
 import { useAuth } from '../../contexts/AuthContext';
@@ -146,27 +148,32 @@ export default function NewPostScreen() {
   const captionLength = caption.length;
   const isCaptionLimit = captionLength >= maxCaptionLength;
   const isPostDisabled = isCaptionLimit || (caption.trim().length === 0 && !image);
+  
+  useEffect(() => {
+    Keyboard.dismiss();
+  }, []);
 
   return (
-    <View style={styles.container}>
-      <View style={styles.headerBox}>
-        <Text style={styles.title}>Nova publicação</Text>
-        <View style={styles.headerActions}>
-          <TouchableOpacity style={[styles.headerButton, styles.cancelButton]} onPress={handleCancel}>
-            <Text style={[styles.headerButtonText, { color: '#fff' }]}>Cancelar</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.headerButton, styles.postButton, isPostDisabled && { opacity: 0.5 }]}
-            onPress={handlePost}
-            disabled={isPostDisabled}
-          >
-            <Text style={[styles.headerButtonText, { color: '#111' }]}>Postar</Text>
-          </TouchableOpacity>
+    <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+      <View style={styles.container}>
+        <View style={styles.headerBox}>
+          <Text style={styles.title}>Nova publicação</Text>
+          <View style={styles.headerActions}>
+            <TouchableOpacity style={[styles.headerButton, styles.cancelButton]} onPress={handleCancel}>
+              <Text style={[styles.headerButtonText, { color: '#fff' }]}>Cancelar</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.headerButton, styles.postButton, isPostDisabled && { opacity: 0.5 }]}
+              onPress={handlePost}
+              disabled={isPostDisabled}
+            >
+              <Text style={[styles.headerButtonText, { color: '#111' }]}>Postar</Text>
+            </TouchableOpacity>
+          </View>
         </View>
-      </View>
-      {/* Espaço para o resto do conteúdo */}
-      <View style={styles.contentBox}>
-        <View style={{ position: 'relative' }}>
+        {/* Espaço para o resto do conteúdo */}
+        <View style={styles.contentBox}>
+          <View style={{ position: 'relative' }}>
           <TextInput
             placeholder="Adicione uma legenda..."
             placeholderTextColor="#999"
@@ -175,25 +182,27 @@ export default function NewPostScreen() {
             multiline
             style={styles.input}
             maxLength={maxCaptionLength}
+            autoFocus={false}
           />
-          <Text style={styles.captionCounter}>
-            {captionLength.toString().padStart(2, '0')}/{maxCaptionLength}
-          </Text>
-        </View>
-        <TouchableOpacity style={styles.imageBox} onPress={pickImage}>
-          {image ? (
-            <Image source={{ uri: image }} style={styles.image} resizeMode="cover" />
-          ) : (
-            <Text style={styles.plus}>+</Text>
-          )}
-        </TouchableOpacity>
-        {userType !== 'chef' && (
-          <View style={{ marginTop: 16 }}>
-            {/* Adicione aqui seu componente de tags, ex: TagsSelector */}
+            <Text style={styles.captionCounter}>
+              {captionLength.toString().padStart(2, '0')}/{maxCaptionLength}
+            </Text>
           </View>
-        )}
+          <TouchableOpacity style={styles.imageBox} onPress={pickImage}>
+            {image ? (
+              <Image source={{ uri: image }} style={styles.image} resizeMode="cover" />
+            ) : (
+              <Text style={styles.plus}>+</Text>
+            )}
+          </TouchableOpacity>
+          {userType !== 'chef' && (
+            <View style={{ marginTop: 16 }}>
+              {/* Adicione aqui seu componente de tags, ex: TagsSelector */}
+            </View>
+          )}
+        </View>
       </View>
-    </View>
+    </TouchableWithoutFeedback>
   );
 }
 

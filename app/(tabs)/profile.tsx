@@ -140,8 +140,6 @@ export default function ProfileScreen() {
 	// Usa userType vindo do usuário autenticado ou do fetch; não infere por tags
 	const derivedUserType = userType || user?.userType || null;
 	const [recentModalVisible, setRecentModalVisible] = useState(false);
-	const [chatText, setChatText] = useState('');
-	const chatSendAnim = useRef(new Animated.Value(0)).current;
 
 	const [selectedProfileImage, setSelectedProfileImage] = useState<ImagePicker.ImagePickerAsset | null>(null);
 	const [selectedCoverImage, setSelectedCoverImage] = useState<ImagePicker.ImagePickerAsset | null>(null);
@@ -263,15 +261,6 @@ export default function ProfileScreen() {
 		}
 	};
 
-	useEffect(() => {
-		const toValue = chatText.trim().length > 0 ? 1 : 0;
-		Animated.timing(chatSendAnim, {
-			toValue,
-			duration: 180,
-			easing: Easing.out(Easing.quad),
-			useNativeDriver: true,
-		}).start();
-	}, [chatText]);
 
 	// default das 9 tags (nomes atualizados)
 	const defaultTagNames = [
@@ -399,42 +388,6 @@ export default function ProfileScreen() {
 								<Ionicons name="ellipsis-horizontal" size={22} color="rgba(245,245,245,0.7)" />
 							</TouchableOpacity>
 						</View>
-					</View>
-
-					{/* campo de chat fino abaixo de Recentes */}
-					<View style={styles.chatBar}>
-						<Ionicons
-							name="chatbubble-outline"
-							size={20}
-							color="rgba(245,245,245,0.7)"
-							style={styles.chatIcon}
-						/>
-						<TextInput
-							style={styles.chatInput}
-							value={chatText}
-							onChangeText={setChatText}
-							placeholder="Envie uma mensagem..."
-							placeholderTextColor="rgba(245,245,245,0.45)"
-							returnKeyType="send"
-							onSubmitEditing={() => { /* por enquanto, sem ação de envio */ }}
-						/>
-						<Animated.View
-							style={{
-								opacity: chatSendAnim,
-								transform: [{ scale: chatSendAnim.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }],
-							}}
-							pointerEvents={chatText.trim().length > 0 ? 'auto' : 'none'}
-						>
-							<TouchableOpacity
-								style={styles.chatSendButton}
-								onPress={() => { /* por enquanto, sem ação de envio */ }}
-								accessibilityRole="button"
-								accessibilityLabel="Enviar mensagem"
-								hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-							>
-								<Ionicons name="arrow-up" size={18} color="#fff" />
-							</TouchableOpacity>
-						</Animated.View>
 					</View>
 
 				</View>
@@ -1351,32 +1304,6 @@ const styles = StyleSheet.create({
 		fontSize: 14,
 		textAlign: 'center',
 		paddingHorizontal: 8,
-	},
-	chatBar: {
-		alignSelf: 'stretch',
-		backgroundColor: '#2a2a2a',
-		borderRadius: 16,
-		paddingHorizontal: 12,
-		paddingVertical: 6,
-		marginTop: 24,
-		marginBottom: 20,
-		flexDirection: 'row',
-		alignItems: 'center',
-	},
-	chatIcon: {
-		marginRight: 8,
-	},
-	chatInput: {
-		flex: 1,
-		color: '#F5F5F5',
-		fontSize: 14,
-		paddingVertical: 6,
-	},
-	chatSendButton: {
-		marginLeft: 8,
-		padding: 4,
-		alignItems: 'center',
-		justifyContent: 'center',
 	},
 	previewImage: {
 		width: '92%',
