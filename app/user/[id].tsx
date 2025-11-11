@@ -3,19 +3,19 @@ import Octicons from '@expo/vector-icons/Octicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
-  Animated, Easing,
-  Image,
-  Modal,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
+    ActivityIndicator,
+    Animated, Easing,
+    Image,
+    Modal,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ThemedRefreshControl } from '../../components/ThemedRefreshControl';
 import { useAuth } from '../../contexts/AuthContext';
 import { api, apiBaseUrl } from '../../services/api';
 
@@ -134,10 +134,31 @@ export default function PublicProfileScreen() {
           ? { headers: authHeaders, params: { limit: 12 } }
           : { params: { limit: 12 } };
 
+        // Helper com retry leve para falhas transitórias de rede
+        const getWithRetry = async <T = any>(path: string, config: any, retries = 2): Promise<import('axios').AxiosResponse<T>> => {
+          let lastError: any = null;
+          for (let attempt = 0; attempt <= retries; attempt++) {
+            try {
+              const r = await api.get<T>(path, config);
+              return r;
+            } catch (err: any) {
+              lastError = err;
+              const isNetworkError = !err?.response;
+              if (isNetworkError && attempt < retries) {
+                const backoff = 400 * (attempt + 1);
+                await new Promise(res => setTimeout(res, backoff));
+                continue;
+              }
+              break;
+            }
+          }
+          throw lastError;
+        };
+
         const [profileResponse, postsResponse] = await Promise.all([
-          api.get(`/users/${userId}`, profileConfig),
-          api.get(`/users/${userId}/posts`, postsConfig),
-        ]);
+          getWithRetry(`/users/${userId}`, profileConfig),
+          getWithRetry(`/users/${userId}/posts`, postsConfig),
+        ] as const);
 
         const remoteProfile =
           profileResponse.data?.user ??
@@ -278,11 +299,9 @@ export default function PublicProfileScreen() {
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         refreshControl={
-          <RefreshControl
+          <ThemedRefreshControl
             refreshing={refreshing}
             onRefresh={handleRefresh}
-            tintColor="#FFFFFF"
-            colors={['#FFFFFF']}
           />
         }
       >

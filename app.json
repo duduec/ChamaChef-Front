@@ -28,6 +28,9 @@
 ],
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "apiBaseUrl": "https://chamachef-api-stg-722481930201.southamerica-east1.run.app"
     }
   }
 }

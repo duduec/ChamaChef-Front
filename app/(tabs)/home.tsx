@@ -13,7 +13,6 @@ import {
   PanResponder,
   Platform,
   Animated as RNAnimated,
-  RefreshControl,
   ScrollView,
   Share,
   StyleSheet,
@@ -23,6 +22,7 @@ import {
   View
 } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
+import { ThemedRefreshControl } from '../../components/ThemedRefreshControl';
 import { useAuth } from '../../contexts/AuthContext';
 import { api, apiBaseUrl } from '../../services/api';
 //const { isGuest, user }: any = useAuth();
@@ -99,6 +99,9 @@ export default function HomeScreen() {
   const [commentsOpacity] = useState(new RNAnimated.Value(1));
   const [skeletonOpacity] = useState(new RNAnimated.Value(1));
   const [userId, setUserId] = useState<string | null>(null);
+  // Animação do ícone custom de refresh (branco)
+  const refreshSpin = React.useRef(new RNAnimated.Value(0)).current;
+  const refreshLoop = React.useRef<RNAnimated.CompositeAnimation | null>(null);
 
   useEffect(() => {
     const loadUserId = async () => {
@@ -337,6 +340,25 @@ useEffect(() => {
       setRefreshing(false);
     }
   }, [fetchPosts]);
+
+  // Controla o ícone custom de refresh (rotação contínua enquanto refreshing=true)
+  useEffect(() => {
+    if (refreshing) {
+      refreshSpin.setValue(0);
+      refreshLoop.current = RNAnimated.loop(
+        RNAnimated.timing(refreshSpin, {
+          toValue: 1,
+          duration: 800,
+          useNativeDriver: true,
+          easing: Easing.linear,
+        })
+      );
+      refreshLoop.current.start();
+    } else {
+      refreshLoop.current?.stop();
+      refreshSpin.stopAnimation(() => refreshSpin.setValue(0));
+    }
+  }, [refreshing, refreshSpin]);
 
   // Ao abrir o menu: anima modal, depois anima menu
   const handleMenuPress = () => {
@@ -864,6 +886,25 @@ useEffect(() => {
           </TouchableOpacity>
         )}
       </View>
+      {/* Ícone custom de refresh (sempre branco) sobreposto enquanto refreshing=true */}
+      {refreshing && (
+        <View style={styles.refreshIndicatorAbsolute} pointerEvents="none">
+          <RNAnimated.View
+            style={{
+              transform: [
+                {
+                  rotate: refreshSpin.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: ['0deg', '360deg'],
+                  }),
+                },
+              ],
+            }}
+          >
+            <Feather name="refresh-ccw" size={22} color="#FFFFFF" />
+          </RNAnimated.View>
+        </View>
+      )}
       {/* Overlay de menu customizado usando Modal para cobrir toda a tela, inclusive a tab bar */}
       {showModal && (
         <Modal visible={true} transparent animationType="none" onRequestClose={handleCloseMenu}>
@@ -979,11 +1020,11 @@ useEffect(() => {
           ref={scrollRef}
           contentContainerStyle={styles.scrollContent}
           refreshControl={
-            <RefreshControl
+            <ThemedRefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              tintColor="#FFFFFF"
-              colors={['#FFFFFF']}
+              color="transparent"
+              progressBackgroundColor="transparent"
             />
           }
           scrollEnabled={!showModal && !showNotificationModal && !showCommentsModal}
