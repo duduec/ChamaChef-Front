@@ -3,20 +3,20 @@ import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import {
-	ActivityIndicator,
-	Animated,
-	Easing,
-	Image,
-	KeyboardAvoidingView,
-	Modal,
-	Platform,
-	SafeAreaView,
-	ScrollView,
-	StyleSheet,
-	Text,
-	TextInput,
-	TouchableOpacity,
-	View,
+    ActivityIndicator,
+    Animated,
+    Easing,
+    Image,
+    KeyboardAvoidingView,
+    Modal,
+    Platform,
+    SafeAreaView,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
 } from 'react-native';
 import { useAuth } from '../../contexts/AuthContext';
 import { api } from '../../services/api';
@@ -91,9 +91,9 @@ export default function ProfileScreen() {
 				if (typeof data.userType === 'string' && data.userType.trim().length > 0) {
 					setUserType(data.userType);
 				}
-			} catch (error) {
-				if (controller.signal.aborted) return;
-				console.error('Erro ao buscar perfil do usuário:', error);
+					} catch (error) {
+						if (controller.signal.aborted) return;
+						// Erro silencioso ao buscar perfil do usuário
 			}
 		}
 
@@ -251,8 +251,8 @@ export default function ProfileScreen() {
 				await updateUser(data.user);
 			}
 			setModalVisible(false);
-		} catch (error) {
-			console.error('Erro ao atualizar imagem:', error);
+			} catch (error) {
+				// Erro silencioso ao atualizar imagem
 			// Adicionar um alerta para o usuário aqui
 		} finally {
 			setLoading(false);

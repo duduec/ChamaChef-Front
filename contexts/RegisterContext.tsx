@@ -80,7 +80,7 @@ export function RegisterProvider({ children }: { children: React.ReactNode }) {
         setRegisterData({ ...initialRegisterData, ...parsedData });
       }
     } catch (error) {
-      console.error('Erro ao carregar dados de registro:', error);
+      // Erro silencioso ao carregar dados de registro
     } finally {
       setIsLoading(false);
     }
@@ -93,7 +93,7 @@ export function RegisterProvider({ children }: { children: React.ReactNode }) {
       setRegisterData(newData);
       await AsyncStorage.setItem(REGISTER_DATA_KEY, JSON.stringify(newData));
     } catch (error) {
-      console.error('Erro ao salvar dados de registro:', error);
+      // Erro silencioso ao salvar dados de registro
     }
   };
 
@@ -109,7 +109,7 @@ export function RegisterProvider({ children }: { children: React.ReactNode }) {
         'registerFirstStep', // Outros dados que podem existir
       ]);
     } catch (error) {
-      console.error('Erro ao limpar dados de registro:', error);
+      // Erro silencioso ao limpar dados de registro
     }
   };
 

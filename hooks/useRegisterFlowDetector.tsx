@@ -53,7 +53,7 @@ export function useRegisterFlowDetector(currentScreen: string) {
             await AsyncStorage.setItem(LAST_SCREEN_KEY, currentScreen);
           }
         } catch (error) {
-          console.error('Erro ao verificar fluxo de registro:', error);
+          // Erro silencioso ao verificar fluxo de registro
         }
       };
 
@@ -74,7 +74,7 @@ export function useRegisterFlowDetector(currentScreen: string) {
         ]);
         // Todos os dados de registro limpos manualmente
       } catch (error) {
-        console.error('Erro ao limpar dados de registro:', error);
+        // Erro silencioso ao limpar dados de registro
       }
     }
   };

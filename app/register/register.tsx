@@ -3,13 +3,13 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Animated,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View
+    Animated,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View
 } from 'react-native';
 import SuccessModal from '../../components/SuccessModal';
 import { useRegisterContext } from '../../contexts/RegisterContext';
@@ -252,7 +252,7 @@ export default function RegisterStartScreen() {
           return; // Bloqueia o avanço
         }
       } catch (error) {
-        console.warn('Erro ao verificar email:', error);
+        // Erro silencioso ao verificar email
         // Em caso de erro na verificação, permite continuar
       }
       setIsCheckingEmail(false);

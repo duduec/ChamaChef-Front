@@ -258,9 +258,7 @@ export default function HomeScreen() {
     setCommentCounts(_commentCounts);
 
   } catch (error: any) {
-    console.error('Erro ao carregar posts:', error);
-    console.error('Detalhes do erro:', error?.response?.data || error?.message);
-    // Em caso de erro, pelo menos mostra tela vazia ao invés de travar
+    // Erro silencioso ao carregar posts
     setPosts([]);
   } finally {
     setLoading(false);
@@ -657,7 +655,7 @@ useEffect(() => {
       const userId = getUserId();
       await api.post(`/posts/${postId}/like`, { userId });
     } catch (error) {
-      console.error(`Erro ao ${newLikedState ? 'curtir' : 'descurtir'}:`, error);
+      // Erro silencioso ao curtir/descurtir
       
       // Reverte a UI em caso de falha
       setUserLikes(prev => ({ ...prev, [postId]: alreadyLiked }));
@@ -700,7 +698,7 @@ useEffect(() => {
       const userId = getUserId();
       await api.post(`/posts/${postId}/flame`, { userId });
     } catch (error) {
-      console.error(`Erro ao ${newFiredState ? 'flamar' : 'desflamar'}:`, error);
+      // Erro silencioso ao flamar/desflamar
       
       // Reverte a UI em caso de falha
       setUserFires(prev => ({ ...prev, [postId]: alreadyFired }));
@@ -721,7 +719,7 @@ useEffect(() => {
         url: imageFullUrl,
       });
     } catch (e) {
-      console.log('Erro ao compartilhar:', e);
+      // Erro silencioso ao compartilhar
     }
   };
 
@@ -756,7 +754,7 @@ useEffect(() => {
         }
         return [];
       } catch (error: any) {
-        console.error('Erro ao carregar comentários:', error?.response?.data || error?.message);
+        // Erro silencioso ao carregar comentários
         return [];
       }
     })();

@@ -77,7 +77,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 await AsyncStorage.removeItem('userType');
               }
             } catch (parseError) {
-              console.error('Failed to restore cached user', parseError);
+              // Erro silencioso ao restaurar usuário em cache
             }
           }
         } else if (storedUserType) {
@@ -139,10 +139,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           });
         }
       } catch (error: any) {
-        // Silencia erro 404 - endpoint ainda não implementado no backend
-        if (error?.response?.status !== 404) {
-          console.error('Failed to fetch and update user:', error);
-        }
+        // Erro silencioso ao buscar e atualizar usuário (endpoint pode não existir ainda)
       }
     }
   };

@@ -128,7 +128,7 @@ export default function NewPostScreen() {
       setTags([]);
       router.replace('/(tabs)/home?refresh=1');
     } catch (error) {
-      console.error('Erro ao postar:', error);
+      // Erro silencioso ao postar
       Alert.alert('Erro', 'Erro ao publicar.');
     }
   };

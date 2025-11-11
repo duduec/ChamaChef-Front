@@ -28,27 +28,15 @@ api.interceptors.request.use(async (config) => {
     }
   } catch {}
 
-  if (__DEV__) {
-    // Log leve de debug
-    const method = (config.method || 'get').toUpperCase();
-    const url = `${config.baseURL || ''}${config.url || ''}`;
-    console.log(`[API] ${method} ${url}`);
-  }
+  // Logs desabilitados
   return config;
 });
 
 api.interceptors.response.use(
   (response) => {
-    if (__DEV__) {
-      console.log(`[API] <= ${response.status} ${response.config.url}`);
-    }
     return response;
   },
   (error) => {
-    if (__DEV__) {
-      const code = (error && (error.code || error?.response?.status)) || 'UNKNOWN';
-      console.warn('[API ERROR]', code, error?.message);
-    }
     return Promise.reject(error);
   }
 );
