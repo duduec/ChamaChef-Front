@@ -121,11 +121,7 @@ export default function NewPostScreen() {
     }
 
     try {
-      await api.post('/posts', formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      });
+      await api.post('/posts', formData);
 
       setCaption('');
       setImage(null);
