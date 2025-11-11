@@ -114,7 +114,9 @@ export default function HomeScreen() {
     (author?: (PostAuthor & { userId?: string | number | null }) | null) => {
       const authorId = author?.id ?? author?.userId ?? null;
       if (!authorId) return;
-      const params: Record<string, string> = { id: String(authorId) };
+      const params: { id: string; name?: string; profilePicture?: string; coverPicture?: string; city?: string; userType?: string; interest?: string } = { 
+        id: String(authorId) 
+      };
       if (author?.name) params.name = author.name;
       if (author?.profilePicture) params.profilePicture = author.profilePicture;
       if (author?.coverPicture) params.coverPicture = author.coverPicture;
@@ -1044,10 +1046,16 @@ useEffect(() => {
                 <TouchableOpacity
                   activeOpacity={0.8}
                   onPress={() => goToUserProfile(authorDetails)}
+                  style={{ flex: 1 }}
                 >
                   <Text style={styles.name}>{post.user?.name || 'Anônimo'}</Text>
                   <Text style={styles.timestamp}>{formatFullDate(post.createdAt)}</Text>
                 </TouchableOpacity>
+                {post.user?.userType && (
+                  <View style={styles.userTypeBadge}>
+                    <Text style={styles.userTypeBadgeText}>{formatUserType(post.user.userType)}</Text>
+                  </View>
+                )}
               </View>
 
               {!!post.caption && (
@@ -1677,6 +1685,18 @@ const styles = StyleSheet.create({
     height: 60,
     zIndex: 100,
   },
+  userTypeBadge: {
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+    alignSelf: 'flex-start',
+  },
+  userTypeBadgeText: {
+    color: '#000000',
+    fontSize: 11,
+    fontWeight: '600',
+  },
 });
 
 function relativeTime(isoDate: string) {
@@ -1691,4 +1711,9 @@ function relativeTime(isoDate: string) {
   if (h < 24) return `${h}h`;
   const d = Math.floor(h / 24);
   return `${d}d`;
+}
+
+function formatUserType(value?: string | null) {
+  if (!value) return '';
+  return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
 }
