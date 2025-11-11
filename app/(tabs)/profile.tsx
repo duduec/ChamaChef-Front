@@ -3,20 +3,20 @@ import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import {
-    ActivityIndicator,
-    Animated,
-    Easing,
-    Image,
-    KeyboardAvoidingView,
-    Modal,
-    Platform,
-    SafeAreaView,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+	ActivityIndicator,
+	Animated,
+	Easing,
+	Image,
+	KeyboardAvoidingView,
+	Modal,
+	Platform,
+	SafeAreaView,
+	ScrollView,
+	StyleSheet,
+	Text,
+	TextInput,
+	TouchableOpacity,
+	View,
 } from 'react-native';
 import { useAuth } from '../../contexts/AuthContext';
 import { api } from '../../services/api';
@@ -125,6 +125,7 @@ export default function ProfileScreen() {
 	const [city, setCity] = useState(user?.city || 'São Paulo');
 	const [bio, setBio] = useState('');
 	const [bioDraft, setBioDraft] = useState(bio);
+	const [nameDraft, setNameDraft] = useState(displayName);
 	const [cityDraft, setCityDraft] = useState(city);
 	const [tags, setTags] = useState<string[]>([]);
 	const [recentModalVisible, setRecentModalVisible] = useState(false);
@@ -133,8 +134,53 @@ export default function ProfileScreen() {
 
 	const [selectedProfileImage, setSelectedProfileImage] = useState<ImagePicker.ImagePickerAsset | null>(null);
 	const [selectedCoverImage, setSelectedCoverImage] = useState<ImagePicker.ImagePickerAsset | null>(null);
+	const [photoModalVisible, setPhotoModalVisible] = useState(false);
+	const [photoModalType, setPhotoModalType] = useState<'profile' | 'cover' | null>(null);
+
+	const handlePhotoPress = (type: 'profile' | 'cover') => {
+		setPhotoModalType(type);
+		setPhotoModalVisible(true);
+	};
+
+	const handleRemovePhoto = async () => {
+		setPhotoModalVisible(false);
+		
+		if (photoModalType === 'profile') {
+			setSelectedProfileImage(null);
+			setProfilePicture(null);
+		} else if (photoModalType === 'cover') {
+			setSelectedCoverImage(null);
+			setCoverPicture(null);
+		}
+
+		// TODO: DESCOMENTAR APÓS DEPLOY DA API
+		// Enviar remoção para a API
+		/* 
+		try {
+			const fieldToRemove = photoModalType === 'profile' ? 'profilePicture' : 'coverPicture';
+			const { data } = await api.delete(`/profile/picture/${fieldToRemove}`, {
+				headers: {
+					Authorization: `Bearer ${token}`,
+				},
+			});
+
+			if (data.user) {
+				await updateUser(data.user);
+			}
+		} catch (error) {
+			console.error('Erro ao remover foto:', error);
+			// Reverte a mudança local em caso de erro
+			if (photoModalType === 'profile') {
+				setProfilePicture(user?.profilePicture || null);
+			} else {
+				setCoverPicture(user?.coverPicture || null);
+			}
+		}
+		*/
+	};
 
 	const pickImage = async (type: 'profile' | 'cover') => {
+		setPhotoModalVisible(false);
 		let result = await ImagePicker.launchImageLibraryAsync({
 			mediaTypes: ImagePicker.MediaTypeOptions.Images,
 			allowsEditing: true,
@@ -247,7 +293,7 @@ export default function ProfileScreen() {
 
 	// considera mudança também nas tags selecionadas
 	const tagsChanged = tags.length !== selectedTags.size || tags.some((t) => !selectedTags.has(t));
-	const isDirty = bioDraft !== bio || cityDraft !== city || tagsChanged || selectedProfileImage || selectedCoverImage;
+	const isDirty = nameDraft !== displayName || bioDraft !== bio || cityDraft !== city || tagsChanged || selectedProfileImage || selectedCoverImage;
 
 	// contagem por grupos (primeiras 6 tags = cargos; últimas 3 = serviço)
 	const cargoCount = defaultTagNames.slice(0, 6).filter((n) => selectedTags.has(n)).length;
@@ -407,6 +453,7 @@ export default function ProfileScreen() {
 				transparent={false}
 				visible={modalVisible}
 				onRequestClose={() => {
+					setNameDraft(displayName);
 					setBioDraft(bio);
 					setCityDraft(city);
 					setSelectedTags(new Set(tags));
@@ -420,6 +467,7 @@ export default function ProfileScreen() {
 						<View style={styles.modalHeader}>
 							<TouchableOpacity
 								onPress={() => {
+									setNameDraft(displayName);
 									setBioDraft(bio);
 									setCityDraft(city);
 									setSelectedTags(new Set(tags));
@@ -435,6 +483,7 @@ export default function ProfileScreen() {
 							{isDirty && (
 								<TouchableOpacity
 									onPress={() => {
+										setDisplayName(nameDraft);
 										setBio(bioDraft);
 										setCity(cityDraft);
 										const newTags = defaultTagNames.filter((n) => selectedTags.has(n));
@@ -459,9 +508,13 @@ export default function ProfileScreen() {
 							contentInsetAdjustmentBehavior="automatic"
 						>
 							<View style={styles.profileInfoSection}>
-								<Text style={styles.profileInfoName}>
-									{displayName?.trim().length ? displayName : 'Nome do Usuário'}
-								</Text>
+								<TextInput
+									value={nameDraft}
+									onChangeText={setNameDraft}
+									style={styles.profileNameInput}
+									placeholder="Nome do Usuário"
+									placeholderTextColor="rgba(245,245,245,0.35)"
+								/>
 								<View style={styles.profileInfoMeta}>
 									<Text style={styles.profileInfoMetaText}>{age}</Text>
 									<Text style={styles.profileInfoMetaSeparator}>•</Text>
@@ -477,25 +530,35 @@ export default function ProfileScreen() {
 
 							<View style={styles.divider} />
 
-							<View style={[styles.section, styles.smallSection, styles.smallSectionGap]}>
-								<Text style={[styles.sectionTitle, styles.smallSectionTitle]}>Mudar foto de capa</Text>
-								<TouchableOpacity style={[styles.sectionButton, styles.smallSectionButton, styles.photoWideButton]} onPress={() => pickImage('cover')}>
-									<Text style={[styles.sectionButtonText, styles.smallSectionButtonText, styles.photoWideButtonText]}>selecionar foto</Text>
-								</TouchableOpacity>
-								{selectedCoverImage && <Image source={{ uri: selectedCoverImage.uri }} style={styles.previewImage} />}
+							<View style={styles.photosSection}>
+						<TouchableOpacity style={styles.coverThumbnailContainer} onPress={() => handlePhotoPress('cover')}>
+							<Image 
+								source={selectedCoverImage ? { uri: selectedCoverImage.uri } : { uri: coverPicture || 'https://via.placeholder.com/1200x400/264653/ffffff?text=Banner' }} 
+								style={styles.coverThumbnail}
+								resizeMode="cover"
+							/>
+							<View style={styles.photoOverlay}>
+								<Ionicons name="camera" size={24} color="#FFFFFF" />
 							</View>
+						</TouchableOpacity>
 
-							<View style={[styles.section, styles.smallSection]}>
-								<Text style={[styles.sectionTitle, styles.smallSectionTitle]}>Mudar foto de perfil</Text>
-								<TouchableOpacity style={[styles.sectionButton, styles.smallSectionButton, styles.photoWideButton]} onPress={() => pickImage('profile')}>
-									<Text style={[styles.sectionButtonText, styles.smallSectionButtonText, styles.photoWideButtonText]}>selecionar foto</Text>
-								</TouchableOpacity>
-								{selectedProfileImage && <Image source={{ uri: selectedProfileImage.uri }} style={styles.previewAvatar} />}
+						<TouchableOpacity style={styles.profileThumbnailContainer} onPress={() => handlePhotoPress('profile')}>
+							{selectedProfileImage ? (
+								<Image source={{ uri: selectedProfileImage.uri }} style={styles.profileThumbnail} resizeMode="cover" />
+							) : profilePicture ? (
+								<Image source={{ uri: profilePicture }} style={styles.profileThumbnail} resizeMode="cover" />
+							) : (
+								<Image source={require('../../assets/images/3DCCHEF.png')} style={styles.profileThumbnail} resizeMode="cover" />
+							)}
+							<View style={styles.photoOverlay}>
+								<Ionicons name="camera" size={20} color="#FFFFFF" />
 							</View>
+						</TouchableOpacity>
+					</View>
 
-							<View style={styles.divider} />
+					<View style={styles.divider} />
 
-							<View style={styles.section}>
+					<View style={styles.section}>
 								<Text style={styles.sectionTitle}>Biografia</Text>
 								<View style={styles.bioInputWrapper}>
 									<TextInput
@@ -580,6 +643,46 @@ export default function ProfileScreen() {
 						</ScrollView>
 					</KeyboardAvoidingView>
 				</SafeAreaView>
+
+				{/* Modal de Opções de Foto */}
+				<Modal
+					visible={photoModalVisible}
+					transparent
+					animationType="fade"
+					onRequestClose={() => setPhotoModalVisible(false)}
+				>
+					<View style={styles.modalOverlay}>
+						<View style={styles.photoOptionsModal}>
+							<Text style={styles.photoModalTitle}>
+								{photoModalType === 'profile' ? 'Foto de perfil' : 'Foto de capa'}
+							</Text>
+							<View style={styles.photoModalDivider} />
+							
+							<View style={styles.photoOptionsContainer}>
+								<TouchableOpacity
+									style={styles.photoOptionButton}
+									onPress={() => photoModalType && pickImage(photoModalType)}
+								>
+									<Text style={styles.photoOptionText}>Trocar foto</Text>
+								</TouchableOpacity>
+								
+								<TouchableOpacity
+									style={styles.photoOptionButton}
+									onPress={handleRemovePhoto}
+								>
+									<Text style={styles.photoOptionText}>Remover foto atual</Text>
+								</TouchableOpacity>
+							</View>
+							
+							<TouchableOpacity
+								style={styles.photoOptionCloseButton}
+								onPress={() => setPhotoModalVisible(false)}
+							>
+								<Text style={styles.photoOptionCloseText}>Fechar</Text>
+							</TouchableOpacity>
+						</View>
+					</View>
+				</Modal>
 			</Modal>
 		</SafeAreaView>
 	);
@@ -933,6 +1036,17 @@ const styles = StyleSheet.create({
 		fontWeight: '700',
 		marginBottom: 12,
 	},
+	profileNameInput: {
+		color: '#F5F5F5',
+		fontSize: 16,
+		fontWeight: '700',
+		marginBottom: 12,
+		textAlign: 'center',
+		paddingVertical: 8,
+		paddingHorizontal: 12,
+		borderRadius: 6,
+		backgroundColor: '#2A2A2A',
+	},
 	profileInfoMeta: {
 		flexDirection: 'row',
 		alignItems: 'center',
@@ -1190,5 +1304,108 @@ const styles = StyleSheet.create({
 		borderRadius: 50,
 		marginTop: 10,
 		alignSelf: 'center',
+	},
+	photosSection: {
+		flexDirection: 'column',
+		paddingHorizontal: 16,
+		paddingVertical: 16,
+		gap: 12,
+		alignItems: 'center',
+	},
+	coverThumbnailContainer: {
+		width: '100%',
+		position: 'relative',
+		borderRadius: 12,
+		overflow: 'hidden',
+		backgroundColor: '#2A2A2A',
+	},
+	coverThumbnail: {
+		width: '100%',
+		height: 120,
+	},
+	profileThumbnailContainer: {
+		width: 96,
+		height: 96,
+		borderRadius: 48,
+		overflow: 'hidden',
+		backgroundColor: '#2A2A2A',
+		position: 'relative',
+	},
+	profileThumbnail: {
+		width: '100%',
+		height: '100%',
+	},
+	photoOverlay: {
+		position: 'absolute',
+		top: 0,
+		left: 0,
+		right: 0,
+		bottom: 0,
+		backgroundColor: 'rgba(0,0,0,0.4)',
+		alignItems: 'center',
+		justifyContent: 'center',
+	},
+	photoOptionsModal: {
+		width: '80%',
+		maxWidth: 320,
+		backgroundColor: '#2A2A2A',
+		borderRadius: 12,
+		overflow: 'hidden',
+		paddingTop: 20,
+	},
+	photoModalTitle: {
+		fontSize: 18,
+		fontWeight: '600',
+		color: '#FFFFFF',
+		textAlign: 'center',
+		marginBottom: 16,
+		paddingHorizontal: 20,
+	},
+	photoModalDivider: {
+		height: 1,
+		backgroundColor: '#3A3A3A',
+		marginBottom: 8,
+	},
+	photoOptionsContainer: {
+		paddingHorizontal: 20,
+		gap: 10,
+	},
+	photoOptionButton: {
+		paddingVertical: 14,
+		paddingHorizontal: 20,
+		alignItems: 'center',
+		backgroundColor: '#333333',
+		borderRadius: 8,
+	},
+	photoOptionText: {
+		color: '#CCCCCC',
+		fontSize: 16,
+		fontWeight: '400',
+	},
+	photoOptionDivider: {
+		height: 1,
+		backgroundColor: '#3A3A3A',
+	},
+	photoOptionCloseButton: {
+		marginTop: 16,
+		marginHorizontal: 60,
+		marginBottom: 20,
+		paddingVertical: 10,
+		alignItems: 'center',
+		backgroundColor: '#FFFFFF',
+		borderRadius: 8,
+	},
+	photoOptionCloseText: {
+		color: '#000000',
+		fontSize: 16,
+		fontWeight: '600',
+	},
+	photoOptionCancelButton: {
+		marginTop: 8,
+		backgroundColor: '#1E1E1E',
+		borderRadius: 12,
+	},
+	photoOptionCancelText: {
+		color: '#888888',
 	},
 });

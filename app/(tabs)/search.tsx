@@ -205,9 +205,10 @@ export default function SearchScreen() {
       {item.profilePicture ? (
         <Image source={{ uri: resolveAvatarUri(item.profilePicture) ?? undefined }} style={styles.resultAvatar} />
       ) : (
-        <View style={[styles.resultAvatar, styles.resultAvatarFallback]}>
-          <Ionicons name="person" size={18} color="#B0B0B0" />
-        </View>
+        <Image 
+          source={require('../../assets/images/3DCCHEF.png')} 
+          style={styles.resultAvatar} 
+        />
       )}
       <View style={styles.resultInfo}>
         <Text style={styles.resultName} numberOfLines={1}>
