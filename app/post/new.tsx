@@ -15,7 +15,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { api } from '../../services/api';
 
 export default function NewPostScreen() {
-  const { isGuest } = useAuth();
+  const { isGuest, user } = useAuth();
   const [caption, setCaption] = useState('');
   const [image, setImage] = useState<string | null>(null);
   const [tags, setTags] = useState<string[]>([]);
@@ -42,18 +42,43 @@ export default function NewPostScreen() {
   }
 
   useEffect(() => {
+    let isMounted = true;
+
+    const normalizeUserType = (
+      value?: string | null
+    ): 'chef' | 'contratante' | 'estabelecimento' => {
+      if (value === 'contratante' || value === 'estabelecimento') {
+        return value;
+      }
+      return 'chef';
+    };
+
     const loadUserInfo = async () => {
+      if (user?.id) {
+        if (isMounted) {
+          setUserId(String(user.id));
+          setUserType(normalizeUserType(user.userType));
+        }
+        return;
+      }
+
       const id = await AsyncStorage.getItem('userId');
       const type = await AsyncStorage.getItem('userType');
       if (!id) {
         Alert.alert('Erro', 'Você precisa estar logado para postar.');
         return;
       }
-      setUserId(id);
-      setUserType(type as any);
+      if (isMounted) {
+        setUserId(id);
+        setUserType(normalizeUserType(type));
+      }
     };
     loadUserInfo();
-  }, []);
+
+    return () => {
+      isMounted = false;
+    };
+  }, [user]);
 
   const pickImage = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -67,13 +92,14 @@ export default function NewPostScreen() {
   };
 
   const handlePost = async () => {
-    if (!userId) {
+    const resolvedUserId = userId ?? (user?.id ? String(user.id) : null);
+    if (!resolvedUserId) {
       Alert.alert('Erro', 'Usuário não identificado.');
       return;
     }
 
     const formData = new FormData();
-    formData.append('userId', userId);
+    formData.append('userId', resolvedUserId);
     formData.append('caption', caption);
 
     if (image) {

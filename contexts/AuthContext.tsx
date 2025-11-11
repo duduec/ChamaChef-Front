@@ -47,11 +47,38 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               const merged = { ...parsed, userType: storedUserType };
               setUser(merged);
               await AsyncStorage.setItem('user', JSON.stringify(merged));
+              await AsyncStorage.setItem('userId', String(merged.id));
+              if (merged.userType) {
+                await AsyncStorage.setItem('userType', String(merged.userType));
+              } else {
+                await AsyncStorage.removeItem('userType');
+              }
             } else {
               setUser(parsed);
+              if (parsed?.id !== undefined && parsed?.id !== null) {
+                await AsyncStorage.setItem('userId', String(parsed.id));
+              }
+              if (parsed?.userType) {
+                await AsyncStorage.setItem('userType', String(parsed.userType));
+              } else {
+                await AsyncStorage.removeItem('userType');
+              }
             }
           } catch {
-            setUser(JSON.parse(storedUser));
+            try {
+              const fallbackUser = JSON.parse(storedUser);
+              setUser(fallbackUser);
+              if (fallbackUser?.id !== undefined && fallbackUser?.id !== null) {
+                await AsyncStorage.setItem('userId', String(fallbackUser.id));
+              }
+              if (fallbackUser?.userType) {
+                await AsyncStorage.setItem('userType', String(fallbackUser.userType));
+              } else {
+                await AsyncStorage.removeItem('userType');
+              }
+            } catch (parseError) {
+              console.error('Failed to restore cached user', parseError);
+            }
           }
         } else if (storedUserType) {
           // Se não houver user salvo mas existe userType separado, mantém para uso futuro
@@ -68,7 +95,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setToken(token);
     await AsyncStorage.setItem('userToken', token);
     await AsyncStorage.setItem('user', JSON.stringify(user));
-    // Desabilitado temporariamente - endpoint /profile/me não existe no backend
+    await AsyncStorage.setItem('userId', String(user.id));
+    if (user.userType) {
+      await AsyncStorage.setItem('userType', String(user.userType));
+    } else {
+      await AsyncStorage.removeItem('userType');
+    }
+    // Desabilitado temporariamente - endpoint /profile/me nuo existe no backend
     // await fetchAndUpdateUser(token);
   };
 
@@ -77,6 +110,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setToken(null);
     await AsyncStorage.removeItem('userToken');
     await AsyncStorage.removeItem('user');
+    await AsyncStorage.removeItem('userId');
+    await AsyncStorage.removeItem('userType');
   };
 
   const updateUser = async (updatedUserData: Partial<User>) => {
