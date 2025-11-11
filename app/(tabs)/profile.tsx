@@ -28,11 +28,15 @@ export default function ProfileScreen() {
 	const [profilePicture, setProfilePicture] = useState<string | null>(user?.profilePicture || null);
 	const [coverPicture, setCoverPicture] = useState<string | null>(user?.coverPicture || null);
 	const [loading, setLoading] = useState(false);
+	const [userType, setUserType] = useState<string | null>(user?.userType ?? null);
+	// lista de publicações do próprio usuário (placeholder até implementação real)
+	const [myPosts] = useState<any[]>([]);
 
 	useEffect(() => {
 		if (user) {
 			setProfilePicture(user.profilePicture || null);
 			setCoverPicture(user.coverPicture || null);
+			if (user.userType) setUserType(user.userType);
 		}
 	}, [user]);
 
@@ -83,6 +87,10 @@ export default function ProfileScreen() {
 				if (typeof data.coverPicture === 'string' && data.coverPicture.length > 0) {
 					setCoverPicture(data.coverPicture);
 				}
+
+				if (typeof data.userType === 'string' && data.userType.trim().length > 0) {
+					setUserType(data.userType);
+				}
 			} catch (error) {
 				if (controller.signal.aborted) return;
 				console.error('Erro ao buscar perfil do usuário:', error);
@@ -128,6 +136,9 @@ export default function ProfileScreen() {
 	const [nameDraft, setNameDraft] = useState(displayName);
 	const [cityDraft, setCityDraft] = useState(city);
 	const [tags, setTags] = useState<string[]>([]);
+	// exibe badge de tipo de perfil: usa user.userType se existir; caso contrário tenta derivar da primeira tag selecionada
+	// Usa userType vindo do usuário autenticado ou do fetch; não infere por tags
+	const derivedUserType = userType || user?.userType || null;
 	const [recentModalVisible, setRecentModalVisible] = useState(false);
 	const [chatText, setChatText] = useState('');
 	const chatSendAnim = useRef(new Animated.Value(0)).current;
@@ -330,6 +341,13 @@ export default function ProfileScreen() {
 						<Text style={styles.metaText}>{city}</Text>
 					</View>
 
+					{/* badge de tipo de perfil */}
+					{derivedUserType ? (
+						<View style={styles.userTypeBadge}>
+							<Text style={styles.userTypeBadgeText}>{formatUserType(derivedUserType)}</Text>
+						</View>
+					) : null}
+
 					{/* biografia (exibida apenas se preenchida) */}
 					{bio?.trim().length > 0 ? (
 						<Text style={styles.bio}>{bio}</Text>
@@ -379,7 +397,7 @@ export default function ProfileScreen() {
 								accessibilityLabel="Ver recentes"
 								hitSlop={{ top: 6, bottom: 6, left: 8, right: 8 }}
 							>
-								<Text style={styles.recentMoreText}>...</Text>
+								<Ionicons name="ellipsis-horizontal" size={22} color="rgba(245,245,245,0.7)" />
 							</TouchableOpacity>
 						</View>
 					</View>
@@ -421,6 +439,20 @@ export default function ProfileScreen() {
 					</View>
 
 				</View>
+
+				{/* divisor e título Publicações (após o input de mensagem) */}
+				<View style={styles.divider} />
+				<View style={styles.publicationsHeader}>
+					<Text style={styles.publicationsTitle}>Publicações</Text>
+					{loading ? (
+						<ActivityIndicator color="#FFFFFF" size="small" style={styles.publicationsLoadingRight} />
+					) : null}
+				</View>
+
+				{/* mensagem quando não há publicações do próprio usuário */}
+				{!loading && myPosts?.length === 0 && (
+					<Text style={styles.publicationsEmptyText}>Você ainda não tem publicações.</Text>
+				)}
 			</View>
 
 			{/* Modal de Recentes */}
@@ -688,6 +720,28 @@ export default function ProfileScreen() {
 	);
 }
 
+function formatUserType(value?: string | null) {
+	if (!value) return '';
+	const v = String(value).trim().toLowerCase();
+	// Mapeia sinônimos comuns do backend para rótulos finais
+	const map: Record<string, string> = {
+		'chef': 'Chef',
+		'contratante': 'Contratante',
+		'hirer': 'Contratante',
+		'estabelecimento': 'Estabelecimento',
+		'establishment': 'Estabelecimento',
+		// enums em upper com underscore
+		'chef_profissional': 'Chef',
+		'establishment_owner': 'Estabelecimento',
+	};
+	if (map[v]) return map[v];
+	// fallback: capitaliza palavras separadas por underscore
+	return v
+		.split('_')
+		.map((chunk) => chunk.charAt(0).toUpperCase() + chunk.slice(1))
+		.join(' ');
+}
+
 const styles = StyleSheet.create({
 	container: {
 		flex: 1,
@@ -737,6 +791,19 @@ const styles = StyleSheet.create({
 		alignItems: 'center',
 		width: '100%',
 		paddingHorizontal: 20,
+	},
+	userTypeBadge: {
+		marginTop: 8,
+		backgroundColor: '#FFFFFF',
+		paddingHorizontal: 12,
+		paddingVertical: 6,
+		borderRadius: 999,
+		alignSelf: 'center',
+	},
+	userTypeBadgeText: {
+		color: '#000000',
+		fontSize: 12,
+		fontWeight: '600',
 	},
 	metaRow: {
 		flexDirection: 'row',
@@ -789,6 +856,7 @@ const styles = StyleSheet.create({
 		fontWeight: '700',
 		fontSize: 14,
 	},
+
 	modalOverlay: {
 		flex: 1,
 		backgroundColor: 'rgba(0,0,0,0.8)',
@@ -905,6 +973,33 @@ const styles = StyleSheet.create({
 		alignSelf: 'center',
 		marginHorizontal: -16,
 		marginVertical: 8,
+	},
+	publicationsHeader: {
+		marginTop: 18,
+		marginHorizontal: 16,
+		flexDirection: 'row',
+		alignItems: 'center',
+		position: 'relative',
+	},
+	publicationsTitle: {
+		color: '#FFFFFF',
+		fontSize: 18,
+		fontWeight: '700',
+		textAlign: 'center',
+		width: '100%',
+	},
+	publicationsLoadingRight: {
+		position: 'absolute',
+		right: 0,
+	},
+	publicationsEmptyText: {
+		color: '#B0B0B0',
+		fontSize: 14,
+		marginTop: 12,
+		alignSelf: 'stretch',
+		paddingHorizontal: 16,
+		textAlign: 'center',
+		width: '100%',
 	},
 	readOnlyRow: {
 		width: '100%',
@@ -1203,15 +1298,6 @@ const styles = StyleSheet.create({
 		justifyContent: 'center',
 		alignSelf: 'center',
 	},
-	recentMoreText: {
-		color: 'rgba(245,245,245,0.7)',
-		fontSize: 18,
-		lineHeight: 18,
-		textAlign: 'center',
-		fontWeight: '700',
-		letterSpacing: 2,
-		transform: [{ translateX: 1 }, { translateY: -3 }], // ajuste mais um pouco para cima
-	},
 	recentModalCard: {
 		width: '88%',
 		maxWidth: 520,
@@ -1274,6 +1360,7 @@ const styles = StyleSheet.create({
 		paddingHorizontal: 12,
 		paddingVertical: 6,
 		marginTop: 24,
+		marginBottom: 20,
 		flexDirection: 'row',
 		alignItems: 'center',
 	},

@@ -1,17 +1,21 @@
 import { Ionicons } from '@expo/vector-icons';
+import Octicons from '@expo/vector-icons/Octicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Animated, Easing,
   Image,
+  Modal,
   RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../contexts/AuthContext';
 import { api, apiBaseUrl } from '../../services/api';
 
@@ -20,6 +24,7 @@ type RemoteProfile = {
   name?: string | null;
   bio?: string | null;
   city?: string | null;
+  age?: number | null;
   userType?: string | null;
   interest?: string | null;
   profilePicture?: string | null;
@@ -60,6 +65,7 @@ const resolveMediaUrl = (path?: string | null) => {
 };
 
 export default function PublicProfileScreen() {
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const params = useLocalSearchParams<{
     id?: string;
@@ -107,6 +113,9 @@ export default function PublicProfileScreen() {
   const [status, setStatus] = useState<Status>(optimisticProfile ? 'idle' : 'loading');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [recentModalVisible, setRecentModalVisible] = useState(false);
+  const [chatText, setChatText] = useState('');
+  const chatSendAnim = useRef(new Animated.Value(0)).current;
 
   const fetchProfile = useCallback(
     async (mode: 'initial' | 'refresh' = 'initial') => {
@@ -184,6 +193,16 @@ export default function PublicProfileScreen() {
     fetchProfile('refresh');
   };
 
+  useEffect(() => {
+    const toValue = chatText.trim().length > 0 ? 1 : 0;
+    Animated.timing(chatSendAnim, {
+      toValue,
+      duration: 180,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: true,
+    }).start();
+  }, [chatText, chatSendAnim]);
+
   const specialties = useMemo(() => {
     if (!profile) return [];
     if (Array.isArray(profile.specialties) && profile.specialties.length > 0) {
@@ -252,6 +271,10 @@ export default function PublicProfileScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
+      {/* Botão de voltar fixo (ajustado pelo safe area) */}
+      <TouchableOpacity style={[styles.backButton, { top: insets.top + 8 }]} onPress={handleBack} accessibilityRole="button">
+        <Octicons name="chevron-left" size={30} color="#FFFFFF" />
+      </TouchableOpacity>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         refreshControl={
@@ -270,14 +293,8 @@ export default function PublicProfileScreen() {
               style={styles.coverImage}
             />
           ) : (
-            <View style={styles.coverPlaceholder}>
-              <Ionicons name="images-outline" size={28} color="#5A5A5A" />
-              <Text style={styles.coverPlaceholderText}>Sem capa</Text>
-            </View>
+            <View style={styles.coverPlaceholder} />
           )}
-          <TouchableOpacity style={styles.backButton} onPress={handleBack} accessibilityRole="button">
-            <Ionicons name="chevron-back" size={22} color="#FFFFFF" />
-          </TouchableOpacity>
           <View style={styles.avatarWrapper}>
             {profile?.profilePicture ? (
               <Image
@@ -285,9 +302,11 @@ export default function PublicProfileScreen() {
                 style={styles.avatar}
               />
             ) : (
-              <View style={[styles.avatar, styles.avatarFallback]}>
-                <Ionicons name="person-outline" size={26} color="#FFFFFF" />
-              </View>
+              <Image
+                source={require('../../assets/images/3DCCHEF.png')}
+                style={styles.avatar}
+                resizeMode="cover"
+              />
             )}
           </View>
         </View>
@@ -295,54 +314,93 @@ export default function PublicProfileScreen() {
         <View style={styles.profileCard}>
           <Text style={styles.profileName}>{profile?.name ?? 'Usuário ChamaChef'}</Text>
           {profile?.userType ? (
-            <View style={styles.badge}>
-              <Text style={styles.badgeText}>{formatUserType(profile.userType)}</Text>
+            <View style={styles.userTypeBadge}>
+              <Text style={styles.userTypeBadgeText}>{formatUserType(profile.userType)}</Text>
             </View>
           ) : null}
-          {profile?.city ? <Text style={styles.profileCity}>{profile.city}</Text> : null}
+          {(profile?.age || profile?.city) && (
+            <View style={styles.metaRow}>
+              {profile?.userType !== 'ESTABLISHMENT' && profile?.age && (
+                <>
+                  <Text style={styles.metaText}>{profile.age}</Text>
+                  {profile?.city && <Text style={styles.metaSeparator}>•</Text>}
+                </>
+              )}
+              {profile?.city ? <Text style={styles.metaText}>{profile.city}</Text> : null}
+            </View>
+          )}
           {profile?.bio ? <Text style={styles.profileBio}>{profile.bio}</Text> : null}
-
-          {specialties.length > 0 ? (
-            <View style={styles.chipsRow}>
-              {specialties.map(tag => (
-                <View key={tag} style={styles.chip}>
-                  <Text style={styles.chipText}>{tag}</Text>
-                </View>
-              ))}
-            </View>
-          ) : null}
         </View>
 
-        <View style={styles.statsRow}>
-          {stats.map(stat => (
-            <View key={stat.label} style={styles.statCard}>
-              <Text style={styles.statValue}>{stat.value ?? '—'}</Text>
-              <Text style={styles.statLabel}>{stat.label}</Text>
-            </View>
-          ))}
-        </View>
-
-        {status === 'loading' && !profile ? (
-          <View style={styles.stateCard}>
-            <ActivityIndicator color="#FFFFFF" />
-            <Text style={styles.stateTitle}>Carregando perfil</Text>
-            <Text style={styles.stateDescription}>Buscando informações atualizadas.</Text>
+        {/* Card de Recentes */}
+        <View style={styles.recentSection}>
+          <Text style={styles.recentTitle}>Recentes</Text>
+          <View style={styles.recentCenterOverlay} pointerEvents="none">
+            <Text style={styles.recentEmptyText}>Ainda não há itens no cardápio.</Text>
           </View>
-        ) : null}
-
-        {status === 'error' && errorMessage ? (
-          <View style={styles.stateCard}>
-            <Text style={styles.stateTitle}>Algo deu errado</Text>
-            <Text style={styles.stateDescription}>{errorMessage}</Text>
-            <TouchableOpacity style={styles.primaryButton} onPress={handleRetry}>
-              <Text style={styles.primaryButtonText}>Tentar novamente</Text>
+          <View style={styles.recentBody}>
+            <TouchableOpacity
+              style={styles.recentMoreButton}
+              onPress={() => setRecentModalVisible(true)}
+              accessibilityRole="button"
+              accessibilityLabel="Ver recentes"
+              hitSlop={{ top: 6, bottom: 6, left: 8, right: 8 }}
+            >
+              <Ionicons name="ellipsis-horizontal" size={22} color="rgba(245,245,245,0.7)" />
             </TouchableOpacity>
           </View>
-        ) : null}
+        </View>
+
+        {/* Card de Mensagem */}
+        <View style={styles.chatBar}>
+          <Ionicons
+            name="chatbubble-outline"
+            size={20}
+            color="rgba(245,245,245,0.7)"
+            style={styles.chatIcon}
+          />
+          <TextInput
+            style={styles.chatInput}
+            value={chatText}
+            onChangeText={setChatText}
+            placeholder="Envie uma mensagem..."
+            placeholderTextColor="rgba(245,245,245,0.45)"
+            returnKeyType="send"
+            onSubmitEditing={() => {/* ação futura de envio */}}
+          />
+          <Animated.View
+            style={{
+              opacity: chatSendAnim,
+              transform: [
+                {
+                  scale: chatSendAnim.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [0.9, 1],
+                  }),
+                },
+              ],
+            }}
+            pointerEvents={chatText.trim().length > 0 ? 'auto' : 'none'}
+          >
+            <TouchableOpacity
+              style={styles.chatSendButton}
+              onPress={() => {/* ação futura de envio */}}
+              accessibilityRole="button"
+              accessibilityLabel="Enviar mensagem"
+              hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+            >
+              <Ionicons name="arrow-up" size={18} color="#fff" />
+            </TouchableOpacity>
+          </Animated.View>
+        </View>
+
+        <View style={styles.divider} />
 
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Publicações</Text>
-          {status === 'loading' ? <ActivityIndicator color="#FFFFFF" size="small" /> : null}
+          {status === 'loading' ? (
+            <ActivityIndicator color="#FFFFFF" size="small" style={styles.sectionLoadingRight} />
+          ) : null}
         </View>
 
         {posts.length === 0 && status !== 'loading' ? (
@@ -351,6 +409,29 @@ export default function PublicProfileScreen() {
           posts.map(renderPost)
         )}
       </ScrollView>
+      {/* Modal de Recentes (somente visualização) */}
+      <Modal
+        visible={recentModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setRecentModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.recentModalCard}>
+            <TouchableOpacity
+              style={styles.recentModalCloseIcon}
+              onPress={() => setRecentModalVisible(false)}
+              accessibilityRole="button"
+              accessibilityLabel="Fechar"
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Ionicons name="close" size={22} color="#F5F5F5" />
+            </TouchableOpacity>
+            <Text style={styles.recentModalTitle}>Recentes</Text>
+            <Text style={styles.recentModalMessage}>Sem recentes.</Text>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -393,7 +474,34 @@ function formatUserType(value?: string | null) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#151515',
+    backgroundColor: '#1E1E1E',
+  },
+  chatBar: {
+    alignSelf: 'stretch',
+    backgroundColor: '#2A2A2A',
+    borderRadius: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    marginTop: 24,
+    marginBottom: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: 16,
+  },
+  chatIcon: {
+    marginRight: 8,
+  },
+  chatInput: {
+    flex: 1,
+    color: '#F5F5F5',
+    fontSize: 14,
+    paddingVertical: 6,
+  },
+  chatSendButton: {
+    marginLeft: 8,
+    padding: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   centerContent: {
     justifyContent: 'center',
@@ -405,7 +513,7 @@ const styles = StyleSheet.create({
   },
   coverContainer: {
     height: MIN_HEADER_HEIGHT,
-    backgroundColor: '#1F1F1F',
+    backgroundColor: '#2A2A2A',
     position: 'relative',
   },
   coverImage: {
@@ -431,13 +539,16 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.45)',
     padding: 6,
     borderRadius: 999,
+    zIndex: 10,
+    elevation: 10,
   },
   avatarWrapper: {
     position: 'absolute',
     bottom: -44,
-    left: 24,
+    left: '50%',
+    marginLeft: -52,
     borderWidth: 4,
-    borderColor: '#151515',
+    borderColor: '#1E1E1E',
     borderRadius: 64,
   },
   avatar: {
@@ -450,26 +561,57 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  userTypeBadge: {
+    marginTop: 10,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    alignSelf: 'center',
+  },
+  userTypeBadgeText: {
+    color: '#000000',
+    fontSize: 12,
+    fontWeight: '600',
+  },
   profileCard: {
     marginTop: 56,
     paddingHorizontal: 24,
     paddingTop: 8,
+    alignItems: 'center',
   },
   profileName: {
     color: '#FFFFFF',
     fontSize: 24,
     fontWeight: '700',
+    textAlign: 'center',
+  },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  metaText: {
+    color: '#C5C5C5',
+    fontSize: 14,
+  },
+  metaSeparator: {
+    color: '#C5C5C5',
+    fontSize: 14,
+    marginHorizontal: 8,
   },
   profileCity: {
     color: '#C5C5C5',
     fontSize: 14,
     marginTop: 4,
+    textAlign: 'center',
   },
   profileBio: {
     color: '#E8E8E8',
     fontSize: 15,
     lineHeight: 22,
     marginTop: 16,
+    textAlign: 'center',
   },
   badge: {
     marginTop: 10,
@@ -514,12 +656,12 @@ const styles = StyleSheet.create({
   statCard: {
     flex: 1,
     marginHorizontal: 6,
-    backgroundColor: '#1F1F1F',
+    backgroundColor: '#2A2A2A',
     borderRadius: 16,
     paddingVertical: 16,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#2A2A2A',
+    borderColor: '#3A3A3A',
   },
   statValue: {
     color: '#FFFFFF',
@@ -536,9 +678,9 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     padding: 16,
     borderRadius: 18,
-    backgroundColor: '#1F1F1F',
+    backgroundColor: '#2A2A2A',
     borderWidth: 1,
-    borderColor: '#2A2A2A',
+    borderColor: '#3A3A3A',
     alignItems: 'center',
     gap: 8,
   },
@@ -554,30 +696,39 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   sectionHeader: {
-    marginTop: 32,
+    marginTop: 18,
     marginHorizontal: 16,
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    position: 'relative',
   },
   sectionTitle: {
     color: '#FFFFFF',
     fontSize: 18,
     fontWeight: '700',
+    textAlign: 'center',
+    width: '100%',
+  },
+  sectionLoadingRight: {
+    position: 'absolute',
+    right: 0,
   },
   emptyPostsText: {
     color: '#B0B0B0',
     fontSize: 14,
     marginTop: 12,
-    marginHorizontal: 16,
+    alignSelf: 'stretch',
+    paddingHorizontal: 16,
+    textAlign: 'center',
+    width: '100%',
   },
   postCard: {
     marginTop: 16,
     marginHorizontal: 16,
     borderRadius: 18,
-    backgroundColor: '#1F1F1F',
+    backgroundColor: '#2A2A2A',
     borderWidth: 1,
-    borderColor: '#2C2C2C',
+    borderColor: '#3A3A3A',
     overflow: 'hidden',
   },
   postImage: {
@@ -621,5 +772,105 @@ const styles = StyleSheet.create({
     fontSize: 14,
     textAlign: 'center',
     marginBottom: 16,
+  },
+  recentSection: {
+    alignSelf: 'stretch',
+    backgroundColor: '#2a2a2a',
+    borderRadius: 20,
+    paddingTop: 8,
+    paddingBottom: 4,
+    paddingHorizontal: 12,
+    marginTop: 16,
+    marginHorizontal: 16,
+    position: 'relative',
+  },
+  recentTitle: {
+    color: '#F5F5F5',
+    fontWeight: '700',
+    fontSize: 15,
+    textAlign: 'center',
+    marginTop: 8,
+    marginBottom: 8,
+  },
+  recentCenterOverlay: {
+    position: 'absolute',
+    left: 12,
+    right: 12,
+    top: 24,
+    bottom: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  recentEmptyText: {
+    color: 'rgba(245,245,245,0.75)',
+    fontSize: 14,
+    textAlign: 'center',
+    paddingHorizontal: 8,
+  },
+  recentBody: {
+    minHeight: 84,
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    paddingBottom: 2,
+  },
+  recentMoreButton: {
+    backgroundColor: 'transparent',
+    borderRadius: 12,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'center',
+  },
+  recentMoreText: {
+    color: 'rgba(245,245,245,0.7)',
+    fontSize: 18,
+    lineHeight: 18,
+    textAlign: 'center',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.8)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 0,
+  },
+  recentModalCard: {
+    width: '88%',
+    maxWidth: 520,
+    height: '36%',
+    backgroundColor: '#1E1E1E',
+    borderRadius: 12,
+    padding: 18,
+    alignItems: 'center',
+  },
+  recentModalTitle: {
+    color: '#F5F5F5',
+    fontSize: 18,
+    fontWeight: '700',
+    marginBottom: 8,
+  },
+  recentModalMessage: {
+    color: 'rgba(245,245,245,0.7)',
+    fontSize: 14,
+    marginTop: 112,
+    marginBottom: 12,
+  },
+  recentModalCloseIcon: {
+    position: 'absolute',
+    top: 8,
+    left: 8,
+    padding: 6,
+    borderRadius: 16,
+    backgroundColor: 'transparent',
+    zIndex: 2,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: '#2a2a2a',
+    width: '100%',
+    alignSelf: 'center',
+    marginHorizontal: -16,
+    marginVertical: 4,
   },
 });

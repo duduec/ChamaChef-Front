@@ -36,10 +36,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     async function loadAuthData() {
       const storedToken = await AsyncStorage.getItem('userToken');
       const storedUser = await AsyncStorage.getItem('user');
+      const storedUserType = await AsyncStorage.getItem('userType');
       if (storedToken) {
         setToken(storedToken);
         if (storedUser) {
-          setUser(JSON.parse(storedUser));
+          try {
+            const parsed = JSON.parse(storedUser);
+            // Se o user salvo não tiver userType mas existir em AsyncStorage separadamente, mescla
+            if ((!parsed.userType || parsed.userType === undefined) && storedUserType) {
+              const merged = { ...parsed, userType: storedUserType };
+              setUser(merged);
+              await AsyncStorage.setItem('user', JSON.stringify(merged));
+            } else {
+              setUser(parsed);
+            }
+          } catch {
+            setUser(JSON.parse(storedUser));
+          }
+        } else if (storedUserType) {
+          // Se não houver user salvo mas existe userType separado, mantém para uso futuro
         }
         // Busca os dados mais recentes do usuário ao carregar o app
         // fetchAndUpdateUser(storedToken);

@@ -18,13 +18,14 @@ import { TextInputMask } from 'react-native-masked-text';
 import CustomSelect from '../../components/CustomSelect';
 import SuccessModal from '../../components/SuccessModal';
 import { useAuth } from '../../contexts/AuthContext';
+import { api } from '../../services/api';
 import { registerUser } from '../../services/auth';
 
 export default function RegisterSecondStepScreen() {
   const router = useRouter();
   const navigation = useNavigation();
   const params = useLocalSearchParams();
-  const { setGuest } = useAuth();
+  const { setGuest, signIn } = useAuth();
 
   // Estados dos campos
   const [city, setCity] = useState('');
@@ -216,10 +217,32 @@ export default function RegisterSecondStepScreen() {
         establishmentName: selectedRole === 'estabelecimento' ? establishmentName : undefined,
       });
 
-      // Salva o ID e tipo do usuário
+      // Espera que o backend retorne user + token. Se não retornar token, faz login de fallback.
       if (response?.user?.id) {
-        await AsyncStorage.setItem('userId', response.user.id);
+        await AsyncStorage.setItem('userId', String(response.user.id));
         await AsyncStorage.setItem('userType', String(selectedRole));
+      }
+
+      if (response?.token && response?.user) {
+        // Login imediato pós cadastro
+        await signIn({ ...response.user, userType: String(selectedRole) }, response.token);
+        setGuest(false);
+      } else {
+        // Fallback: tenta login manual se backend não deu token direto
+        try {
+          const loginRes = await api.post('/login', { email: String(email), password: String(password) });
+          if (loginRes?.data?.user && loginRes?.data?.token) {
+            await signIn(loginRes.data.user, loginRes.data.token);
+            // Garante persistência de userType caso login não traga
+            if (!loginRes.data.user.userType) {
+              const patchedUser = { ...loginRes.data.user, userType: String(selectedRole) };
+              await AsyncStorage.setItem('user', JSON.stringify(patchedUser));
+            }
+            setGuest(false);
+          }
+        } catch (e) {
+          // Silencia erro de fallback, usuário continuará não autenticado
+        }
       }
       
       setRegisterOutcome('success');
@@ -257,7 +280,7 @@ export default function RegisterSecondStepScreen() {
     
     setTimeout(() => {
       setIsClosingModal(false);
-      router.replace('/(tabs)/home');
+  router.replace('/(tabs)/home');
     }, 100);
   };
 
