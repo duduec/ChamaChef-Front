@@ -1171,8 +1171,9 @@ const styles = StyleSheet.create({
 	},
 	tagsContainer: {
 		alignSelf: 'stretch',
-		backgroundColor: '#2A2A2A',
-		paddingVertical: 8,
+		backgroundColor: '#2a2a2a',
+		paddingTop: 8,
+		paddingBottom: 4,
 		paddingHorizontal: 12,
 		borderRadius: 20,
 		marginTop: 10,
