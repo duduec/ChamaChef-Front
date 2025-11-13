@@ -3,7 +3,7 @@ import Octicons from '@expo/vector-icons/Octicons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Dimensions, Image, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Animated, Dimensions, Image, Modal, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { apiBaseUrl } from '../services/api';
 
 type InterestCard = {
@@ -37,6 +37,45 @@ function formatRelativeDate(isoDate: string) {
 export default function VagasScreen({ onBackPress }: { onBackPress?: () => void } = {}) {
   const router = useRouter();
   const [interests, setInterests] = useState<InterestCard[]>([]);
+  const [showReviewModal, setShowReviewModal] = useState(false);
+  const [selectedPayment, setSelectedPayment] = useState<string | null>(null);
+  const [rating, setRating] = useState<number>(0);
+  const submitAnim = useRef(new Animated.Value(0)).current;
+  const [showSubmit, setShowSubmit] = useState(false);
+  const canSubmit = !!(selectedPayment && rating > 0);
+
+  useEffect(() => {
+    if (canSubmit) {
+      setShowSubmit(true);
+      requestAnimationFrame(() => {
+        Animated.timing(submitAnim, {
+          toValue: 1,
+          duration: 220,
+          useNativeDriver: true,
+        }).start();
+      });
+    } else {
+      Animated.timing(submitAnim, {
+        toValue: 0,
+        duration: 180,
+        useNativeDriver: true,
+      }).start(({ finished }) => {
+        if (finished) setShowSubmit(false);
+      });
+    }
+  }, [canSubmit, submitAnim]);
+  const handleCloseModal = () => {
+    setSelectedPayment(null);
+    setRating(0);
+    setShowReviewModal(false);
+  };
+  const PAYMENT_OPTIONS = [
+    { key: 'pix', label: 'Pix' },
+    { key: 'cartao', label: 'Cartão' },
+    { key: 'dinheiro', label: 'Dinheiro' },
+    { key: 'outro', label: 'Outro' },
+    { key: 'aindaNaoRecebi', label: 'Ainda não recebi pagamento' },
+  ] as const;
 
   const TOP_TAGS = ['Concluídas', 'Interesses', 'Em andamento'] as const;
   const BOTTOM_TAG = 'Todas';
@@ -45,6 +84,16 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
   const [activeTag, setActiveTag] = useState<string>(BOTTOM_TAG);
   const tagAnimsRef = useRef<Record<string, Animated.Value>>(
     Object.fromEntries(ALL_TAGS.map((t) => [t, new Animated.Value(t === BOTTOM_TAG ? 1 : 0)])) as Record<string, Animated.Value>
+  );
+
+  // Animações para os círculos (radios) do método selecionado
+  const optionAnimsRef = useRef<Record<string, Animated.Value>>(
+    Object.fromEntries(PAYMENT_OPTIONS.map((o) => [o.key, new Animated.Value(0)])) as Record<string, Animated.Value>
+  );
+
+  // Animações para as estrelas
+  const starAnimsRef = useRef<Record<number, Animated.Value>>(
+    Object.fromEntries([1, 2, 3, 4, 5].map((i) => [i, new Animated.Value(1)])) as Record<number, Animated.Value>
   );
 
   // Carregar interesses do AsyncStorage
@@ -62,6 +111,35 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
   useEffect(() => {
     loadInterests();
   }, [loadInterests]);
+
+  // Atualiza animação quando troca a seleção
+  useEffect(() => {
+    PAYMENT_OPTIONS.forEach(({ key }) => {
+      Animated.timing(optionAnimsRef.current[key], {
+        toValue: selectedPayment === key ? 1 : 0,
+        duration: 200,
+        useNativeDriver: true,
+      }).start();
+    });
+  }, [selectedPayment]);
+
+  // Atualiza animação das estrelas quando troca rating
+  useEffect(() => {
+    [1, 2, 3, 4, 5].forEach((i) => {
+      Animated.sequence([
+        Animated.timing(starAnimsRef.current[i], {
+          toValue: rating >= i ? 1.2 : 1,
+          duration: 150,
+          useNativeDriver: true,
+        }),
+        Animated.timing(starAnimsRef.current[i], {
+          toValue: 1,
+          duration: 150,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    });
+  }, [rating]);
 
   // Largura fixa para todas as tags (3 por linha), considerando padding horizontal e espaçamento entre elas
   const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -179,7 +257,7 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
               <View style={styles.statusTag}>
                 <Text style={styles.statusTagText}>Interesses</Text>
               </View>
-              <TouchableOpacity style={styles.completeButton}>
+              <TouchableOpacity style={styles.completeButton} onPress={() => setShowReviewModal(true)}>
                 <Text style={styles.completeButtonText}>concluir</Text>
               </TouchableOpacity>
               <View style={styles.cardActions}>
@@ -202,6 +280,101 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
           </View>
         )}
       </ScrollView>
+
+      {/* Modal de Avaliação */}
+      <Modal
+        visible={showReviewModal}
+        animationType="slide"
+        transparent={false}
+        onRequestClose={handleCloseModal}
+      >
+        <SafeAreaView style={styles.modalContainer}>
+          <TouchableOpacity
+            style={styles.modalCloseButton}
+            onPress={handleCloseModal}
+          >
+            <Octicons name="x" size={28} color="#fff" />
+          </TouchableOpacity>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeaderBg} pointerEvents="none" />
+            <Text style={styles.modalTitle}>Avalie para concluirmos o contrato</Text>
+
+            <ScrollView style={styles.modalScroll} contentContainerStyle={styles.modalScrollContent} showsVerticalScrollIndicator={false}>
+              <View style={styles.detailsCard}>
+                <Text style={styles.detailsTitle}>Detalhes</Text>
+                <Text style={styles.detailsText}>Chef:</Text>
+                <Text style={styles.detailsText}>Cargo oferecido:</Text>
+                <Text style={styles.detailsText}>Data de inicio de contrato:</Text>
+              </View>
+
+              <View style={styles.paymentCard}>
+                <Text style={styles.paymentTitle}>Metodos de Pagamento</Text>
+                {PAYMENT_OPTIONS.map(({ key, label }) => {
+                  const anim = optionAnimsRef.current[key];
+                  const scale = anim.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] });
+                  return (
+                    <TouchableOpacity
+                      key={key}
+                      style={styles.optionRow}
+                      onPress={() => setSelectedPayment((prev) => (prev === key ? null : key))}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: selectedPayment === key }}
+                    >
+                      <Animated.View style={[styles.optionCircle, { transform: [{ scale }] }]}>
+                        <Animated.View style={[styles.optionInnerDot, { transform: [{ scale: anim }], opacity: anim }]} />
+                      </Animated.View>
+                      <Text style={styles.optionText}>{label}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
+              <View style={styles.ratingCard}>
+                <Text style={styles.ratingTitle}>Avaliar</Text>
+                <View style={styles.ratingStars}>
+                  {[1, 2, 3, 4, 5].map((i) => {
+                    const starAnim = starAnimsRef.current[i];
+                    return (
+                      <Animated.View key={i} style={{ transform: [{ scale: starAnim }] }}>
+                        <TouchableOpacity
+                          style={styles.starButton}
+                          onPress={() => setRating((prev) => (prev === i ? 0 : i))}
+                          accessibilityRole="button"
+                          accessibilityLabel={`${i} estrelas`}
+                          accessibilityState={{ selected: rating >= i }}
+                        >
+                          <Ionicons name={rating >= i ? 'star' : 'star-outline'} size={28} color="#F2C94C" />
+                        </TouchableOpacity>
+                      </Animated.View>
+                    );
+                  })}
+                </View>
+              </View>
+
+              {showSubmit && (
+                <Animated.View
+                  style={{
+                    opacity: submitAnim,
+                    transform: [
+                      { translateY: submitAnim.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) },
+                      { scale: submitAnim.interpolate({ inputRange: [0, 1], outputRange: [0.95, 1] }) },
+                    ],
+                  }}
+                >
+                  <TouchableOpacity
+                    style={styles.modalSubmitButton}
+                    onPress={() => setShowReviewModal(false)}
+                    accessibilityRole="button"
+                    accessibilityLabel="Concluir avaliação"
+                  >
+                    <Text style={styles.modalSubmitButtonText}>Concluir</Text>
+                  </TouchableOpacity>
+                </Animated.View>
+              )}
+            </ScrollView>
+          </View>
+        </SafeAreaView>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -400,5 +573,147 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '600',
+  },
+  modalContainer: {
+    flex: 1,
+    backgroundColor: '#1E1E1E',
+    paddingTop: 200,
+  },
+  modalCloseButton: {
+    position: 'absolute',
+    top: 60,
+    left: 20,
+    zIndex: 10,
+  },
+  modalTitle: {
+    color: '#FFFFFF',
+    fontSize: 20,
+    fontWeight: 'bold',
+    textAlign: 'center',
+    marginTop: 32,
+    paddingHorizontal: 20,
+    position: 'relative',
+    zIndex: 11,
+  },
+  modalContent: {
+    marginTop: 20,
+    flex: 1,
+  },
+  modalHeaderBg: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 100,
+    backgroundColor: '#1E1E1E',
+    zIndex: 9,
+  },
+  modalScroll: {
+    flex: 1,
+    position: 'relative',
+  },
+  modalScrollContent: {
+    paddingTop: 32,
+    paddingBottom: 24,
+  },
+  detailsCard: {
+    backgroundColor: '#2A2A2A',
+    borderRadius: 12,
+    padding: 20,
+    marginHorizontal: 20,
+    marginTop: 24,
+  },
+  detailsTitle: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 12,
+    textAlign: 'center',
+  },
+  detailsText: {
+    color: '#B0B0B0',
+    fontSize: 14,
+    marginBottom: 8,
+    fontWeight: '700',
+  },
+  paymentCard: {
+    backgroundColor: '#2A2A2A',
+    borderRadius: 12,
+    padding: 20,
+    marginHorizontal: 20,
+    marginTop: 16,
+  },
+  paymentTitle: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 12,
+    textAlign: 'center',
+  },
+  optionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 8,
+  },
+  optionCircle: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    marginRight: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  optionCircleSelected: {
+    backgroundColor: '#E76F51',
+    borderColor: '#E76F51',
+  },
+  optionInnerDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: '#E76F51',
+  },
+  optionText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  ratingCard: {
+    backgroundColor: '#2A2A2A',
+    borderRadius: 12,
+    padding: 20,
+    marginHorizontal: 20,
+    marginTop: 16,
+  },
+  ratingTitle: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 12,
+    textAlign: 'center',
+  },
+  ratingStars: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  starButton: {
+    paddingHorizontal: 6,
+    paddingVertical: 6,
+  },
+  modalSubmitButton: {
+    backgroundColor: '#FFFFFF',
+    paddingVertical: 12,
+    paddingHorizontal: 56,
+    borderRadius: 999,
+    alignSelf: 'center',
+    marginTop: 40,
+  },
+  modalSubmitButtonText: {
+    color: '#000000',
+    fontSize: 16,
+    fontWeight: '700',
   },
 });
