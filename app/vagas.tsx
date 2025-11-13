@@ -249,6 +249,7 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
                   const isOwn = isOwnById || isOwnByName;
 
                   const isEstab = interestUserType === 'ESTABELECIMENTO' || (!interestUserType && isOwn && currentType === 'ESTABELECIMENTO');
+                  const isContractor = interestUserType === 'CONTRATANTE' || (!interestUserType && isOwn && currentType === 'CONTRATANTE');
 
                   const rawPic = (interest as any)?.profilePicture as string | null | undefined;
                   const hasProfile = !!rawPic && rawPic.trim() !== '';
@@ -257,15 +258,23 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
                     return (
                       <Image
                         source={{ uri }}
-                        style={[styles.avatar, isEstab && styles.estabAvatarAdjust]}
+                        style={[
+                          styles.avatar,
+                          isEstab && styles.estabAvatarAdjust,
+                          isContractor && styles.contractorAvatarAdjust,
+                        ]}
                         resizeMode="cover"
                       />
                     );
                   }
                   return (
                     <Image
-                      source={isEstab ? require('../assets/images/3DESTABELECIMENTO.png') : require('../assets/images/3DCCHEF.png')}
-                      style={[styles.avatar, isEstab && styles.estabAvatarAdjust]}
+                      source={isEstab ? require('../assets/images/3DESTABELECIMENTO.png') : (isContractor ? require('../assets/images/3DMAO.png') : require('../assets/images/3DCCHEF.png'))}
+                      style={[
+                        styles.avatar,
+                        isEstab && styles.estabAvatarAdjust,
+                        isContractor && styles.contractorAvatarAdjust,
+                      ]}
                       resizeMode="cover"
                     />
                   );
@@ -551,6 +560,9 @@ const styles = StyleSheet.create({
   },
   estabAvatarAdjust: {
     transform: [{ translateX: 2 }, { scale: 1.06 }],
+  },
+  contractorAvatarAdjust: {
+    transform: [{ translateY: 2 }, { scale: 1.1 }],
   },
   completeButton: {
     position: 'absolute',
