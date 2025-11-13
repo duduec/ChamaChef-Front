@@ -951,6 +951,10 @@ useEffect(() => {
       ...prev,
       [postId]: [optimistic, ...(prev[postId] ?? [])],
     }));
+    setCommentCounts(prev => ({
+      ...prev,
+      [postId]: (prev[postId] ?? 0) + 1,
+    }));
     setCommentText('');
     try {
       await api.post(`/posts/${postId}/comments`, { userId: getUserId(), content: text });
