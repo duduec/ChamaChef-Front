@@ -361,7 +361,8 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   resultsList: {
-    paddingBottom: 40,
+    // Espaço extra para não cortar último usuário atrás da tab bar
+    paddingBottom: 140,
   },
   resultsCount: {
     color: '#B0B0B0',
