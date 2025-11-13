@@ -324,14 +324,15 @@ export default function PublicProfileScreen() {
               />
             ) : (
               <Image
-                source={
-                  profile?.userType === 'ESTABELECIMENTO'
-                    ? require('../../assets/images/3DESTABELECIMENTO.png')
-                    : require('../../assets/images/3DCCHEF.png')
-                }
+                source={(() => {
+                  if (profile?.userType === 'ESTABELECIMENTO') return require('../../assets/images/3DESTABELECIMENTO.png');
+                  if (profile?.userType === 'CONTRATANTE') return require('../../assets/images/3DMAO.png');
+                  return require('../../assets/images/3DCCHEF.png');
+                })()}
                 style={[
                   styles.avatar,
                   profile?.userType === 'ESTABELECIMENTO' && styles.estabAvatarAdjust,
+                  profile?.userType === 'CONTRATANTE' && styles.contractorAvatarAdjust,
                 ]}
                 resizeMode="cover"
               />
@@ -512,6 +513,9 @@ const styles = StyleSheet.create({
   },
   estabAvatarAdjust: {
     transform: [{ translateX: 2 }, { scale: 1.06 }],
+  },
+  contractorAvatarAdjust: {
+    transform: [{ translateY: 2 }, { scale: 1.1 }],
   },
   chatBar: {
     alignSelf: 'stretch',

@@ -1258,24 +1258,29 @@ useEffect(() => {
                     />
                   ) : (
                     <Image
-                      source={
-                        (
-                          post.user?.userType?.toUpperCase() === 'ESTABELECIMENTO'
-                          || (
-                            (!post.user?.userType || !post.user) &&
-                            (post.userId === user?.id || post.user?.id === user?.id) &&
-                            user?.userType?.toUpperCase() === 'ESTABELECIMENTO'
-                          )
-                        )
-                          ? require('../../assets/images/3DESTABELECIMENTO.png')
-                          : require('../../assets/images/3DCCHEF.png')
-                      }
+                      source={(() => {
+                        const isEstab = (
+                          post.user?.userType?.toUpperCase() === 'ESTABELECIMENTO' ||
+                          ((!post.user?.userType || !post.user) && (post.userId === user?.id || post.user?.id === user?.id) && user?.userType?.toUpperCase() === 'ESTABELECIMENTO')
+                        );
+                        const isContractor = (
+                          post.user?.userType?.toUpperCase() === 'CONTRATANTE' ||
+                          ((!post.user?.userType || !post.user) && (post.userId === user?.id || post.user?.id === user?.id) && user?.userType?.toUpperCase() === 'CONTRATANTE')
+                        );
+                        if (isEstab) return require('../../assets/images/3DESTABELECIMENTO.png');
+                        if (isContractor) return require('../../assets/images/3DMAO.png');
+                        return require('../../assets/images/3DCCHEF.png');
+                      })()}
                       style={[
                         styles.avatarImage,
                         (
                           post.user?.userType?.toUpperCase() === 'ESTABELECIMENTO' ||
                           ((!post.user?.userType || !post.user) && (post.userId === user?.id || post.user?.id === user?.id) && user?.userType?.toUpperCase() === 'ESTABELECIMENTO')
                         ) && styles.estabAvatarAdjust,
+                        (
+                          post.user?.userType?.toUpperCase() === 'CONTRATANTE' ||
+                          ((!post.user?.userType || !post.user) && (post.userId === user?.id || post.user?.id === user?.id) && user?.userType?.toUpperCase() === 'CONTRATANTE')
+                        ) && styles.contractorAvatarAdjust,
                       ]}
                     />
                   )}
@@ -1528,24 +1533,37 @@ useEffect(() => {
                                 c.userType?.toUpperCase() === 'ESTABELECIMENTO' ||
                                 (!c.userType && c.userName === (user?.name || 'Você') && user?.userType?.toUpperCase() === 'ESTABELECIMENTO')
                               ) && styles.estabAvatarAdjust,
+                              (
+                                c.userType?.toUpperCase() === 'CONTRATANTE' ||
+                                (!c.userType && c.userName === (user?.name || 'Você') && user?.userType?.toUpperCase() === 'CONTRATANTE')
+                              ) && styles.contractorAvatarAdjust,
                             ]} 
                           />
                         ) : (
                           <Image 
-                            source={
-                              (
+                            source={(() => {
+                              const isEstab = (
                                 c.userType?.toUpperCase() === 'ESTABELECIMENTO' ||
                                 (!c.userType && c.userName === (user?.name || 'Você') && user?.userType?.toUpperCase() === 'ESTABELECIMENTO')
-                              )
-                                ? require('../../assets/images/3DESTABELECIMENTO.png')
-                                : require('../../assets/images/3DCCHEF.png')
-                            } 
+                              );
+                              const isContractor = (
+                                c.userType?.toUpperCase() === 'CONTRATANTE' ||
+                                (!c.userType && c.userName === (user?.name || 'Você') && user?.userType?.toUpperCase() === 'CONTRATANTE')
+                              );
+                              if (isEstab) return require('../../assets/images/3DESTABELECIMENTO.png');
+                              if (isContractor) return require('../../assets/images/3DMAO.png');
+                              return require('../../assets/images/3DCCHEF.png');
+                            })()} 
                             style={[
                               styles.commentAvatar,
                               (
                                 c.userType?.toUpperCase() === 'ESTABELECIMENTO' ||
                                 (!c.userType && c.userName === (user?.name || 'Você') && user?.userType?.toUpperCase() === 'ESTABELECIMENTO')
                               ) && styles.estabAvatarAdjust,
+                              (
+                                c.userType?.toUpperCase() === 'CONTRATANTE' ||
+                                (!c.userType && c.userName === (user?.name || 'Você') && user?.userType?.toUpperCase() === 'CONTRATANTE')
+                              ) && styles.contractorAvatarAdjust,
                             ]} 
                           />
                         )}
@@ -1588,14 +1606,16 @@ useEffect(() => {
                       />
                     ) : (
                       <Image 
-                        source={
-                          user?.userType?.toUpperCase() === 'ESTABELECIMENTO'
-                            ? require('../../assets/images/3DESTABELECIMENTO.png')
-                            : require('../../assets/images/3DCCHEF.png')
-                        }
+                        source={(() => {
+                          const ut = user?.userType?.toUpperCase();
+                          if (ut === 'ESTABELECIMENTO') return require('../../assets/images/3DESTABELECIMENTO.png');
+                          if (ut === 'CONTRATANTE') return require('../../assets/images/3DMAO.png');
+                          return require('../../assets/images/3DCCHEF.png');
+                        })()}
                         style={[
                           styles.commentInputAvatar,
                           user?.userType?.toUpperCase() === 'ESTABELECIMENTO' && styles.estabAvatarAdjust,
+                          user?.userType?.toUpperCase() === 'CONTRATANTE' && styles.contractorAvatarAdjust,
                         ]} 
                       />
                     )}
@@ -1870,6 +1890,9 @@ const styles = StyleSheet.create({
   estabAvatarAdjust: {
     transform: [{ translateX: 2 }, { scale: 1.06 }],
   },
+  contractorAvatarAdjust: {
+    transform: [{ translateY: 2 }, { scale: 1.1 }],
+  },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -1920,6 +1943,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     marginRight: 10,
     marginTop: 0,
+    overflow: 'hidden',
   },
   name: {
     fontWeight: 'bold',
@@ -2081,12 +2105,14 @@ const styles = StyleSheet.create({
     height: 28,
     borderRadius: 14,
     marginRight: 8,
+    overflow: 'hidden',
   },
   commentInputAvatar: {
     width: 32,
     height: 32,
     borderRadius: 16,
     marginRight: 8,
+    overflow: 'hidden',
   },
   commentUserName: {
     color: '#fff',

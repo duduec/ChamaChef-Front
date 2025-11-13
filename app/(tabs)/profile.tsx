@@ -324,14 +324,15 @@ export default function ProfileScreen() {
 					) : (
 						<View style={styles.avatarPlaceholder}>
 							<Image
-								source={
-									userType === 'ESTABELECIMENTO'
-									? require('../../assets/images/3DESTABELECIMENTO.png')
-									: require('../../assets/images/3DCCHEF.png')
-								}
+								source={(() => {
+									if (userType === 'ESTABELECIMENTO') return require('../../assets/images/3DESTABELECIMENTO.png');
+									if (userType === 'CONTRATANTE') return require('../../assets/images/3DMAO.png');
+									return require('../../assets/images/3DCCHEF.png');
+								})()}
 								style={[
 									styles.avatar,
 									userType === 'ESTABELECIMENTO' && styles.estabAvatarAdjust,
+									userType === 'CONTRATANTE' && styles.contractorAvatarAdjust,
 								]}
 								resizeMode="cover"
 							/>
@@ -547,14 +548,15 @@ export default function ProfileScreen() {
 								<Image source={{ uri: profilePicture }} style={styles.profileThumbnail} resizeMode="cover" />
 							) : (
 								<Image 
-									source={
-										userType === 'ESTABELECIMENTO'
-											? require('../../assets/images/3DESTABELECIMENTO.png')
-											: require('../../assets/images/3DCCHEF.png')
-									} 
+									source={(() => {
+										if (userType === 'ESTABELECIMENTO') return require('../../assets/images/3DESTABELECIMENTO.png');
+										if (userType === 'CONTRATANTE') return require('../../assets/images/3DMAO.png');
+										return require('../../assets/images/3DCCHEF.png');
+									})()}
 									style={[
 										styles.profileThumbnail,
 										userType === 'ESTABELECIMENTO' && styles.estabAvatarAdjust,
+										userType === 'CONTRATANTE' && styles.contractorAvatarAdjust,
 									]} 
 									resizeMode="cover" 
 								/>
@@ -1479,4 +1481,7 @@ const styles = StyleSheet.create({
 	photoOptionCancelText: {
 		color: '#888888',
 	},
+    contractorAvatarAdjust: {
+        transform: [{ translateY: 2 }, { scale: 1.1 }],
+    },
 });

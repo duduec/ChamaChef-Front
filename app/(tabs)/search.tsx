@@ -216,14 +216,15 @@ export default function SearchScreen() {
         <Image source={{ uri: resolveAvatarUri(item.profilePicture) ?? undefined }} style={styles.resultAvatar} />
                   ) : (
                     <Image
-                      source={
-                        item.userType === 'ESTABELECIMENTO'
-                          ? require('../../assets/images/3DESTABELECIMENTO.png')
-                          : require('../../assets/images/3DCCHEF.png')
-                      }
+                      source={(() => {
+                        if (item.userType === 'ESTABELECIMENTO') return require('../../assets/images/3DESTABELECIMENTO.png');
+                        if (item.userType === 'CONTRATANTE') return require('../../assets/images/3DMAO.png');
+                        return require('../../assets/images/3DCCHEF.png');
+                      })()}
                       style={[
                         styles.resultAvatar,
                         item.userType === 'ESTABELECIMENTO' && styles.estabAvatarAdjust,
+                        item.userType === 'CONTRATANTE' && styles.contractorAvatarAdjust,
                       ]}
                     />
                   )}
@@ -348,6 +349,9 @@ const styles = StyleSheet.create({
   },
   estabAvatarAdjust: {
     transform: [{ translateX: 2 }, { scale: 1.06 }],
+  },
+  contractorAvatarAdjust: {
+    transform: [{ translateY: 2 }, { scale: 1.1 }],
   },
   header: {
     marginTop: 12,
