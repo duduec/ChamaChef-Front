@@ -943,9 +943,10 @@ useEffect(() => {
     const postId = currentCommentsPostId;
     const optimistic: Comment = {
       id: `${Date.now()}`,
-      userName: 'Você',
+      userName: user?.name || 'Você',
       text,
       createdAt: new Date().toISOString(),
+      userProfilePicture: user?.profilePicture || null,
     };
     setCommentsByPost(prev => ({
       ...prev,
