@@ -3,20 +3,20 @@ import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import {
-    ActivityIndicator,
-    Animated,
-    Easing,
-    Image,
-    KeyboardAvoidingView,
-    Modal,
-    Platform,
-    SafeAreaView,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+	ActivityIndicator,
+	Animated,
+	Easing,
+	Image,
+	KeyboardAvoidingView,
+	Modal,
+	Platform,
+	SafeAreaView,
+	ScrollView,
+	StyleSheet,
+	Text,
+	TextInput,
+	TouchableOpacity,
+	View,
 } from 'react-native';
 import { useAuth } from '../../contexts/AuthContext';
 import { api } from '../../services/api';
@@ -302,6 +302,19 @@ export default function ProfileScreen() {
 		<SafeAreaView style={styles.container}>
 			<View style={styles.bannerWrapper}>
 				<Image source={{ uri: coverPicture || 'https://via.placeholder.com/1200x400/264653/ffffff?text=Banner' }} style={styles.banner} resizeMode="cover" />
+				<TouchableOpacity
+					style={styles.editIconOverBanner}
+					onPress={() => {
+						setBioDraft(bio);
+						setCityDraft(city);
+						setSelectedTags(new Set(tags));
+						setModalVisible(true);
+					}}
+					accessibilityLabel="Editar perfil"
+					accessibilityRole="button"
+				>
+					<Ionicons name="pencil" size={24} color="#E76F51" />
+				</TouchableOpacity>
 			</View>
 
 			<View style={styles.profileWrapper}>
@@ -319,40 +332,37 @@ export default function ProfileScreen() {
 					)}
 				</View>
 
-				<View style={styles.infoContainer}>
-					<Text style={styles.title}>{displayName?.trim().length ? displayName : 'Nome do Usuário'}</Text>
-
-					{/* idade e cidade (placeholders — serão preenchidos pela API) */}
-					<View style={styles.metaRow}>
-						<Text style={styles.metaText}>{age}</Text>
-						<Text style={styles.metaSeparator}>•</Text>
-						<Text style={styles.metaText}>{city}</Text>
-					</View>
-
-					{/* badge de tipo de perfil */}
+			<View style={styles.infoContainer}>
+				<Text style={styles.title}>{displayName?.trim().length ? displayName : 'Nome do Usuário'}</Text>
+				
+				{/* tag, idade e cidade na mesma linha */}
+				<View style={styles.metaRow}>
 					{derivedUserType ? (
-						<View style={styles.userTypeBadge}>
-							<Text style={styles.userTypeBadgeText}>{formatUserType(derivedUserType)}</Text>
-						</View>
+						<>
+							<View style={styles.resultChip}>
+								<Text style={styles.resultChipText}>{formatUserType(derivedUserType)}</Text>
+							</View>
+							<Text style={styles.metaSeparator}>•</Text>
+						</>
 					) : null}
+					{age && (
+						<>
+							<Text style={styles.metaText}>{age}</Text>
+							<Text style={styles.metaSeparator}>•</Text>
+						</>
+					)}
+					<Text style={styles.metaText}>{city}</Text>
+				</View>
 
-					{/* biografia (exibida apenas se preenchida) */}
+				{/* divisor */}
+				<View style={styles.divider} />
+
+				{/* biografia (exibida apenas se preenchida) */}
 					{bio?.trim().length > 0 ? (
 						<Text style={styles.bio}>{bio}</Text>
 					) : null}
 
-					{/* botão Editar Perfil agora inicializa rascunho e abre modal */}
-					<TouchableOpacity
-						style={styles.editButton}
-						onPress={() => {
-							setBioDraft(bio);
-							setCityDraft(city);
-							setSelectedTags(new Set(tags));
-							setModalVisible(true);
-						}}
-					>
-						<Text style={styles.editButtonText}>Editar Perfil</Text>
-					</TouchableOpacity>
+					{/* ...existing code... */}
 
 					{/* container de tags só aparece quando houver tags */}
 					{tags.length > 0 && (
@@ -375,7 +385,7 @@ export default function ProfileScreen() {
 						<Text style={styles.recentTitle}>Recentes</Text>
 						{/* mensagem centralizada no meio do bloco */}
 						<View style={styles.recentCenterOverlay} pointerEvents="none">
-							<Text style={styles.recentEmptyText}>Ainda não há itens no cardápio.</Text>
+							<Text style={styles.recentEmptyText}>Ainda não há trabalhos recentes.</Text>
 						</View>
 						<View style={styles.recentBody}>
 							<TouchableOpacity
@@ -392,8 +402,7 @@ export default function ProfileScreen() {
 
 				</View>
 
-				{/* divisor e título Publicações (após o input de mensagem) */}
-				<View style={styles.divider} />
+				{/* título Publicações */}
 				<View style={styles.publicationsHeader}>
 					<Text style={styles.publicationsTitle}>Publicações</Text>
 					{loading ? (
@@ -703,6 +712,7 @@ const styles = StyleSheet.create({
 		width: '100%',
 		height: 140,
 		backgroundColor: '#2a2a2a',
+		position: 'relative',
 	},
 	banner: {
 		width: '100%',
@@ -744,19 +754,22 @@ const styles = StyleSheet.create({
 		width: '100%',
 		paddingHorizontal: 20,
 	},
-	userTypeBadge: {
-		marginTop: 8,
-		backgroundColor: '#FFFFFF',
-		paddingHorizontal: 12,
-		paddingVertical: 6,
-		borderRadius: 999,
-		alignSelf: 'center',
-	},
-	userTypeBadgeText: {
-		color: '#000000',
-		fontSize: 12,
-		fontWeight: '600',
-	},
+	   resultChip: {
+		   paddingHorizontal: 8,
+		   paddingVertical: 2,
+		   backgroundColor: '#3A3A3A',
+		   borderRadius: 999,
+		   alignSelf: 'center',
+		   minHeight: 22,
+		   justifyContent: 'center',
+	   },
+	   resultChipText: {
+		   color: '#CCCCCC',
+		   fontSize: 12,
+		   fontWeight: '400',
+		   textAlignVertical: 'center',
+		   textAlign: 'center',
+	   },
 	metaRow: {
 		flexDirection: 'row',
 		alignItems: 'center',
@@ -794,19 +807,37 @@ const styles = StyleSheet.create({
 		textAlign: 'center',
 		marginBottom: 12,
 	},
-	editButton: {
-		backgroundColor: '#FFFFFF',
-		paddingHorizontal: 12,
-		paddingVertical: 8,
-		borderRadius: 20,
-		width: '40%',
-		alignItems: 'center',
-		marginTop: 16,
+	editIconButton: {
+		display: 'none',
 	},
-	editButtonText: {
-		color: '#000000',           
-		fontWeight: '700',
-		fontSize: 14,
+	editIconAbsoluteContainer: {
+		display: 'none',
+	},
+	editIconOverBanner: {
+		position: 'absolute',
+		top: 8,
+		right: 16,
+		backgroundColor: 'rgba(255,255,255,0.08)',
+		borderRadius: 16,
+		padding: 6,
+		zIndex: 20,
+		alignItems: 'center',
+		justifyContent: 'center',
+		elevation: 4,
+	},
+	editIconInline: {
+		display: 'none',
+	},
+	editIconTopRight: {
+		position: 'absolute',
+		top: 0,
+		right: 0,
+		backgroundColor: 'rgba(255,255,255,0.08)',
+		borderRadius: 16,
+		padding: 6,
+		zIndex: 10,
+		alignItems: 'center',
+		justifyContent: 'center',
 	},
 
 	modalOverlay: {
@@ -927,15 +958,15 @@ const styles = StyleSheet.create({
 		marginVertical: 8,
 	},
 	publicationsHeader: {
-		marginTop: 18,
+		marginTop: 32,
 		marginHorizontal: 16,
 		flexDirection: 'row',
 		alignItems: 'center',
 		position: 'relative',
 	},
 	publicationsTitle: {
-		color: '#FFFFFF',
-		fontSize: 18,
+		color: '#F5F5F5',
+		fontSize: 15,
 		fontWeight: '700',
 		textAlign: 'center',
 		width: '100%',
