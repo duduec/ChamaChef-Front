@@ -244,12 +244,15 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
                   />
                 ) : (
                   <Image
-                    source={
-                      interest.userType === 'ESTABELECIMENTO'
-                        ? require('../assets/images/3DESTABELECIMENTO.png')
-                        : require('../assets/images/3DCCHEF.png')
-                    }
-                    style={styles.avatar}
+                      source={
+                        interest.userType === 'ESTABELECIMENTO'
+                          ? require('../assets/images/3DESTABELECIMENTO.png')
+                          : require('../assets/images/3DCCHEF.png')
+                      }
+                      style={[
+                        styles.avatar,
+                        interest.userType === 'ESTABELECIMENTO' && styles.estabAvatarAdjust,
+                      ]}
                   />
                 )}
                 <View style={styles.cardInfo}>
@@ -530,6 +533,9 @@ const styles = StyleSheet.create({
     color: '#D0D0D0',
     fontSize: 14,
     lineHeight: 20,
+  },
+  estabAvatarAdjust: {
+    transform: [{ translateX: 2 }, { scale: 1.06 }],
   },
   completeButton: {
     position: 'absolute',

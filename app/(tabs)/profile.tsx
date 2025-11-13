@@ -326,10 +326,13 @@ export default function ProfileScreen() {
 							<Image
 								source={
 									userType === 'ESTABELECIMENTO'
-										? require('../../assets/images/3DESTABELECIMENTO.png')
-										: require('../../assets/images/3DCCHEF.png')
+									? require('../../assets/images/3DESTABELECIMENTO.png')
+									: require('../../assets/images/3DCCHEF.png')
 								}
-								style={styles.avatar}
+								style={[
+									styles.avatar,
+									userType === 'ESTABELECIMENTO' && styles.estabAvatarAdjust,
+								]}
 								resizeMode="cover"
 							/>
 						</View>
@@ -549,7 +552,10 @@ export default function ProfileScreen() {
 											? require('../../assets/images/3DESTABELECIMENTO.png')
 											: require('../../assets/images/3DCCHEF.png')
 									} 
-									style={styles.profileThumbnail} 
+									style={[
+										styles.profileThumbnail,
+										userType === 'ESTABELECIMENTO' && styles.estabAvatarAdjust,
+									]} 
 									resizeMode="cover" 
 								/>
 							)}
@@ -717,6 +723,12 @@ const styles = StyleSheet.create({
 	container: {
 		flex: 1,
 		backgroundColor: '#1E1E1E',
+	},
+	estabAvatarShift: {
+		transform: [{ translateX: 2 }],
+	},
+	estabAvatarAdjust: {
+		transform: [{ translateX: 2 }, { scale: 1.06 }],
 	},
 	bannerWrapper: {
 		width: '100%',

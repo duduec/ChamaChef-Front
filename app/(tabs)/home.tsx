@@ -1260,7 +1260,13 @@ useEffect(() => {
                           ? require('../../assets/images/3DESTABELECIMENTO.png')
                           : require('../../assets/images/3DCCHEF.png')
                       }
-                      style={styles.avatarImage}
+                      style={[
+                        styles.avatarImage,
+                        (
+                          post.user?.userType?.toUpperCase() === 'ESTABELECIMENTO' ||
+                          ((!post.user?.userType || !post.user) && (post.userId === user?.id || post.user?.id === user?.id) && user?.userType?.toUpperCase() === 'ESTABELECIMENTO')
+                        ) && styles.estabAvatarAdjust,
+                      ]}
                     />
                   )}
                 </TouchableOpacity>
@@ -1558,7 +1564,10 @@ useEffect(() => {
                             ? require('../../assets/images/3DESTABELECIMENTO.png')
                             : require('../../assets/images/3DCCHEF.png')
                         }
-                        style={styles.commentInputAvatar} 
+                        style={[
+                          styles.commentInputAvatar,
+                          user?.userType?.toUpperCase() === 'ESTABELECIMENTO' && styles.estabAvatarAdjust,
+                        ]} 
                       />
                     )}
                     <TextInput
@@ -1825,6 +1834,12 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#1E1E1E',
     paddingTop: 96, 
+  },
+  estabAvatarShift: {
+    transform: [{ translateX: 2 }],
+  },
+  estabAvatarAdjust: {
+    transform: [{ translateX: 2 }, { scale: 1.06 }],
   },
   header: {
     flexDirection: 'row',

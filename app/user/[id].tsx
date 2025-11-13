@@ -329,7 +329,10 @@ export default function PublicProfileScreen() {
                     ? require('../../assets/images/3DESTABELECIMENTO.png')
                     : require('../../assets/images/3DCCHEF.png')
                 }
-                style={styles.avatar}
+                style={[
+                  styles.avatar,
+                  profile?.userType === 'ESTABELECIMENTO' && styles.estabAvatarAdjust,
+                ]}
                 resizeMode="cover"
               />
             )}
@@ -503,6 +506,12 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#1E1E1E',
+  },
+  estabAvatarShift: {
+    transform: [{ translateX: 2 }],
+  },
+  estabAvatarAdjust: {
+    transform: [{ translateX: 2 }, { scale: 1.06 }],
   },
   chatBar: {
     alignSelf: 'stretch',
