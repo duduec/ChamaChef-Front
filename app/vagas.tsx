@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import React, { useRef, useState } from 'react';
 import { Animated, Dimensions, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
-export default function VagasScreen() {
+export default function VagasScreen({ onBackPress }: { onBackPress?: () => void } = {}) {
   const router = useRouter();
 
   const TOP_TAGS = ['Concluídas', 'Interesses', 'Em andamento'] as const;
@@ -46,7 +46,7 @@ export default function VagasScreen() {
       {/* Botão de voltar igual ao da tela de planos */}
       <TouchableOpacity
         style={styles.backButton}
-        onPress={() => router.replace('/(tabs)/home')}
+        onPress={() => onBackPress ? onBackPress() : router.replace('/(tabs)/home')}
         accessibilityRole="button"
         accessibilityLabel="Voltar para a Home"
       >

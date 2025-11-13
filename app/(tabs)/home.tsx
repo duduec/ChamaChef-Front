@@ -25,6 +25,9 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { ThemedRefreshControl } from '../../components/ThemedRefreshControl';
 import { useAuth } from '../../contexts/AuthContext';
 import { api, apiBaseUrl } from '../../services/api';
+import PlansScreen from '../plans';
+import SettingsScreen from '../settings';
+import VagasScreen from '../vagas';
 //const { isGuest, user }: any = useAuth();
 
 // Tipagem mínima local para os posts usados na Home
@@ -75,6 +78,12 @@ export default function HomeScreen() {
   const notifShakeAnim = React.useRef(new RNAnimated.Value(0)).current;
   const [bellColor, setBellColor] = useState('#fff');
   const [showModal, setShowModal] = useState(false);
+  const [showPlansModal, setShowPlansModal] = useState(false);
+  const [showVagasModal, setShowVagasModal] = useState(false);
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [plansModalAnim] = useState(new RNAnimated.Value(0));
+  const [vagasModalAnim] = useState(new RNAnimated.Value(0));
+  const [settingsModalAnim] = useState(new RNAnimated.Value(0));
   const [loading, setLoading] = useState(false);
   const [userLikes, setUserLikes] = useState<{ [postId: string]: boolean }>({});
   const [likeCounts, setLikeCounts] = useState<{ [postId: string]: number }>({});
@@ -108,6 +117,14 @@ export default function HomeScreen() {
     };
     loadUserId();
   }, []);
+
+  useEffect(() => {
+    console.log('Estado dos modais:', {
+      showPlansModal,
+      showVagasModal,
+      showSettingsModal,
+    });
+  }, [showPlansModal, showVagasModal, showSettingsModal]);
 
   const getUserId = (): string => (userId || '') as string;
 
@@ -338,6 +355,52 @@ useEffect(() => {
   }, [fetchPosts]);
 
   // Ícone custom removido: animação não é mais necessária
+
+  // Handlers para abrir modais de telas
+  const handleOpenPlansModal = () => {
+    console.log('handleOpenPlansModal chamado');
+    handleCloseMenu();
+    setTimeout(() => {
+      setShowPlansModal(true);
+      plansModalAnim.setValue(0);
+      RNAnimated.timing(plansModalAnim, {
+        toValue: 1,
+        duration: 350,
+        useNativeDriver: true,
+        easing: Easing.out(Easing.ease),
+      }).start();
+    }, 200);
+  };
+
+  const handleOpenVagasModal = () => {
+    console.log('handleOpenVagasModal chamado');
+    handleCloseMenu();
+    setTimeout(() => {
+      setShowVagasModal(true);
+      vagasModalAnim.setValue(0);
+      RNAnimated.timing(vagasModalAnim, {
+        toValue: 1,
+        duration: 350,
+        useNativeDriver: true,
+        easing: Easing.out(Easing.ease),
+      }).start();
+    }, 200);
+  };
+
+  const handleOpenSettingsModal = () => {
+    console.log('handleOpenSettingsModal chamado');
+    handleCloseMenu();
+    setTimeout(() => {
+      setShowSettingsModal(true);
+      settingsModalAnim.setValue(0);
+      RNAnimated.timing(settingsModalAnim, {
+        toValue: 1,
+        duration: 350,
+        useNativeDriver: true,
+        easing: Easing.out(Easing.ease),
+      }).start();
+    }, 200);
+  };
 
   // Ao abrir o menu: anima modal, depois anima menu
   const handleMenuPress = () => {
@@ -844,9 +907,10 @@ useEffect(() => {
   }, [navigation, fetchPosts]);
 
   return (
-    <View style={styles.container}>
-      {/* Header sempre visível, acima de tudo */}
-      <View style={styles.headerAbsolute}>
+    <>
+      <View style={styles.container}>
+        {/* Header sempre visível, acima de tudo */}
+        <View style={styles.headerAbsolute}>
         <TouchableOpacity
           onPress={handleMenuPress}
           style={[{ zIndex: 10 }, styles.menuIconMargin]}
@@ -898,21 +962,21 @@ useEffect(() => {
               </View>
               {/* Itens do menu */}
               <View style={[styles.menuBoxFull, { paddingTop: 96 + 56 }]}>
-                <TouchableOpacity style={styles.menuItem} onPress={() => { router.push('/vagas'); handleCloseMenu(); }}>
+                <TouchableOpacity style={styles.menuItem} onPress={handleOpenVagasModal}>
                   <View style={styles.menuItemRow}>
                     <Feather name="briefcase" size={22} color="#fff" style={styles.menuItemIcon} />
                     <Text style={styles.menuItemText}>Vagas</Text>
                   </View>
                 </TouchableOpacity>
                 <View style={styles.menuItemSeparator} />
-                <TouchableOpacity style={styles.menuItem} onPress={() => { router.push('/plans'); handleCloseMenu(); }}>
+                <TouchableOpacity style={styles.menuItem} onPress={handleOpenPlansModal}>
                   <View style={styles.menuItemRow}>
                     <Feather name="credit-card" size={22} color="#fff" style={styles.menuItemIcon} />
                     <Text style={styles.menuItemText}>Planos</Text>
                   </View>
                 </TouchableOpacity>
                 <View style={styles.menuItemSeparator} />
-                <TouchableOpacity style={styles.menuItem} onPress={() => { router.push('/settings'); handleCloseMenu(); }}>
+                <TouchableOpacity style={styles.menuItem} onPress={handleOpenSettingsModal}>
                   <View style={styles.menuItemRow}>
                     <Feather name="settings" size={22} color="#fff" style={styles.menuItemIcon} />
                     <Text style={styles.menuItemText}>Configurações</Text>
@@ -1380,7 +1444,92 @@ useEffect(() => {
           </KeyboardAvoidingView>
         </Modal>
       )}
-    </View>
+      </View>
+
+      {/* Modal de Planos */}
+      {showPlansModal && (
+        <RNAnimated.View style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: '#1E1E1E',
+          zIndex: 20000,
+          transform: [{
+            translateX: plansModalAnim.interpolate({
+              inputRange: [0, 1],
+              outputRange: [400, 0],
+            }),
+          }],
+        }}>
+          <PlansScreen onBackPress={() => {
+            RNAnimated.timing(plansModalAnim, {
+              toValue: 0,
+              duration: 350,
+              useNativeDriver: true,
+              easing: Easing.in(Easing.ease),
+            }).start(() => setShowPlansModal(false));
+          }} />
+        </RNAnimated.View>
+      )}
+
+      {/* Modal de Vagas */}
+      {showVagasModal && (
+        <RNAnimated.View style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: '#1E1E1E',
+          zIndex: 20000,
+          transform: [{
+            translateX: vagasModalAnim.interpolate({
+              inputRange: [0, 1],
+              outputRange: [400, 0],
+            }),
+          }],
+        }}>
+          <VagasScreen onBackPress={() => {
+            RNAnimated.timing(vagasModalAnim, {
+              toValue: 0,
+              duration: 350,
+              useNativeDriver: true,
+              easing: Easing.in(Easing.ease),
+            }).start(() => setShowVagasModal(false));
+          }} />
+        </RNAnimated.View>
+      )}
+
+      {/* Modal de Configurações */}
+      {showSettingsModal && (
+        <RNAnimated.View style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: '#1E1E1E',
+          zIndex: 20000,
+          transform: [{
+            translateX: settingsModalAnim.interpolate({
+              inputRange: [0, 1],
+              outputRange: [400, 0],
+            }),
+          }],
+        }}>
+          <SettingsScreen onBackPress={() => {
+            RNAnimated.timing(settingsModalAnim, {
+              toValue: 0,
+              duration: 350,
+              useNativeDriver: true,
+              easing: Easing.in(Easing.ease),
+            }).start(() => setShowSettingsModal(false));
+          }} />
+        </RNAnimated.View>
+      )}
+    </>
   );
 }
 

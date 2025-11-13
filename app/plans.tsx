@@ -5,7 +5,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Dimensions, Modal, SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import SuccessModal from '../components/SuccessModal';
 
-export default function PlansScreen() {
+export default function PlansScreen({ onBackPress }: { onBackPress?: () => void } = {}) {
   const router = useRouter();
   const { height: SCREEN_HEIGHT } = Dimensions.get('window');
   const [cardsHeight, setCardsHeight] = useState(0);
@@ -43,7 +43,7 @@ export default function PlansScreen() {
       {/* Botão de voltar igual ao da tela de registro */}
       <TouchableOpacity
         style={styles.backButton}
-        onPress={() => router.replace('/(tabs)/home')}
+        onPress={() => onBackPress ? onBackPress() : router.replace('/(tabs)/home')}
         accessibilityRole="button"
         accessibilityLabel="Voltar para a Home"
       >

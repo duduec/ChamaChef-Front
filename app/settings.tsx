@@ -4,13 +4,17 @@ import { useRouter } from 'expo-router';
 import React from 'react';
 import { SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
-export default function SettingsScreen() {
+export default function SettingsScreen({ onBackPress }: { onBackPress?: () => void } = {}) {
   const router = useRouter();
   // Espaçamentos visuais: primeiro item logo abaixo do título; último mais afastado
 
   const handleBack = () => {
     // Mantém o padrão usado em Plans: voltar para Home das tabs
-    router.replace('/(tabs)/home');
+    if (onBackPress) {
+      onBackPress();
+    } else {
+      router.replace('/(tabs)/home');
+    }
   };
 
   return (
