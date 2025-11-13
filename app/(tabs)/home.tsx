@@ -1047,26 +1047,53 @@ useEffect(() => {
               </View>
               {/* Itens do menu */}
               <View style={[styles.menuBoxFull, { paddingTop: 96 + 56 }]}>
-                <TouchableOpacity style={styles.menuItem} onPress={handleOpenVagasModal}>
-                  <View style={styles.menuItemRow}>
-                    <Feather name="briefcase" size={22} color="#fff" style={styles.menuItemIcon} />
-                    <Text style={styles.menuItemText}>Vagas</Text>
+                {isGuest ? (
+                  <View style={[styles.menuItem, { opacity: 0.4 }]}>
+                    <View style={styles.menuItemRow}>
+                      <Feather name="briefcase" size={22} color="#888888" style={styles.menuItemIcon} />
+                      <Text style={[styles.menuItemText, { color: '#888888' }]}>Vagas</Text>
+                    </View>
                   </View>
-                </TouchableOpacity>
+                ) : (
+                  <TouchableOpacity style={styles.menuItem} onPress={handleOpenVagasModal}>
+                    <View style={styles.menuItemRow}>
+                      <Feather name="briefcase" size={22} color="#fff" style={styles.menuItemIcon} />
+                      <Text style={styles.menuItemText}>Vagas</Text>
+                    </View>
+                  </TouchableOpacity>
+                )}
                 <View style={styles.menuItemSeparator} />
-                <TouchableOpacity style={styles.menuItem} onPress={handleOpenPlansModal}>
-                  <View style={styles.menuItemRow}>
-                    <Feather name="credit-card" size={22} color="#fff" style={styles.menuItemIcon} />
-                    <Text style={styles.menuItemText}>Planos</Text>
+                {isGuest ? (
+                  <View style={[styles.menuItem, { opacity: 0.4 }]}>
+                    <View style={styles.menuItemRow}>
+                      <Feather name="credit-card" size={22} color="#888888" style={styles.menuItemIcon} />
+                      <Text style={[styles.menuItemText, { color: '#888888' }]}>Planos</Text>
+                    </View>
                   </View>
-                </TouchableOpacity>
+                ) : (
+                  <TouchableOpacity style={styles.menuItem} onPress={handleOpenPlansModal}>
+                    <View style={styles.menuItemRow}>
+                      <Feather name="credit-card" size={22} color="#fff" style={styles.menuItemIcon} />
+                      <Text style={styles.menuItemText}>Planos</Text>
+                    </View>
+                  </TouchableOpacity>
+                )}
                 <View style={styles.menuItemSeparator} />
-                <TouchableOpacity style={styles.menuItem} onPress={handleOpenSettingsModal}>
-                  <View style={styles.menuItemRow}>
-                    <Feather name="settings" size={22} color="#fff" style={styles.menuItemIcon} />
-                    <Text style={styles.menuItemText}>Configurações</Text>
+                {isGuest ? (
+                  <View style={[styles.menuItem, { opacity: 0.4 }]}>
+                    <View style={styles.menuItemRow}>
+                      <Feather name="settings" size={22} color="#888888" style={styles.menuItemIcon} />
+                      <Text style={[styles.menuItemText, { color: '#888888' }]}>Configurações</Text>
+                    </View>
                   </View>
-                </TouchableOpacity>
+                ) : (
+                  <TouchableOpacity style={styles.menuItem} onPress={handleOpenSettingsModal}>
+                    <View style={styles.menuItemRow}>
+                      <Feather name="settings" size={22} color="#fff" style={styles.menuItemIcon} />
+                      <Text style={styles.menuItemText}>Configurações</Text>
+                    </View>
+                  </TouchableOpacity>
+                )}
                 <View style={styles.menuItemSeparator} />
                 <TouchableOpacity style={styles.menuItem} onPress={() => { router.replace('/'); handleCloseMenu(); }}>
                   <View style={styles.menuItemRow}>

@@ -1,14 +1,14 @@
 import Octicons from '@expo/vector-icons/Octicons';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useRef, useState } from 'react';
 import {
-  Animated,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
+    Animated,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
 } from 'react-native';
 import SuccessModal from '../components/SuccessModal';
 import { useAuth } from '../contexts/AuthContext';
@@ -265,11 +265,16 @@ export default function LoginScreen() {
 
   return (
     <View style={styles.container}>
-      <TouchableOpacity style={styles.backButton} onPress={() => router.replace('/')}> 
-        <Octicons name="chevron-left" size={30} color="#fff" />
-      </TouchableOpacity>
-      <Text style={styles.title}>Olá, Chef!</Text>
-      <View style={styles.formContainer}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        scrollEnabled={false}
+      >
+        <TouchableOpacity style={styles.backButton} onPress={() => router.replace('/')}> 
+          <Octicons name="chevron-left" size={30} color="#fff" />
+        </TouchableOpacity>
+        <Text style={styles.title}>Olá, Chef!</Text>
+        <View style={styles.formContainer}>
         {/* Campo Email */}
         <View style={styles.inputWrapper}>
           <TextInput
@@ -357,12 +362,13 @@ export default function LoginScreen() {
         </TouchableOpacity>
       </View>
       {/* Removido: bloco 'quer um petisco? entre como visitante' */}
-      {/* CTA único de registro abaixo do botão Entrar */}
-      <View style={styles.registerAbsoluteContainer}>
-        <TouchableOpacity onPress={() => router.push('/register/register')}>
-          <Text style={styles.registerCTA}>Criar Conta</Text>
-        </TouchableOpacity>
-      </View>
+        {/* CTA único de registro abaixo do botão Entrar */}
+        <View style={styles.registerAbsoluteContainer}>
+          <TouchableOpacity onPress={() => router.push('/register/register')}>
+            <Text style={styles.registerCTA}>Criar Conta</Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
       
       {/* Modal de carregamento/sucesso */}
       {showLoadingModal && !showErrorModal && (
@@ -420,9 +426,13 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#1E1E1E',
+  },
+  scrollContent: {
+    flexGrow: 1,
     paddingHorizontal: 24,
     paddingTop: 80,
     alignItems: 'center',
+    minHeight: '100%',
   },
   backButton: {
     position: 'absolute',
