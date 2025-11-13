@@ -3,20 +3,20 @@ import Octicons from '@expo/vector-icons/Octicons';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  TextInput as RNTextInput,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View
+    KeyboardAvoidingView,
+    Modal,
+    Platform,
+    TextInput as RNTextInput,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View
 } from 'react-native';
 import SuccessModal from '../../components/SuccessModal';
 import { api } from '../../services/api';
 
-export default function ChangePasswordFromSettingsScreen() {
+export default function ChangePasswordFromSettingsScreen({ onBackPress }: { onBackPress?: () => void }) {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [isEmailInvalid, setIsEmailInvalid] = useState(false);
@@ -244,7 +244,7 @@ export default function ChangePasswordFromSettingsScreen() {
     <View style={styles.container}>
       {!modalVisible && (
         <>
-          <TouchableOpacity style={styles.backButton} onPress={() => router.replace('/settings')}>
+          <TouchableOpacity style={styles.backButton} onPress={() => { if (onBackPress) { onBackPress(); } else { router.replace('/settings'); } }}>
             <Octicons name="chevron-left" size={30} color="#fff" />
           </TouchableOpacity>
 

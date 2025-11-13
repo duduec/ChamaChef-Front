@@ -3,10 +3,11 @@ import { useRouter } from 'expo-router';
 import React from 'react';
 import { SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
-export default function DeleteAccountScreen() {
+export default function DeleteAccountScreen({ onBackPress }: { onBackPress?: () => void }) {
   const router = useRouter();
 
   const goBack = () => {
+    if (onBackPress) return onBackPress();
     router.replace('/settings');
   };
 

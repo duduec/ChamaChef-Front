@@ -1,8 +1,8 @@
 import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 // Tipos detalhados removidos para evitar conflitos de resolução de módulos; usaremos tipagem flexível
 import { Tabs } from 'expo-router';
-import React, { useEffect, useRef } from 'react';
-import { Alert, Animated, Dimensions, StyleSheet, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Alert, DeviceEventEmitter, Dimensions, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useAuth } from '../../contexts/AuthContext';
 
 const TAB_ICONS = [
@@ -22,34 +22,35 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
   const { isGuest } = useAuth();
   const width = Dimensions.get('window').width;
   const tabWidth = width / TAB_ICONS.length;
-  const translateX = useRef(new Animated.Value(state.index * tabWidth)).current;
+  const [indicatorX, setIndicatorX] = useState(state.index * tabWidth);
+  const [overlayActive, setOverlayActive] = useState(false);
+
+  // Listener simples sem animação
+  useEffect(() => {
+    const sub = DeviceEventEmitter.addListener('overlayActiveChanged', (value: boolean) => {
+      setOverlayActive(!!value);
+    });
+    return () => sub.remove();
+  }, []);
 
   useEffect(() => {
-    Animated.spring(translateX, {
-      toValue: state.index * tabWidth,
-      useNativeDriver: true,
-      speed: 20,
-      bounciness: 8,
-    }).start();
+    // Movimento instantâneo do indicador
+    setIndicatorX(state.index * tabWidth);
   }, [state.index, tabWidth]);
 
   return (
-    <View style={[styles.tabBar, { height: TAB_BAR_HEIGHT }]}>  
+    <View style={[styles.tabBar, { height: TAB_BAR_HEIGHT, display: overlayActive ? 'none' : 'flex' }]}>
       {/* Indicador animado ocupa toda a faixa da tab */}
-      <Animated.View
-        style={[
-          {
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            width: tabWidth,
-            height: TAB_BAR_HEIGHT,
-            backgroundColor: INDICATOR_COLOR,
-            borderRadius: 0, 
-            zIndex: 0,
-            transform: [{ translateX }],
-          },
-        ]}
+      <View
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: indicatorX,
+          width: tabWidth,
+          height: TAB_BAR_HEIGHT,
+          backgroundColor: INDICATOR_COLOR,
+          zIndex: 0,
+        }}
       />
       {state.routes.map((route: any, idx: number) => {
         const { options } = descriptors[route.key];
@@ -103,9 +104,7 @@ export default function TabsLayout() {
   return (
     <Tabs
       tabBar={(props: any) => <CustomTabBar {...props} />}
-      screenOptions={{
-        headerShown: false,
-      }}
+      screenOptions={{ headerShown: false }}
     >
       <Tabs.Screen name="home" />
       <Tabs.Screen name="search" />
@@ -121,7 +120,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     backgroundColor: '#1a1a1a',
     borderTopWidth: 0,
-    position: 'relative',
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    // Elevação / sombra leve
+    shadowColor: '#000',
+    shadowOpacity: 0.25,
+    shadowOffset: { width: 0, height: -4 },
+    shadowRadius: 12,
+    elevation: 12,
   },
   tab: {
     alignItems: 'center',

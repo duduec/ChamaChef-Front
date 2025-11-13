@@ -4,10 +4,11 @@ import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { Easing, FlatList, Image, KeyboardAvoidingView, Platform, Animated as RNAnimated, SafeAreaView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
-export default function SupportScreen() {
+export default function SupportScreen({ onBackPress }: { onBackPress?: () => void }) {
   const router = useRouter();
 
   const goBack = () => {
+    if (onBackPress) return onBackPress();
     router.replace('/settings');
   };
 

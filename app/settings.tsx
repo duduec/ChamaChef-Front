@@ -4,17 +4,19 @@ import { useRouter } from 'expo-router';
 import React from 'react';
 import { SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
-export default function SettingsScreen({ onBackPress }: { onBackPress?: () => void } = {}) {
+type SettingsScreenProps = {
+  onBackPress?: () => void;
+  onOpenChangePassword?: () => void;
+  onOpenSupport?: () => void;
+  onOpenDeleteAccount?: () => void;
+};
+
+export default function SettingsScreen({ onBackPress, onOpenChangePassword, onOpenSupport, onOpenDeleteAccount }: SettingsScreenProps) {
   const router = useRouter();
-  // Espaçamentos visuais: primeiro item logo abaixo do título; último mais afastado
 
   const handleBack = () => {
-    // Mantém o padrão usado em Plans: voltar para Home das tabs
-    if (onBackPress) {
-      onBackPress();
-    } else {
-      router.replace('/(tabs)/home');
-    }
+    if (onBackPress) return onBackPress();
+    router.replace('/(tabs)/home');
   };
 
   return (
@@ -34,41 +36,31 @@ export default function SettingsScreen({ onBackPress }: { onBackPress?: () => vo
         <View style={styles.listTopOffset} />
         <View style={styles.separator} />
         <View style={styles.actionRowFull}>
-          <View style={styles.actionLeft}>
-            <Octicons name="mail" size={22} color="#E76F51" style={styles.actionIcon} />
-            <Text style={styles.actionLabel}>Trocar e-mail</Text>
-          </View>
-          <TouchableOpacity style={styles.arrowBtn} activeOpacity={0.85} onPress={() => router.push('/settings/change-email')}>
-            <Octicons name="chevron-right" size={28} color="#E76F51" />
-          </TouchableOpacity>
-        </View>
-        <View style={styles.separator} />
-        <View style={styles.actionRowFull}>
-          <View style={styles.actionLeft}>
+          <TouchableOpacity style={styles.actionLeft} activeOpacity={0.85} onPress={onOpenChangePassword}>
             <Octicons name="lock" size={22} color="#E76F51" style={styles.actionIcon} />
             <Text style={styles.actionLabel}>Trocar senha</Text>
-          </View>
-          <TouchableOpacity style={styles.arrowBtn} activeOpacity={0.85} onPress={() => router.push('/settings/change-password')}>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.arrowBtn} activeOpacity={0.85} onPress={onOpenChangePassword}>
             <Octicons name="chevron-right" size={28} color="#E76F51" />
           </TouchableOpacity>
         </View>
         <View style={styles.separator} />
         <View style={styles.actionRowFull}>
-          <View style={styles.actionLeft}>
+          <TouchableOpacity style={styles.actionLeft} activeOpacity={0.85} onPress={onOpenSupport}>
             <MaterialCommunityIcons name="account-voice" size={22} color="#E76F51" style={styles.actionIcon} />
             <Text style={styles.actionLabel}>Suporte</Text>
-          </View>
-          <TouchableOpacity style={styles.arrowBtn} activeOpacity={0.85} onPress={() => router.push('/settings/support')}>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.arrowBtn} activeOpacity={0.85} onPress={onOpenSupport}>
             <Octicons name="chevron-right" size={28} color="#E76F51" />
           </TouchableOpacity>
         </View>
         <View style={styles.separator} />
         <View style={styles.actionRowFull}>
-          <View style={styles.actionLeft}>
+          <TouchableOpacity style={styles.actionLeft} activeOpacity={0.85} onPress={onOpenDeleteAccount}>
             <Octicons name="x" size={22} color="#E76F51" style={styles.actionIcon} />
             <Text style={styles.actionLabel}>Excluir conta</Text>
-          </View>
-          <TouchableOpacity style={styles.arrowBtn} activeOpacity={0.85} onPress={() => router.push('/settings/delete-account')}>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.arrowBtn} activeOpacity={0.85} onPress={onOpenDeleteAccount}>
             <Octicons name="chevron-right" size={28} color="#E76F51" />
           </TouchableOpacity>
         </View>

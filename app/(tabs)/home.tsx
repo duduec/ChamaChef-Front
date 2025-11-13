@@ -4,6 +4,7 @@ import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Animated,
+  DeviceEventEmitter,
   Dimensions,
   Easing,
   Image,
@@ -27,6 +28,9 @@ import { useAuth } from '../../contexts/AuthContext';
 import { api, apiBaseUrl } from '../../services/api';
 import PlansScreen from '../plans';
 import SettingsScreen from '../settings';
+import ChangePasswordFromSettingsScreen from '../settings/change-password';
+import DeleteAccountScreen from '../settings/delete-account';
+import SupportScreen from '../settings/support';
 import VagasScreen from '../vagas';
 //const { isGuest, user }: any = useAuth();
 
@@ -84,6 +88,13 @@ export default function HomeScreen() {
   const [plansModalAnim] = useState(new RNAnimated.Value(0));
   const [vagasModalAnim] = useState(new RNAnimated.Value(0));
   const [settingsModalAnim] = useState(new RNAnimated.Value(0));
+  // Overlays internos de configurações
+  const [showChangePasswordModal, setShowChangePasswordModal] = useState(false);
+  const [showSupportModal, setShowSupportModal] = useState(false);
+  const [showDeleteAccountModal, setShowDeleteAccountModal] = useState(false);
+  const [changePasswordModalAnim] = useState(new RNAnimated.Value(0));
+  const [supportModalAnim] = useState(new RNAnimated.Value(0));
+  const [deleteAccountModalAnim] = useState(new RNAnimated.Value(0));
   const [loading, setLoading] = useState(false);
   const [userLikes, setUserLikes] = useState<{ [postId: string]: boolean }>({});
   const [likeCounts, setLikeCounts] = useState<{ [postId: string]: number }>({});
@@ -118,13 +129,7 @@ export default function HomeScreen() {
     loadUserId();
   }, []);
 
-  useEffect(() => {
-    console.log('Estado dos modais:', {
-      showPlansModal,
-      showVagasModal,
-      showSettingsModal,
-    });
-  }, [showPlansModal, showVagasModal, showSettingsModal]);
+  // Controle manual: emissão feita nos handlers de abrir/fechar para evitar atraso no retorno.
 
   const getUserId = (): string => (userId || '') as string;
 
@@ -152,29 +157,6 @@ export default function HomeScreen() {
       onPanResponderMove: (_evt, gesture) => {
         if (gesture.dy > 0) {
           commentsDragY.setValue(gesture.dy);
-        } else {
-          commentsDragY.setValue(0);
-        }
-      },
-      onPanResponderRelease: (_evt, gesture) => {
-        const shouldClose = gesture.dy > SHEET_HEIGHT * 0.25 || gesture.vy > 0.75;
-        if (shouldClose) {
-          RNAnimated.timing(commentsDragY, {
-            toValue: SHEET_HEIGHT,
-            duration: 220,
-            useNativeDriver: true,
-            easing: Easing.out(Easing.ease),
-          }).start(() => {
-            commentsDragY.setValue(0);
-            handleCloseCommentsModal();
-          });
-        } else {
-          RNAnimated.timing(commentsDragY, {
-            toValue: 0,
-            duration: 200,
-            useNativeDriver: true,
-            easing: Easing.out(Easing.ease),
-          }).start();
         }
       },
     })
@@ -206,81 +188,88 @@ export default function HomeScreen() {
   }, []);
 
   const fetchPosts = useCallback(async () => {
-  const currentUserId = userId || await AsyncStorage.getItem('userId');
-  if (!currentUserId) return;
-  
-  setLoading(true);
-  try {
-    const response = await api.get('/posts');
-    const postsData = response.data;
-    setPosts(postsData);
+    const currentUserId = userId || await AsyncStorage.getItem('userId');
+    if (!currentUserId) return;
 
-    // Fetch engagement and comments in parallel
-    const engagementPromises = postsData.map((p: any) =>
-      api.get(`/posts/${p.id}/engagement`, { params: { userId: currentUserId } })
-    );
-    const commentsPromises = postsData.map((p: any) =>
-      api.get(`/posts/${p.id}/comments`)
-    );
+    setLoading(true);
+    try {
+      const response = await api.get('/posts');
+      const postsData = response.data;
+      setPosts(postsData);
 
-    const [engagementResults, commentsResults] = await Promise.all([
-      Promise.allSettled(engagementPromises),
-      Promise.allSettled(commentsPromises),
-    ]);
+      // Parallel fetch of engagement and comments
+      const engagementPromises = postsData.map((p: any) =>
+        api.get(`/posts/${p.id}/engagement`, { params: { userId: currentUserId } })
+      );
+      const commentsPromises = postsData.map((p: any) => api.get(`/posts/${p.id}/comments`));
 
-    const _userLikes: Record<string, boolean> = {};
-    const _likeCounts: Record<string, number> = {};
-    const _userFires: Record<string, boolean> = {};
-    const _fireCounts: Record<string, number> = {};
-    const _likeCountAnims: Record<string, Animated.Value> = {};
-    const _likeCountWidthAnims: Record<string, Animated.Value> = {};
+      const [engagementResults, commentsResults] = await Promise.all([
+        Promise.allSettled(engagementPromises),
+        Promise.allSettled(commentsPromises),
+      ]);
 
-    engagementResults.forEach((r, i) => {
-      const id = postsData[i].id;
-      if (r.status === 'fulfilled' && r.value.data.success) {
-        const { likes, flames, liked, flamed } = r.value.data;
-        _userLikes[id] = liked;
-        _likeCounts[id] = likes;
-        _userFires[id] = flamed;
-        _fireCounts[id] = flames;
-        _likeCountAnims[id] = new Animated.Value(likes > 0 ? 1 : 0);
-        const width = likes === 0 ? 0 : likes > 99 ? 32 : likes >= 10 ? 24 : 18;
-        _likeCountWidthAnims[id] = new Animated.Value(width);
-      } else {
-        _userLikes[id] = false;
-        _likeCounts[id] = 0;
-        _userFires[id] = false;
-        _fireCounts[id] = 0;
-        _likeCountAnims[id] = new Animated.Value(0);
-        _likeCountWidthAnims[id] = new Animated.Value(0);
-      }
-    });
+      const _userLikes: Record<string, boolean> = {};
+      const _likeCounts: Record<string, number> = {};
+      const _userFires: Record<string, boolean> = {};
+      const _fireCounts: Record<string, number> = {};
+      const _likeCountAnims: Record<string, Animated.Value> = {};
+      const _likeCountWidthAnims: Record<string, Animated.Value> = {};
+      const _commentCounts: Record<string, number> = {};
+      const _commentsByPost: Record<string, Comment[]> = {};
 
-    setUserLikes(_userLikes);
-    setLikeCounts(_likeCounts);
-    setUserFires(_userFires);
-    setFireCounts(_fireCounts);
-    setLikeCountAnims(prev => ({ ...prev, ..._likeCountAnims }));
-    setLikeCountWidthAnims(prev => ({ ...prev, ..._likeCountWidthAnims }));
+      engagementResults.forEach((r, i) => {
+        const id = postsData[i].id;
+        if (r.status === 'fulfilled' && r.value.data.success) {
+          const { likes, flames, liked, flamed } = r.value.data;
+          _userLikes[id] = liked;
+          _likeCounts[id] = likes;
+          _userFires[id] = flamed;
+          _fireCounts[id] = flames;
+          _likeCountAnims[id] = new Animated.Value(likes > 0 ? 1 : 0);
+          const width = likes === 0 ? 0 : likes > 99 ? 32 : likes >= 10 ? 24 : 18;
+          _likeCountWidthAnims[id] = new Animated.Value(width);
+        } else {
+          _userLikes[id] = false;
+          _likeCounts[id] = 0;
+          _userFires[id] = false;
+          _fireCounts[id] = 0;
+          _likeCountAnims[id] = new Animated.Value(0);
+          _likeCountWidthAnims[id] = new Animated.Value(0);
+        }
+      });
 
-    const _commentCounts: Record<string, number> = {};
-    commentsResults.forEach((r, i) => {
-      const id = postsData[i].id;
-      if (r.status === 'fulfilled' && Array.isArray(r.value.data)) {
-        _commentCounts[id] = r.value.data.length;
-      } else {
-        _commentCounts[id] = 0;
-      }
-    });
-    setCommentCounts(_commentCounts);
+      commentsResults.forEach((r, i) => {
+        const id = postsData[i].id;
+        if (r.status === 'fulfilled' && Array.isArray(r.value.data)) {
+          const mapped: Comment[] = r.value.data.map((c: any, idx: number) => ({
+            id: String(c.id ?? idx),
+            userName: c.user?.name ?? 'Usuário',
+            text: c.content ?? c.text ?? c.message ?? '',
+            createdAt: c.createdAt ?? new Date().toISOString(),
+            userProfilePicture: c.user?.profilePicture ?? null,
+          }));
+          _commentsByPost[id] = mapped;
+          _commentCounts[id] = mapped.length;
+        } else {
+          _commentsByPost[id] = [];
+          _commentCounts[id] = 0;
+        }
+      });
 
-  } catch (error: any) {
-    // Erro silencioso ao carregar posts
-    setPosts([]);
-  } finally {
-    setLoading(false);
-  }
-}, [userId]);
+      setUserLikes(_userLikes);
+      setLikeCounts(_likeCounts);
+      setUserFires(_userFires);
+      setFireCounts(_fireCounts);
+      setLikeCountAnims(_likeCountAnims);
+      setLikeCountWidthAnims(_likeCountWidthAnims);
+      setCommentsByPost(_commentsByPost);
+      setCommentCounts(_commentCounts);
+    } catch (error: any) {
+      setPosts([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [userId]);
 
 useEffect(() => {
   fetchPosts();
@@ -361,6 +350,7 @@ useEffect(() => {
     console.log('handleOpenPlansModal chamado');
     handleCloseMenu();
     setTimeout(() => {
+      DeviceEventEmitter.emit('overlayActiveChanged', true);
       setShowPlansModal(true);
       plansModalAnim.setValue(0);
       RNAnimated.timing(plansModalAnim, {
@@ -376,6 +366,7 @@ useEffect(() => {
     console.log('handleOpenVagasModal chamado');
     handleCloseMenu();
     setTimeout(() => {
+      DeviceEventEmitter.emit('overlayActiveChanged', true);
       setShowVagasModal(true);
       vagasModalAnim.setValue(0);
       RNAnimated.timing(vagasModalAnim, {
@@ -391,6 +382,7 @@ useEffect(() => {
     console.log('handleOpenSettingsModal chamado');
     handleCloseMenu();
     setTimeout(() => {
+      DeviceEventEmitter.emit('overlayActiveChanged', true);
       setShowSettingsModal(true);
       settingsModalAnim.setValue(0);
       RNAnimated.timing(settingsModalAnim, {
@@ -906,9 +898,12 @@ useEffect(() => {
     return unsubscribe;
   }, [navigation, fetchPosts]);
 
+  // Tab bar não depende mais de overlay; padding fixo.
+  const bottomPadding = 90;
+
   return (
     <>
-      <View style={styles.container}>
+      <View style={[styles.container, { paddingBottom: bottomPadding }]}>
         {/* Header sempre visível, acima de tudo */}
         <View style={styles.headerAbsolute}>
         <TouchableOpacity
@@ -928,7 +923,7 @@ useEffect(() => {
             <Feather name="bell" size={24} color={isGuest ? "#888" : "#fff"} />
           </TouchableOpacity>
         )}
-      </View>
+        </View>
       {/* Ícone custom de refresh removido */}
       {/* Overlay de menu customizado usando Modal para cobrir toda a tela, inclusive a tab bar */}
       {showModal && (
@@ -1464,6 +1459,8 @@ useEffect(() => {
           }],
         }}>
           <PlansScreen onBackPress={() => {
+            // Tab bar volta imediatamente
+            DeviceEventEmitter.emit('overlayActiveChanged', false);
             RNAnimated.timing(plansModalAnim, {
               toValue: 0,
               duration: 350,
@@ -1492,6 +1489,7 @@ useEffect(() => {
           }],
         }}>
           <VagasScreen onBackPress={() => {
+            DeviceEventEmitter.emit('overlayActiveChanged', false);
             RNAnimated.timing(vagasModalAnim, {
               toValue: 0,
               duration: 350,
@@ -1519,13 +1517,138 @@ useEffect(() => {
             }),
           }],
         }}>
-          <SettingsScreen onBackPress={() => {
-            RNAnimated.timing(settingsModalAnim, {
+          <SettingsScreen 
+            onBackPress={() => {
+              // Fechar completamente configs -> liberar tab bar
+              DeviceEventEmitter.emit('overlayActiveChanged', false);
+              RNAnimated.timing(settingsModalAnim, {
+                toValue: 0,
+                duration: 350,
+                useNativeDriver: true,
+                easing: Easing.in(Easing.ease),
+              }).start(() => setShowSettingsModal(false));
+            }}
+            onOpenChangePassword={() => {
+              setShowChangePasswordModal(true);
+              changePasswordModalAnim.setValue(0);
+              console.log('Abrindo overlay Trocar Senha');
+              // já está escondido pela Configurações, mas manter consistência
+              DeviceEventEmitter.emit('overlayActiveChanged', true);
+              RNAnimated.timing(changePasswordModalAnim, {
+                toValue: 1,
+                duration: 350,
+                useNativeDriver: true,
+                easing: Easing.out(Easing.ease),
+              }).start();
+            }}
+            onOpenSupport={() => {
+              setShowSupportModal(true);
+              supportModalAnim.setValue(0);
+              console.log('Abrindo overlay Suporte');
+              DeviceEventEmitter.emit('overlayActiveChanged', true);
+              RNAnimated.timing(supportModalAnim, {
+                toValue: 1,
+                duration: 350,
+                useNativeDriver: true,
+                easing: Easing.out(Easing.ease),
+              }).start();
+            }}
+            onOpenDeleteAccount={() => {
+              setShowDeleteAccountModal(true);
+              deleteAccountModalAnim.setValue(0);
+              console.log('Abrindo overlay Excluir Conta');
+              DeviceEventEmitter.emit('overlayActiveChanged', true);
+              RNAnimated.timing(deleteAccountModalAnim, {
+                toValue: 1,
+                duration: 350,
+                useNativeDriver: true,
+                easing: Easing.out(Easing.ease),
+              }).start();
+            }}
+          />
+        </RNAnimated.View>
+      )}
+
+      {/* Overlay interno: Trocar senha */}
+      {showChangePasswordModal && (
+        <RNAnimated.View style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: '#1E1E1E',
+          zIndex: 21000,
+          transform: [{
+            translateX: changePasswordModalAnim.interpolate({
+              inputRange: [0, 1],
+              outputRange: [400, 0],
+            }),
+          }],
+        }}>
+          <ChangePasswordFromSettingsScreen onBackPress={() => {
+            RNAnimated.timing(changePasswordModalAnim, {
               toValue: 0,
               duration: 350,
               useNativeDriver: true,
               easing: Easing.in(Easing.ease),
-            }).start(() => setShowSettingsModal(false));
+            }).start(() => setShowChangePasswordModal(false));
+          }} />
+        </RNAnimated.View>
+      )}
+
+      {/* Overlay interno: Suporte */}
+      {showSupportModal && (
+        <RNAnimated.View style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: '#1E1E1E',
+          zIndex: 21000,
+          transform: [{
+            translateX: supportModalAnim.interpolate({
+              inputRange: [0, 1],
+              outputRange: [400, 0],
+            }),
+          }],
+        }}>
+          <SupportScreen onBackPress={() => {
+            RNAnimated.timing(supportModalAnim, {
+              toValue: 0,
+              duration: 350,
+              useNativeDriver: true,
+              easing: Easing.in(Easing.ease),
+            }).start(() => setShowSupportModal(false));
+          }} />
+        </RNAnimated.View>
+      )}
+
+      {/* Overlay interno: Excluir conta */}
+      {showDeleteAccountModal && (
+        <RNAnimated.View style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: '#1E1E1E',
+          zIndex: 21000,
+          transform: [{
+            translateX: deleteAccountModalAnim.interpolate({
+              inputRange: [0, 1],
+              outputRange: [400, 0],
+            }),
+          }],
+        }}>
+          <DeleteAccountScreen onBackPress={() => {
+            RNAnimated.timing(deleteAccountModalAnim, {
+              toValue: 0,
+              duration: 350,
+              useNativeDriver: true,
+              easing: Easing.in(Easing.ease),
+            }).start(() => setShowDeleteAccountModal(false));
           }} />
         </RNAnimated.View>
       )}
