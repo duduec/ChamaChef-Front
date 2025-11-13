@@ -352,17 +352,15 @@ export default function ProfileScreen() {
 						</>
 					)}
 					<Text style={styles.metaText}>{city}</Text>
-				</View>
+		</View>
 
-				{/* divisor */}
-				<View style={styles.divider} />
+		{/* biografia (exibida apenas se preenchida) */}
+			{bio?.trim().length > 0 ? (
+				<Text style={styles.bio}>{bio}</Text>
+			) : null}
 
-				{/* biografia (exibida apenas se preenchida) */}
-					{bio?.trim().length > 0 ? (
-						<Text style={styles.bio}>{bio}</Text>
-					) : null}
-
-					{/* ...existing code... */}
+	{/* divisor */}
+		<View style={styles.divider} />
 
 					{/* container de tags só aparece quando houver tags */}
 					{tags.length > 0 && (
@@ -380,8 +378,8 @@ export default function ProfileScreen() {
 						</View>
 					)}
 
-					{/* seção de Recentes */}
-					<View style={styles.recentSection}>
+				{/* seção de Recentes */}
+					<View style={[styles.recentSection, tags.length === 0 && { marginTop: 8 }]}>
 						<Text style={styles.recentTitle}>Recentes</Text>
 						{/* mensagem centralizada no meio do bloco */}
 						<View style={styles.recentCenterOverlay} pointerEvents="none">
@@ -791,7 +789,7 @@ const styles = StyleSheet.create({
 		textAlign: 'center',
 		marginHorizontal: 12,
 		marginTop: 10,
-		marginBottom: 12,
+		marginBottom: 6,
 		lineHeight: 20,
 	},
 	title: {
@@ -955,7 +953,7 @@ const styles = StyleSheet.create({
 		width: '100%',
 		alignSelf: 'center',
 		marginHorizontal: -16,
-		marginVertical: 8,
+		marginVertical: 16,
 	},
 	publicationsHeader: {
 		marginTop: 32,
@@ -1148,12 +1146,12 @@ const styles = StyleSheet.create({
 		textAlign: 'center',
 	},
 	tagsContainer: {
-		alignSelf: 'center',
+		alignSelf: 'stretch',
 		backgroundColor: '#2A2A2A',
 		paddingVertical: 8,
-		paddingHorizontal: 10,
+		paddingHorizontal: 12,
 		borderRadius: 20,
-		marginTop: 18,
+		marginTop: 10,
 		justifyContent: 'center',
 		alignItems: 'center',
 	},
@@ -1164,15 +1162,19 @@ const styles = StyleSheet.create({
 	tagsList: {
 		flexDirection: 'row',
 		flexWrap: 'wrap',
-		justifyContent: 'center',
+		justifyContent: 'space-evenly',
+		width: '100%',
 	},
 	tag: {
 		backgroundColor: '#E76F51',
 		paddingHorizontal: 10,
 		paddingVertical: 6,
 		borderRadius: 16,
-			marginHorizontal: 4,
-			marginVertical: 4,
+		marginHorizontal: 4,
+		marginVertical: 4,
+		minWidth: 90,
+		alignItems: 'center',
+		justifyContent: 'center',
 	},
 	tagService: {
 		backgroundColor: '#FFFFFF',
@@ -1251,7 +1253,7 @@ const styles = StyleSheet.create({
 		paddingTop: 8,
 		paddingBottom: 4,
 		paddingHorizontal: 12,
-		marginTop: 16,
+		marginTop: 20,
 		position: 'relative',
 	},
 	recentTitle: {
