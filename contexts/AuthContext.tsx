@@ -11,8 +11,12 @@ type User = {
   coverPicture?: string;
   userType: string;
   city?: string;
+  role?: string | null;
+  interest?: string | null;
   createdAt: string;
 };
+
+export type AuthUser = User;
 
 type AuthContextType = {
   isGuest: boolean;
@@ -22,7 +26,11 @@ type AuthContextType = {
   signIn: (user: User, token: string) => Promise<void>;
   signOut: () => Promise<void>;
   updateUser: (user: Partial<User>) => Promise<void>;
-  fetchAndUpdateUser: () => Promise<void>;
+  fetchAndUpdateUser: (
+    tokenOverride?: string | null,
+    userIdOverride?: number | string | null,
+    baseUserOverride?: Partial<User> | null
+  ) => Promise<User | null>;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -32,77 +40,94 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
 
+  const persistUserState = async (nextUser: User) => {
+    setUser(nextUser);
+    await AsyncStorage.setItem('user', JSON.stringify(nextUser));
+    await AsyncStorage.setItem('userId', String(nextUser.id));
+    if (nextUser.userType) {
+      await AsyncStorage.setItem('userType', String(nextUser.userType));
+    } else {
+      await AsyncStorage.removeItem('userType');
+    }
+  };
+
   useEffect(() => {
     async function loadAuthData() {
       const storedToken = await AsyncStorage.getItem('userToken');
       const storedUser = await AsyncStorage.getItem('user');
       const storedUserType = await AsyncStorage.getItem('userType');
+      const storedUserId = await AsyncStorage.getItem('userId');
+      let parsedUser: User | null = null;
+
       if (storedToken) {
         setToken(storedToken);
-        if (storedUser) {
-          try {
-            const parsed = JSON.parse(storedUser);
-            // Se o user salvo não tiver userType mas existir em AsyncStorage separadamente, mescla
-            if ((!parsed.userType || parsed.userType === undefined) && storedUserType) {
-              const merged = { ...parsed, userType: storedUserType };
-              setUser(merged);
-              await AsyncStorage.setItem('user', JSON.stringify(merged));
-              await AsyncStorage.setItem('userId', String(merged.id));
-              if (merged.userType) {
-                await AsyncStorage.setItem('userType', String(merged.userType));
-              } else {
-                await AsyncStorage.removeItem('userType');
-              }
+      }
+
+      if (storedUser) {
+        try {
+          const parsed = JSON.parse(storedUser);
+          parsedUser = parsed;
+          // Se o user salvo não tiver userType mas existir em AsyncStorage separadamente, mescla
+          if ((!parsed.userType || parsed.userType === undefined) && storedUserType) {
+            const merged = { ...parsed, userType: storedUserType };
+            setUser(merged);
+            await AsyncStorage.setItem('user', JSON.stringify(merged));
+            await AsyncStorage.setItem('userId', String(merged.id));
+            if (merged.userType) {
+              await AsyncStorage.setItem('userType', String(merged.userType));
             } else {
-              setUser(parsed);
-              if (parsed?.id !== undefined && parsed?.id !== null) {
-                await AsyncStorage.setItem('userId', String(parsed.id));
-              }
-              if (parsed?.userType) {
-                await AsyncStorage.setItem('userType', String(parsed.userType));
-              } else {
-                await AsyncStorage.removeItem('userType');
-              }
+              await AsyncStorage.removeItem('userType');
             }
-          } catch {
-            try {
-              const fallbackUser = JSON.parse(storedUser);
-              setUser(fallbackUser);
-              if (fallbackUser?.id !== undefined && fallbackUser?.id !== null) {
-                await AsyncStorage.setItem('userId', String(fallbackUser.id));
-              }
-              if (fallbackUser?.userType) {
-                await AsyncStorage.setItem('userType', String(fallbackUser.userType));
-              } else {
-                await AsyncStorage.removeItem('userType');
-              }
-            } catch (parseError) {
-              // Erro silencioso ao restaurar usuário em cache
+          } else {
+            setUser(parsed);
+            if (parsed?.id !== undefined && parsed?.id !== null) {
+              await AsyncStorage.setItem('userId', String(parsed.id));
+            }
+            if (parsed?.userType) {
+              await AsyncStorage.setItem('userType', String(parsed.userType));
+            } else {
+              await AsyncStorage.removeItem('userType');
             }
           }
-        } else if (storedUserType) {
-          // Se não houver user salvo mas existe userType separado, mantém para uso futuro
+        } catch {
+          try {
+            const fallbackUser = JSON.parse(storedUser);
+            parsedUser = fallbackUser;
+            setUser(fallbackUser);
+            if (fallbackUser?.id !== undefined && fallbackUser?.id !== null) {
+              await AsyncStorage.setItem('userId', String(fallbackUser.id));
+            }
+            if (fallbackUser?.userType) {
+              await AsyncStorage.setItem('userType', String(fallbackUser.userType));
+            } else {
+              await AsyncStorage.removeItem('userType');
+            }
+          } catch (parseError) {
+            // Erro silencioso ao restaurar usuário em cache
+          }
         }
-        // Busca os dados mais recentes do usuário ao carregar o app
-        // fetchAndUpdateUser(storedToken);
+      } else if (storedUserType) {
+        // Se não houver user salvo mas existe userType separado, mantém para uso futuro
+      }
+
+      if (storedToken) {
+        const idToFetch = parsedUser?.id ?? (storedUserId ? Number(storedUserId) : null);
+        if (idToFetch) {
+          await fetchAndUpdateUser(storedToken, idToFetch);
+        }
       }
     }
     loadAuthData();
   }, []);
 
-  const signIn = async (user: User, token: string) => {
-    setUser(user);
-    setToken(token);
-    await AsyncStorage.setItem('userToken', token);
-    await AsyncStorage.setItem('user', JSON.stringify(user));
-    await AsyncStorage.setItem('userId', String(user.id));
-    if (user.userType) {
-      await AsyncStorage.setItem('userType', String(user.userType));
-    } else {
-      await AsyncStorage.removeItem('userType');
+  const signIn = async (newUser: User, newToken: string) => {
+    setToken(newToken);
+    await AsyncStorage.setItem('userToken', newToken);
+    await persistUserState(newUser);
+    const refreshedUser = await fetchAndUpdateUser(newToken, newUser.id, newUser);
+    if (!refreshedUser) {
+      await persistUserState(newUser);
     }
-    // Desabilitado temporariamente - endpoint /profile/me nuo existe no backend
-    // await fetchAndUpdateUser(token);
   };
 
   const signOut = async () => {
@@ -116,32 +141,43 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const updateUser = async (updatedUserData: Partial<User>) => {
     if (user) {
-      const newUser = { ...user, ...updatedUserData };
-      setUser(newUser);
-      await AsyncStorage.setItem('user', JSON.stringify(newUser));
+      const newUser = { ...user, ...updatedUserData } as User;
+      await persistUserState(newUser);
     }
   };
 
-  const fetchAndUpdateUser = async (currentToken?: string) => {
+  const fetchAndUpdateUser = async (
+    currentToken?: string | null,
+    userIdOverride?: number | string | null,
+    baseUserOverride?: Partial<User> | null
+  ) => {
     const tokenToUse = currentToken || token;
-    if (tokenToUse) {
-      try {
-        const { data } = await api.get('/profile/me', {
-          headers: {
-            Authorization: `Bearer ${tokenToUse}`,
-          },
-        });
-        if (data) {
-          setUser(currentUser => {
-            const updatedUser = { ...(currentUser || {}), ...data };
-            AsyncStorage.setItem('user', JSON.stringify(updatedUser));
-            return updatedUser as User;
-          });
-        }
-      } catch (error: any) {
-        // Erro silencioso ao buscar e atualizar usuário (endpoint pode não existir ainda)
-      }
+    const idFromState = userIdOverride ?? user?.id;
+    if (!tokenToUse || !idFromState) {
+      return null;
     }
+
+    const numericId = typeof idFromState === 'string' ? Number(idFromState) : idFromState;
+    if (!numericId || Number.isNaN(numericId)) {
+      return null;
+    }
+
+    try {
+      const { data } = await api.get(`/users/${numericId}`, {
+        headers: {
+          Authorization: `Bearer ${tokenToUse}`,
+        },
+      });
+      if (data) {
+        const base = baseUserOverride || user || {};
+        const updatedUser = { ...base, ...data } as User;
+        await persistUserState(updatedUser);
+        return updatedUser;
+      }
+    } catch (error: any) {
+      // Erro silencioso ao buscar e atualizar usuário (endpoint pode não existir ainda)
+    }
+    return null;
   };
 
   const value = useMemo(

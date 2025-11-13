@@ -1,11 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
 	ActivityIndicator,
-	Animated,
-	Easing,
+	Alert,
 	Image,
 	KeyboardAvoidingView,
 	Modal,
@@ -18,8 +17,24 @@ import {
 	TouchableOpacity,
 	View,
 } from 'react-native';
+import type { AuthUser } from '../../contexts/AuthContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { api } from '../../services/api';
+
+const ROLE_OPTIONS = [
+	{ label: 'Cozinheiro', value: 'COZINHEIRO' },
+	{ label: 'Auxiliar', value: 'AUXILIAR' },
+	{ label: 'Chef', value: 'CHEF' },
+	{ label: 'Confeiteiro', value: 'CONFEITEIRO' },
+	{ label: 'Garçom', value: 'GARCOM' },
+	{ label: 'Outros', value: 'OUTROS' },
+];
+
+const INTEREST_OPTIONS = [
+	{ label: 'Freelancer', value: 'FREELANCE' },
+	{ label: 'Contrato', value: 'CONTRATO' },
+	{ label: 'Ambos', value: 'AMBOS' },
+];
 
 export default function ProfileScreen() {
 	const { isGuest, user, token, updateUser } = useAuth();
@@ -37,6 +52,10 @@ export default function ProfileScreen() {
 			setProfilePicture(user.profilePicture || null);
 			setCoverPicture(user.coverPicture || null);
 			if (user.userType) setUserType(user.userType);
+			setRoleTag(user.role ?? null);
+			setInterestTag(user.interest ?? null);
+			setRoleDraft(user.role ?? null);
+			setInterestDraft(user.interest ?? null);
 		}
 	}, [user]);
 
@@ -65,9 +84,11 @@ export default function ProfileScreen() {
 				if (!isMounted) return;
 
 				const data = response.data ?? {};
+				const updatedUserPayload: Partial<AuthUser> = {};
 
 				if (typeof data.name === 'string' && data.name.trim().length > 0) {
 					setDisplayName(data.name);
+					updatedUserPayload.name = data.name;
 				}
 
 				if (typeof data.age === 'number' && !Number.isNaN(data.age)) {
@@ -78,18 +99,52 @@ export default function ProfileScreen() {
 				if (typeof data.city === 'string') {
 					setCity(data.city);
 					setCityDraft(data.city);
+					updatedUserPayload.city = data.city;
 				}
 
 				if (typeof data.profilePicture === 'string' && data.profilePicture.length > 0) {
 					setProfilePicture(data.profilePicture);
+					updatedUserPayload.profilePicture = data.profilePicture;
 				}
 
 				if (typeof data.coverPicture === 'string' && data.coverPicture.length > 0) {
 					setCoverPicture(data.coverPicture);
+					updatedUserPayload.coverPicture = data.coverPicture;
 				}
 
 				if (typeof data.userType === 'string' && data.userType.trim().length > 0) {
 					setUserType(data.userType);
+					updatedUserPayload.userType = data.userType;
+				}
+
+				if ('role' in data) {
+					if (typeof data.role === 'string' && data.role.trim().length > 0) {
+						const normalizedRole = data.role.trim().toUpperCase();
+						setRoleTag(normalizedRole);
+						setRoleDraft(normalizedRole);
+						updatedUserPayload.role = normalizedRole;
+					} else {
+						setRoleTag(null);
+						setRoleDraft(null);
+						updatedUserPayload.role = null;
+					}
+				}
+
+				if ('interest' in data) {
+					if (typeof data.interest === 'string' && data.interest.trim().length > 0) {
+						const normalizedInterest = data.interest.trim().toUpperCase();
+						setInterestTag(normalizedInterest);
+						setInterestDraft(normalizedInterest);
+						updatedUserPayload.interest = normalizedInterest;
+					} else {
+						setInterestTag(null);
+						setInterestDraft(null);
+						updatedUserPayload.interest = null;
+					}
+				}
+
+				if (Object.keys(updatedUserPayload).length > 0) {
+					await updateUser(updatedUserPayload);
 				}
 					} catch (error) {
 						if (controller.signal.aborted) return;
@@ -135,10 +190,14 @@ export default function ProfileScreen() {
 	const [bioDraft, setBioDraft] = useState(bio);
 	const [nameDraft, setNameDraft] = useState(displayName);
 	const [cityDraft, setCityDraft] = useState(city);
-	const [tags, setTags] = useState<string[]>([]);
+	const [roleTag, setRoleTag] = useState<string | null>(user?.role ?? null);
+	const [interestTag, setInterestTag] = useState<string | null>(user?.interest ?? null);
+	const [roleDraft, setRoleDraft] = useState<string | null>(roleTag);
+	const [interestDraft, setInterestDraft] = useState<string | null>(interestTag);
 	// exibe badge de tipo de perfil: usa user.userType se existir; caso contrário tenta derivar da primeira tag selecionada
 	// Usa userType vindo do usuário autenticado ou do fetch; não infere por tags
 	const derivedUserType = userType || user?.userType || null;
+	const isChefProfile = derivedUserType?.trim().toUpperCase() === 'CHEF';
 	const [recentModalVisible, setRecentModalVisible] = useState(false);
 
 	const [selectedProfileImage, setSelectedProfileImage] = useState<ImagePicker.ImagePickerAsset | null>(null);
@@ -207,10 +266,9 @@ export default function ProfileScreen() {
 
 	const handleImageUpload = async () => {
 		if (!selectedProfileImage && !selectedCoverImage) {
-			return;
+			return false;
 		}
 
-		setLoading(true);
 		const formData = new FormData();
 
 		if (selectedProfileImage) {
@@ -249,54 +307,97 @@ export default function ProfileScreen() {
 
 			if (data.user) {
 				await updateUser(data.user);
+				setProfilePicture(data.user.profilePicture ?? profilePicture);
+				setCoverPicture(data.user.coverPicture ?? coverPicture);
 			}
 			setModalVisible(false);
-			} catch (error) {
-				// Erro silencioso ao atualizar imagem
-			// Adicionar um alerta para o usuário aqui
+			return true;
+		} catch (error: any) {
+			console.error('Erro ao atualizar imagem:', error);
+			Alert.alert('Erro', 'Não foi possível atualizar as fotos. Tente novamente.');
+			if (error && typeof error === 'object') {
+				(error as any).__handled = true;
+			}
+			throw error;
 		} finally {
-			setLoading(false);
 			setSelectedProfileImage(null);
 			setSelectedCoverImage(null);
 		}
 	};
 
+	const handleSaveProfile = async () => {
+		if (loading) return;
+		const normalizedRoleDraft = roleDraft ? roleDraft.trim().toUpperCase() : null;
+		const normalizedInterestDraft = interestDraft ? interestDraft.trim().toUpperCase() : null;
 
-	// default das 9 tags (nomes atualizados)
-	const defaultTagNames = [
-		'Cozinheiro',
-		'Auxiliar',
-		'Chef',
-		'Confeiteiro',
-		'Garçom',
-		'Outros',
-		'Freelancer',
-		'Emprego fixo',
-		'Ambos',
-	];
-	// estado de seleção temporário no modal
-	const [selectedTags, setSelectedTags] = useState<Set<string>>(new Set(tags.length ? tags : []));
+		if (isChefProfile && !normalizedRoleDraft && !normalizedInterestDraft) {
+			Alert.alert('Selecione uma tag', 'Escolha ao menos um cargo ou interesse para salvar.');
+			return;
+		}
 
-	// animação para contador de tags (aparecer/desaparecer)
-	const counterAnim = useRef(new Animated.Value(0)).current;
-	useEffect(() => {
-		// mostra o contador quando houver pelo menos 1 seleção em qualquer grupo
-		const toValue = selectedTags.size > 0 ? 1 : 0;
-		Animated.timing(counterAnim, {
-			toValue,
-			duration: 200,
-			easing: Easing.out(Easing.quad),
-			useNativeDriver: false,
-		}).start();
-	}, [selectedTags]);
+		setLoading(true);
+		try {
+			setDisplayName(nameDraft);
+			setBio(bioDraft);
+			setCity(cityDraft);
 
-	// considera mudança também nas tags selecionadas
-	const tagsChanged = tags.length !== selectedTags.size || tags.some((t) => !selectedTags.has(t));
-	const isDirty = nameDraft !== displayName || bioDraft !== bio || cityDraft !== city || tagsChanged || selectedProfileImage || selectedCoverImage;
+			const shouldUpdateTags =
+				isChefProfile && (normalizedRoleDraft !== roleTag || normalizedInterestDraft !== interestTag);
+			if (shouldUpdateTags) {
+				const payload: { roleTag?: string; interestTag?: string } = {};
+				if (normalizedRoleDraft) payload.roleTag = normalizedRoleDraft;
+				if (normalizedInterestDraft) payload.interestTag = normalizedInterestDraft;
 
-	// contagem por grupos (primeiras 6 tags = cargos; últimas 3 = serviço)
-	const cargoCount = defaultTagNames.slice(0, 6).filter((n) => selectedTags.has(n)).length;
-	const serviceCount = defaultTagNames.slice(6).filter((n) => selectedTags.has(n)).length;
+				try {
+					const response = await api.post('/profile/tags', payload);
+					const updatedUser = response.data?.user;
+					if (updatedUser) {
+						await updateUser(updatedUser);
+						const updatedRoleValue = updatedUser.role ? updatedUser.role.trim().toUpperCase() : null;
+						const updatedInterestValue = updatedUser.interest ? updatedUser.interest.trim().toUpperCase() : null;
+						setRoleTag(updatedRoleValue);
+						setInterestTag(updatedInterestValue);
+						setRoleDraft(updatedRoleValue);
+						setInterestDraft(updatedInterestValue);
+					} else {
+						setRoleTag(normalizedRoleDraft);
+						setInterestTag(normalizedInterestDraft);
+					}
+				} catch (error) {
+					console.error('Erro ao atualizar tags:', error);
+					Alert.alert('Erro', 'Não foi possível atualizar as tags. Tente novamente.');
+					setLoading(false);
+					return;
+				}
+			} else {
+				setRoleTag(normalizedRoleDraft);
+				setInterestTag(normalizedInterestDraft);
+			}
+
+			const uploaded = await handleImageUpload();
+			if (!uploaded) {
+				setModalVisible(false);
+			}
+		} catch (error: any) {
+			console.error('Erro ao salvar perfil:', error);
+			if (!error || !(error as any).__handled) {
+				Alert.alert('Erro', 'Não foi possível salvar as alterações. Tente novamente.');
+			}
+		} finally {
+			setLoading(false);
+		}
+	};
+
+
+	const profileTags = getProfileTags(roleTag, interestTag);
+	const tagsChanged = (roleDraft ?? null) !== (roleTag ?? null) || (interestDraft ?? null) !== (interestTag ?? null);
+	const isDirty =
+		nameDraft !== displayName ||
+		bioDraft !== bio ||
+		cityDraft !== city ||
+		tagsChanged ||
+		selectedProfileImage ||
+		selectedCoverImage;
 
 	return (
 		<SafeAreaView style={styles.container}>
@@ -307,7 +408,8 @@ export default function ProfileScreen() {
 					onPress={() => {
 						setBioDraft(bio);
 						setCityDraft(city);
-						setSelectedTags(new Set(tags));
+						setRoleDraft(roleTag);
+						setInterestDraft(interestTag);
 						setModalVisible(true);
 					}}
 					accessibilityLabel="Editar perfil"
@@ -369,24 +471,21 @@ export default function ProfileScreen() {
 	{/* divisor */}
 		<View style={styles.divider} />
 
-					{/* container de tags só aparece quando houver tags */}
-					{tags.length > 0 && (
-						<View style={styles.tagsContainer}>
-							<View style={styles.tagsList}>
-								{tags.map((t) => {
-									const isService = defaultTagNames.slice(6).includes(t);
-									return (
-										<View key={t} style={[styles.tag, isService && styles.tagService]}>
-											<Text style={[styles.tagText, isService && styles.tagServiceText]}>{t}</Text>
-										</View>
-									);
-								})}
-							</View>
+				{/* container de tags só aparece quando houver tags */}
+				{profileTags.length > 0 && (
+					<View style={styles.tagsContainer}>
+						<View style={styles.tagsList}>
+							{profileTags.map((tagLabel, index) => (
+								<View key={`${tagLabel}-${index}`} style={styles.tag}>
+									<Text style={styles.tagText}>{tagLabel}</Text>
+								</View>
+							))}
 						</View>
-					)}
+					</View>
+				)}
 
 				{/* seção de Recentes */}
-					<View style={[styles.recentSection, tags.length === 0 && { marginTop: 8 }]}>
+					<View style={[styles.recentSection, profileTags.length === 0 && { marginTop: 8 }]}>
 						<Text style={styles.recentTitle}>Recentes</Text>
 						{/* mensagem centralizada no meio do bloco */}
 						<View style={styles.recentCenterOverlay} pointerEvents="none">
@@ -454,7 +553,8 @@ export default function ProfileScreen() {
 					setNameDraft(displayName);
 					setBioDraft(bio);
 					setCityDraft(city);
-					setSelectedTags(new Set(tags));
+					setRoleDraft(roleTag);
+					setInterestDraft(interestTag);
 					setModalVisible(false);
 					setSelectedProfileImage(null);
 					setSelectedCoverImage(null);
@@ -468,7 +568,8 @@ export default function ProfileScreen() {
 									setNameDraft(displayName);
 									setBioDraft(bio);
 									setCityDraft(city);
-									setSelectedTags(new Set(tags));
+									setRoleDraft(roleTag);
+									setInterestDraft(interestTag);
 									setModalVisible(false);
 									setSelectedProfileImage(null);
 									setSelectedCoverImage(null);
@@ -480,17 +581,7 @@ export default function ProfileScreen() {
 							<Text style={styles.modalTitle}>Editar Perfil</Text>
 							{isDirty && (
 								<TouchableOpacity
-									onPress={() => {
-										setDisplayName(nameDraft);
-										setBio(bioDraft);
-										setCity(cityDraft);
-										const newTags = defaultTagNames.filter((n) => selectedTags.has(n));
-										setTags(newTags);
-										handleImageUpload();
-										if (!selectedProfileImage && !selectedCoverImage) {
-											setModalVisible(false);
-										}
-									}}
+									onPress={handleSaveProfile}
 									style={styles.confirmButton}
 									disabled={loading}
 								>
@@ -592,63 +683,58 @@ export default function ProfileScreen() {
 
 							<View style={styles.divider} />
 
-							<View style={styles.section}>
-								<Text style={styles.tagsHeader}>Tags</Text>
-								<View style={styles.modalTagsGrid}>
-									{defaultTagNames.map((name, idx) => {
-										const selected = selectedTags.has(name);
-										const isCargo = idx < 6;
-										return (
-											<TouchableOpacity
-												key={name}
-												style={[
-													styles.modalTag,
-													selected && (isCargo ? styles.modalTagSelected : styles.modalTagServiceSelected),
-												]}
-												onPress={() => {
-													const next = new Set(selectedTags);
-													if (next.has(name)) {
-														next.delete(name);
-														setSelectedTags(next);
-														return;
-													}
+							{isChefProfile ? (
+								<>
+									<View style={styles.section}>
+										<Text style={styles.tagsHeader}>Cargo</Text>
+										<View style={styles.modalTagsGrid}>
+											{ROLE_OPTIONS.map((option) => {
+												const selected = roleDraft === option.value;
+												return (
+													<TouchableOpacity
+														key={option.value}
+														style={[styles.modalTag, selected && styles.modalTagSelected]}
+														onPress={() => {
+															setRoleDraft(selected ? null : option.value);
+														}}
+													>
+														<Text style={[styles.modalTagText, selected && styles.modalTagTextSelected]}>{option.label}</Text>
+													</TouchableOpacity>
+												);
+											})}
+										</View>
+									</View>
 
-													if (isCargo) {
-														const currentCargoCount = defaultTagNames.slice(0, 6).filter((n) => next.has(n)).length;
-														if (currentCargoCount >= 2) return;
-													} else {
-														const currentServiceCount = defaultTagNames.slice(6).filter((n) => next.has(n)).length;
-														if (currentServiceCount >= 1) return;
-													}
-
-													next.add(name);
-													setSelectedTags(next);
-												}}
-											>
-												<Text style={[
-													styles.modalTagText,
-													selected && (isCargo ? styles.modalTagTextSelected : styles.modalTagTextServiceSelected),
-												]}>{name}</Text>
-											</TouchableOpacity>
-										);
-									})}
+									<View style={styles.section}>
+										<Text style={styles.tagsHeader}>Interesse</Text>
+										<View style={styles.modalTagsGrid}>
+											{INTEREST_OPTIONS.map((option) => {
+												const selected = interestDraft === option.value;
+												return (
+													<TouchableOpacity
+														key={option.value}
+														style={[styles.modalTag, selected && styles.modalTagServiceSelected]}
+														onPress={() => {
+															setInterestDraft(selected ? null : option.value);
+														}}
+													>
+														<Text style={[styles.modalTagText, selected && styles.modalTagTextServiceSelected]}>
+															{option.label}
+														</Text>
+													</TouchableOpacity>
+												);
+											})}
+										</View>
+									</View>
+								</>
+							) : (
+								<View style={styles.section}>
+									<Text style={styles.tagsHeader}>Tags</Text>
+									<Text style={styles.tagsPlaceholder}>
+										Somente perfis de Chef podem adicionar tags de cargo e interesse.
+									</Text>
 								</View>
-								<Animated.View
-									style={[
-										styles.tagsCounterWrapper,
-										{
-											opacity: counterAnim,
-											maxHeight: counterAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 24] }),
-											transform: [
-												{ translateY: counterAnim.interpolate({ inputRange: [0, 1], outputRange: [-4, 0] }) },
-											],
-										},
-									]}
-									pointerEvents={selectedTags.size > 0 ? 'auto' : 'none'}
-								>
-									<Text style={styles.tagsCounterText}>Cargos: {cargoCount}/2 · Serviço: {serviceCount}/1</Text>
-								</Animated.View>
-							</View>
+							)}
 						</ScrollView>
 					</KeyboardAvoidingView>
 				</SafeAreaView>
@@ -717,6 +803,27 @@ function formatUserType(value?: string | null) {
 		.split('_')
 		.map((chunk) => chunk.charAt(0).toUpperCase() + chunk.slice(1))
 		.join(' ');
+}
+
+function getRoleLabel(value?: string | null) {
+	if (!value) return null;
+	const normalized = value.trim().toUpperCase();
+	return ROLE_OPTIONS.find((option) => option.value === normalized)?.label ?? null;
+}
+
+function getInterestLabel(value?: string | null) {
+	if (!value) return null;
+	const normalized = value.trim().toUpperCase();
+	return INTEREST_OPTIONS.find((option) => option.value === normalized)?.label ?? null;
+}
+
+function getProfileTags(roleValue?: string | null, interestValue?: string | null) {
+	const tags: string[] = [];
+	const roleLabel = getRoleLabel(roleValue);
+	if (roleLabel) tags.push(roleLabel);
+	const interestLabel = getInterestLabel(interestValue);
+	if (interestLabel) tags.push(interestLabel);
+	return tags;
 }
 
 const styles = StyleSheet.create({
