@@ -24,7 +24,7 @@ export default function SettingsScreen({ onBackPress, onOpenChangePassword, onOp
       {/* Máscara superior para que a lista passe por baixo sem invadir a área do título */}
       <View style={styles.topMask} pointerEvents="none" />
       <TouchableOpacity style={styles.backBtn} onPress={handleBack} accessibilityLabel="Voltar">
-        <Octicons name="chevron-left" size={28} color="#FFFFFF" />
+        <Octicons name="x" size={28} color="#FFFFFF" />
       </TouchableOpacity>
       {/* Título semelhante à tela de Planos */}
       <View style={styles.titleOverlay} pointerEvents="none">

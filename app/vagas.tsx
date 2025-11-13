@@ -50,7 +50,7 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
         accessibilityRole="button"
         accessibilityLabel="Voltar para a Home"
       >
-        <Octicons name="chevron-left" size={30} color="#fff" />
+        <Octicons name="x" size={30} color="#fff" />
       </TouchableOpacity>
 
       {/* Header fixo com título e tags */}

@@ -334,23 +334,28 @@ export default function PublicProfileScreen() {
 
         <View style={styles.profileCard}>
           <Text style={styles.profileName}>{profile?.name ?? 'Usuário ChamaChef'}</Text>
-          {profile?.userType ? (
-            <View style={styles.userTypeBadge}>
-              <Text style={styles.userTypeBadgeText}>{formatUserType(profile.userType)}</Text>
-            </View>
-          ) : null}
-          {(profile?.age || profile?.city) && (
+          {(profile?.userType || profile?.age || profile?.city) && (
             <View style={styles.metaRow}>
-              {profile?.userType !== 'ESTABLISHMENT' && profile?.age && (
+              {profile?.userType ? (
+                <>
+                  <View style={styles.resultChip}>
+                    <Text style={styles.resultChipText}>{formatUserType(profile.userType)}</Text>
+                  </View>
+                  <Text style={styles.metaSeparator}>•</Text>
+                </>
+              ) : null}
+              {profile?.age ? (
                 <>
                   <Text style={styles.metaText}>{profile.age}</Text>
-                  {profile?.city && <Text style={styles.metaSeparator}>•</Text>}
+                  {profile?.city ? <Text style={styles.metaSeparator}>•</Text> : null}
                 </>
-              )}
+              ) : null}
               {profile?.city ? <Text style={styles.metaText}>{profile.city}</Text> : null}
             </View>
           )}
           {profile?.bio ? <Text style={styles.profileBio}>{profile.bio}</Text> : null}
+          {/* Linha movida para imediatamente após a biografia */}
+          <View style={styles.divider} />
         </View>
 
         {/* Card de Recentes */}
@@ -414,8 +419,6 @@ export default function PublicProfileScreen() {
             </TouchableOpacity>
           </Animated.View>
         </View>
-
-        <View style={styles.divider} />
 
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Publicações</Text>
@@ -601,6 +604,22 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     alignItems: 'center',
   },
+  resultChip: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    backgroundColor: '#3A3A3A',
+    borderRadius: 999,
+    alignSelf: 'center',
+    minHeight: 22,
+    justifyContent: 'center',
+  },
+  resultChipText: {
+    color: '#CCCCCC',
+    fontSize: 12,
+    fontWeight: '400',
+    textAlignVertical: 'center',
+    textAlign: 'center',
+  },
   profileName: {
     color: '#FFFFFF',
     fontSize: 24,
@@ -610,15 +629,16 @@ const styles = StyleSheet.create({
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 8,
+    marginTop: 2,
+    marginBottom: 6,
   },
   metaText: {
-    color: '#C5C5C5',
-    fontSize: 14,
+    color: 'rgba(245,245,245,0.45)',
+    fontSize: 13,
+    fontWeight: '400',
   },
   metaSeparator: {
-    color: '#C5C5C5',
-    fontSize: 14,
+    color: 'rgba(245,245,245,0.45)',
     marginHorizontal: 8,
   },
   profileCity: {
@@ -633,6 +653,7 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     marginTop: 16,
     textAlign: 'center',
+    marginBottom: 14,
   },
   badge: {
     marginTop: 10,

@@ -47,7 +47,7 @@ export default function PlansScreen({ onBackPress }: { onBackPress?: () => void 
         accessibilityRole="button"
         accessibilityLabel="Voltar para a Home"
       >
-        <Octicons name="chevron-left" size={30} color="#fff" />
+        <Octicons name="x" size={30} color="#fff" />
       </TouchableOpacity>
       <View style={styles.titleOverlay} pointerEvents="none">
         <Text style={styles.screenTitle}>Planos</Text>
