@@ -1,10 +1,42 @@
+import { Ionicons } from '@expo/vector-icons';
 import Octicons from '@expo/vector-icons/Octicons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
-import React, { useRef, useState } from 'react';
-import { Animated, Dimensions, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Animated, Dimensions, Image, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { apiBaseUrl } from '../services/api';
+
+type InterestCard = {
+  postId: string;
+  userId: string | number | null | undefined;
+  userName: string;
+  userType?: string | null;
+  city?: string | null;
+  profilePicture?: string | null;
+  caption?: string | null;
+  timestamp: string;
+};
+
+function formatRelativeDate(isoDate: string) {
+  const target = new Date(isoDate).getTime();
+  const now = Date.now();
+  const diff = Math.max(0, Math.floor((now - target) / 1000));
+  if (diff < 60) return `${diff}s atrás`;
+  const minutes = Math.floor(diff / 60);
+  if (minutes < 60) return `${minutes}min atrás`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h atrás`;
+  const days = Math.floor(hours / 24);
+  if (days < 30) return `${days}d atrás`;
+  const months = Math.floor(days / 30);
+  if (months < 12) return `${months}m atrás`;
+  const years = Math.floor(months / 12);
+  return `${years}a atrás`;
+}
 
 export default function VagasScreen({ onBackPress }: { onBackPress?: () => void } = {}) {
   const router = useRouter();
+  const [interests, setInterests] = useState<InterestCard[]>([]);
 
   const TOP_TAGS = ['Concluídas', 'Interesses', 'Em andamento'] as const;
   const BOTTOM_TAG = 'Todas';
@@ -14,6 +46,22 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
   const tagAnimsRef = useRef<Record<string, Animated.Value>>(
     Object.fromEntries(ALL_TAGS.map((t) => [t, new Animated.Value(t === BOTTOM_TAG ? 1 : 0)])) as Record<string, Animated.Value>
   );
+
+  // Carregar interesses do AsyncStorage
+  const loadInterests = useCallback(async () => {
+    try {
+      const stored = await AsyncStorage.getItem('vagasInterests');
+      if (stored) {
+        setInterests(JSON.parse(stored));
+      }
+    } catch (error) {
+      // Erro silencioso
+    }
+  }, []);
+
+  useEffect(() => {
+    loadInterests();
+  }, [loadInterests]);
 
   // Largura fixa para todas as tags (3 por linha), considerando padding horizontal e espaçamento entre elas
   const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -102,12 +150,57 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
       </View>
 
   <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        {/* Espaço para conteúdo abaixo do header fixo */}
-
-        {/* Placeholder para os cards de vagas (futuro) */}
-        <View style={styles.placeholder}>
-          <Text style={styles.placeholderText}>Em breve: cards de vagas</Text>
-        </View>
+        {/* Cards de interesse */}
+        {(activeTag === 'Interesses' || activeTag === 'Todas') && interests.length > 0 ? (
+          interests.map((interest, index) => (
+            <View key={`${interest.postId}-${index}`} style={styles.interestCard}>
+              <View style={styles.cardHeader}>
+                {interest.profilePicture ? (
+                  <Image
+                    source={{ 
+                      uri: interest.profilePicture.startsWith('http') 
+                        ? interest.profilePicture 
+                        : `${apiBaseUrl}${interest.profilePicture}` 
+                    }}
+                    style={styles.avatar}
+                  />
+                ) : (
+                  <Image
+                    source={require('../assets/images/3DCCHEF.png')}
+                    style={styles.avatar}
+                  />
+                )}
+                <View style={styles.cardInfo}>
+                  <Text style={styles.cardName}>{interest.userName}</Text>
+                  <Text style={styles.cardDate}>{formatRelativeDate(interest.timestamp)}</Text>
+                  <Text style={styles.cardType}>cargo: ???</Text>
+                </View>
+              </View>
+              <View style={styles.statusTag}>
+                <Text style={styles.statusTagText}>Interesses</Text>
+              </View>
+              <TouchableOpacity style={styles.completeButton}>
+                <Text style={styles.completeButtonText}>concluir</Text>
+              </TouchableOpacity>
+              <View style={styles.cardActions}>
+                <TouchableOpacity style={styles.actionButton}>
+                  <Ionicons name="person-outline" size={20} color="#FFFFFF" />
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.actionButton}>
+                  <Ionicons name="chatbubble-outline" size={20} color="#FFFFFF" />
+                </TouchableOpacity>
+              </View>
+            </View>
+          ))
+        ) : (activeTag === 'Interesses' || activeTag === 'Todas') && interests.length === 0 ? (
+          <View style={styles.placeholder}>
+            <Text style={styles.placeholderText}>Nenhum interesse registrado ainda</Text>
+          </View>
+        ) : (
+          <View style={styles.placeholder}>
+            <Text style={styles.placeholderText}>Em breve: cards de vagas</Text>
+          </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -122,7 +215,7 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: 16,
     paddingBottom: 24,
-    paddingTop: 180, // reserva espaço para título + tags fixas (duas linhas)
+    paddingTop: 200, // reserva espaço para título + tags fixas (duas linhas)
   },
   backButton: {
     position: 'absolute',
@@ -214,5 +307,98 @@ const styles = StyleSheet.create({
   placeholderText: {
     color: '#AFAFAF',
     fontSize: 14,
+  },
+  interestCard: {
+    backgroundColor: '#2A2A2A',
+    borderRadius: 12,
+    padding: 20,
+    marginBottom: 12,
+    minHeight: 140,
+  },
+  cardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  avatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    marginRight: 12,
+  },
+  cardInfo: {
+    flex: 1,
+  },
+  cardName: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 2,
+  },
+  cardDate: {
+    color: '#808080',
+    fontSize: 12,
+    marginBottom: 6,
+  },
+  cardType: {
+    color: '#B0B0B0',
+    fontSize: 13,
+    marginBottom: 2,
+  },
+  cardCity: {
+    color: '#909090',
+    fontSize: 12,
+  },
+  cardCaption: {
+    color: '#D0D0D0',
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  completeButton: {
+    position: 'absolute',
+    top: 20,
+    right: 20,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  completeButtonText: {
+    color: '#000000',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  cardActions: {
+    position: 'absolute',
+    bottom: 13,
+    right: 20,
+    flexDirection: 'row',
+    gap: 4,
+  },
+  actionButton: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#3A3A3A',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  statusTag: {
+    position: 'absolute',
+    bottom: 16,
+    left: 20,
+    backgroundColor: '#E76F51',
+    paddingHorizontal: 16,
+    paddingVertical: 4,
+    borderRadius: 999,
+    height: 26,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  statusTagText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '600',
   },
 });

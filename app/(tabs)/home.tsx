@@ -842,6 +842,33 @@ useEffect(() => {
     try {
       const userId = getUserId();
       await api.post(`/posts/${postId}/flame`, { userId });
+      
+      // Se está dando interesse (fire) pela primeira vez, armazena os dados para a tela de vagas
+      if (newFiredState && !alreadyFired) {
+        const post = posts.find(p => p.id === postId);
+        if (post && post.user) {
+          const interestData = {
+            postId: post.id,
+            userId: post.user.id,
+            userName: post.user.name || 'Usuário',
+            userType: post.user.userType,
+            city: post.user.city,
+            profilePicture: post.user.profilePicture,
+            caption: post.caption,
+            timestamp: new Date().toISOString(),
+          };
+          
+          // Armazena no AsyncStorage
+          try {
+            const existingInterests = await AsyncStorage.getItem('vagasInterests');
+            const interests = existingInterests ? JSON.parse(existingInterests) : [];
+            interests.push(interestData);
+            await AsyncStorage.setItem('vagasInterests', JSON.stringify(interests));
+          } catch (storageError) {
+            // Erro silencioso ao salvar
+          }
+        }
+      }
     } catch (error) {
       // Erro silencioso ao flamar/desflamar
       
