@@ -60,6 +60,7 @@ type Comment = {
   text: string;
   createdAt: string;
   userProfilePicture?: string | null;
+  userType?: string | null;
 };
 
 export default function HomeScreen() {
@@ -337,6 +338,7 @@ export default function HomeScreen() {
             text: c.content ?? c.text ?? c.message ?? '',
             createdAt: c.createdAt ?? new Date().toISOString(),
             userProfilePicture: c.user?.profilePicture ?? null,
+            userType: c.user?.userType ?? null,
           }));
           _commentsByPost[id] = mapped;
           _commentCounts[id] = mapped.length;
@@ -921,6 +923,7 @@ useEffect(() => {
             text: c.content ?? c.text ?? c.message ?? '', // Tenta múltiplos campos
             createdAt: c.createdAt ?? new Date().toISOString(),
             userProfilePicture: c.user?.profilePicture ?? null,
+            userType: c.user?.userType ?? null,
           }));
           return mapped;
         }
@@ -974,6 +977,7 @@ useEffect(() => {
       text,
       createdAt: new Date().toISOString(),
       userProfilePicture: user?.profilePicture || null,
+      userType: user?.userType ?? null,
     };
     setCommentsByPost(prev => ({
       ...prev,
@@ -1244,7 +1248,13 @@ useEffect(() => {
                           ? post.user.profilePicture
                           : `${apiBaseUrl}${post.user.profilePicture}`,
                       }}
-                      style={styles.avatarImage}
+                      style={[
+                        styles.avatarImage,
+                        (
+                          post.user?.userType?.toUpperCase() === 'ESTABELECIMENTO' ||
+                          ((!post.user?.userType || !post.user) && (post.userId === user?.id || post.user?.id === user?.id) && user?.userType?.toUpperCase() === 'ESTABELECIMENTO')
+                        ) && styles.estabAvatarAdjust,
+                      ]}
                     />
                   ) : (
                     <Image
@@ -1512,12 +1522,31 @@ useEffect(() => {
                                 ? c.userProfilePicture 
                                 : `${apiBaseUrl}${c.userProfilePicture}` 
                             }} 
-                            style={styles.commentAvatar} 
+                            style={[
+                              styles.commentAvatar,
+                              (
+                                c.userType?.toUpperCase() === 'ESTABELECIMENTO' ||
+                                (!c.userType && c.userName === (user?.name || 'Você') && user?.userType?.toUpperCase() === 'ESTABELECIMENTO')
+                              ) && styles.estabAvatarAdjust,
+                            ]} 
                           />
                         ) : (
                           <Image 
-                            source={require('../../assets/images/3DCCHEF.png')} 
-                            style={styles.commentAvatar} 
+                            source={
+                              (
+                                c.userType?.toUpperCase() === 'ESTABELECIMENTO' ||
+                                (!c.userType && c.userName === (user?.name || 'Você') && user?.userType?.toUpperCase() === 'ESTABELECIMENTO')
+                              )
+                                ? require('../../assets/images/3DESTABELECIMENTO.png')
+                                : require('../../assets/images/3DCCHEF.png')
+                            } 
+                            style={[
+                              styles.commentAvatar,
+                              (
+                                c.userType?.toUpperCase() === 'ESTABELECIMENTO' ||
+                                (!c.userType && c.userName === (user?.name || 'Você') && user?.userType?.toUpperCase() === 'ESTABELECIMENTO')
+                              ) && styles.estabAvatarAdjust,
+                            ]} 
                           />
                         )}
                         <View style={{ flex: 1 }}>

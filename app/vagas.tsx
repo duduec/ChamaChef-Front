@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Octicons from '@expo/vector-icons/Octicons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
+import { useAuth } from '../contexts/AuthContext';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Dimensions, Image, Modal, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { apiBaseUrl } from '../services/api';
@@ -36,6 +37,7 @@ function formatRelativeDate(isoDate: string) {
 
 export default function VagasScreen({ onBackPress }: { onBackPress?: () => void } = {}) {
   const router = useRouter();
+  const { user }: any = useAuth();
   const [interests, setInterests] = useState<InterestCard[]>([]);
   const [showReviewModal, setShowReviewModal] = useState(false);
   const [selectedPayment, setSelectedPayment] = useState<string | null>(null);
@@ -233,28 +235,41 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
           interests.map((interest, index) => (
             <View key={`${interest.postId}-${index}`} style={styles.interestCard}>
               <View style={styles.cardHeader}>
-                {interest.profilePicture ? (
-                  <Image
-                    source={{ 
-                      uri: interest.profilePicture.startsWith('http') 
-                        ? interest.profilePicture 
-                        : `${apiBaseUrl}${interest.profilePicture}` 
-                    }}
-                    style={styles.avatar}
-                  />
-                ) : (
-                  <Image
-                      source={
-                        interest.userType === 'ESTABELECIMENTO'
-                          ? require('../assets/images/3DESTABELECIMENTO.png')
-                          : require('../assets/images/3DCCHEF.png')
-                      }
-                      style={[
-                        styles.avatar,
-                        interest.userType === 'ESTABELECIMENTO' && styles.estabAvatarAdjust,
-                      ]}
-                  />
-                )}
+                {(() => {
+                  const rawUserType = (interest as any)?.userType ?? (interest as any)?.user?.userType ?? (interest as any)?.user?.type ?? '';
+                  const interestUserType = String(rawUserType || '').trim().toUpperCase();
+                  const ownerId = String((interest as any)?.userId ?? (interest as any)?.user?.id ?? '').trim();
+                  const ownerName = String((interest as any)?.userName ?? (interest as any)?.user?.name ?? '').trim();
+                  const currentId = user?.id != null ? String(user.id).trim() : '';
+                  const currentName = (user?.name || '').trim();
+                  const currentType = (user?.userType || '').toString().trim().toUpperCase();
+
+                  const isOwnById = ownerId !== '' && currentId !== '' && ownerId === currentId;
+                  const isOwnByName = ownerName !== '' && currentName !== '' && ownerName.toLowerCase() === currentName.toLowerCase();
+                  const isOwn = isOwnById || isOwnByName;
+
+                  const isEstab = interestUserType === 'ESTABELECIMENTO' || (!interestUserType && isOwn && currentType === 'ESTABELECIMENTO');
+
+                  const rawPic = (interest as any)?.profilePicture as string | null | undefined;
+                  const hasProfile = !!rawPic && rawPic.trim() !== '';
+                  if (hasProfile) {
+                    const uri = rawPic!.startsWith('http') ? rawPic! : `${apiBaseUrl}${rawPic}`;
+                    return (
+                      <Image
+                        source={{ uri }}
+                        style={[styles.avatar, isEstab && styles.estabAvatarAdjust]}
+                        resizeMode="cover"
+                      />
+                    );
+                  }
+                  return (
+                    <Image
+                      source={isEstab ? require('../assets/images/3DESTABELECIMENTO.png') : require('../assets/images/3DCCHEF.png')}
+                      style={[styles.avatar, isEstab && styles.estabAvatarAdjust]}
+                      resizeMode="cover"
+                    />
+                  );
+                })()}
                 <View style={styles.cardInfo}>
                   <Text style={styles.cardName}>{interest.userName}</Text>
                   <Text style={styles.cardDate}>{formatRelativeDate(interest.timestamp)}</Text>
