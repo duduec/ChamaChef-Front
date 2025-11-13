@@ -651,7 +651,7 @@ const styles = StyleSheet.create({
     color: '#E8E8E8',
     fontSize: 15,
     lineHeight: 22,
-    marginTop: 16,
+    marginTop: 10,
     textAlign: 'center',
     marginBottom: 14,
   },
