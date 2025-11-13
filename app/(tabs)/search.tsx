@@ -216,7 +216,11 @@ export default function SearchScreen() {
         <Image source={{ uri: resolveAvatarUri(item.profilePicture) ?? undefined }} style={styles.resultAvatar} />
       ) : (
         <Image 
-          source={require('../../assets/images/3DCCHEF.png')} 
+          source={
+            item.userType === 'ESTABELECIMENTO'
+              ? require('../../assets/images/3DESTABELECIMENTO.png')
+              : require('../../assets/images/3DCCHEF.png')
+          } 
           style={styles.resultAvatar} 
         />
       )}

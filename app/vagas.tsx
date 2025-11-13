@@ -244,7 +244,11 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
                   />
                 ) : (
                   <Image
-                    source={require('../assets/images/3DCCHEF.png')}
+                    source={
+                      interest.userType === 'ESTABELECIMENTO'
+                        ? require('../assets/images/3DESTABELECIMENTO.png')
+                        : require('../assets/images/3DCCHEF.png')
+                    }
                     style={styles.avatar}
                   />
                 )}

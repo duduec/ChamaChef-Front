@@ -1248,7 +1248,18 @@ useEffect(() => {
                     />
                   ) : (
                     <Image
-                      source={require('../../assets/images/3DCCHEF.png')}
+                      source={
+                        (
+                          post.user?.userType?.toUpperCase() === 'ESTABELECIMENTO'
+                          || (
+                            (!post.user?.userType || !post.user) &&
+                            (post.userId === user?.id || post.user?.id === user?.id) &&
+                            user?.userType?.toUpperCase() === 'ESTABELECIMENTO'
+                          )
+                        )
+                          ? require('../../assets/images/3DESTABELECIMENTO.png')
+                          : require('../../assets/images/3DCCHEF.png')
+                      }
                       style={styles.avatarImage}
                     />
                   )}
@@ -1542,7 +1553,11 @@ useEffect(() => {
                       />
                     ) : (
                       <Image 
-                        source={require('../../assets/images/3DCCHEF.png')} 
+                        source={
+                          user?.userType?.toUpperCase() === 'ESTABELECIMENTO'
+                            ? require('../../assets/images/3DESTABELECIMENTO.png')
+                            : require('../../assets/images/3DCCHEF.png')
+                        }
                         style={styles.commentInputAvatar} 
                       />
                     )}

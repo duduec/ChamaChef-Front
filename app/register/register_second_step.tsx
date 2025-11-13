@@ -213,19 +213,19 @@ export default function RegisterSecondStepScreen() {
         birthDate: String(birthDate),
         city: String(city),
         password: String(password),
-        userType: String(selectedRole),
+        userType: String(selectedRole).toUpperCase(),
         establishmentName: selectedRole === 'estabelecimento' ? establishmentName : undefined,
       });
 
       // Espera que o backend retorne user + token. Se não retornar token, faz login de fallback.
       if (response?.user?.id) {
         await AsyncStorage.setItem('userId', String(response.user.id));
-        await AsyncStorage.setItem('userType', String(selectedRole));
+        await AsyncStorage.setItem('userType', String(selectedRole).toUpperCase());
       }
 
       if (response?.token && response?.user) {
         // Login imediato pós cadastro
-        await signIn({ ...response.user, userType: String(selectedRole) }, response.token);
+        await signIn({ ...response.user, userType: String(selectedRole).toUpperCase() }, response.token);
         setGuest(false);
       } else {
         // Fallback: tenta login manual se backend não deu token direto
@@ -235,7 +235,7 @@ export default function RegisterSecondStepScreen() {
             await signIn(loginRes.data.user, loginRes.data.token);
             // Garante persistência de userType caso login não traga
             if (!loginRes.data.user.userType) {
-              const patchedUser = { ...loginRes.data.user, userType: String(selectedRole) };
+              const patchedUser = { ...loginRes.data.user, userType: String(selectedRole).toUpperCase() };
               await AsyncStorage.setItem('user', JSON.stringify(patchedUser));
             }
             setGuest(false);

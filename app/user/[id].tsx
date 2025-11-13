@@ -324,7 +324,11 @@ export default function PublicProfileScreen() {
               />
             ) : (
               <Image
-                source={require('../../assets/images/3DCCHEF.png')}
+                source={
+                  profile?.userType === 'ESTABELECIMENTO'
+                    ? require('../../assets/images/3DESTABELECIMENTO.png')
+                    : require('../../assets/images/3DCCHEF.png')
+                }
                 style={styles.avatar}
                 resizeMode="cover"
               />

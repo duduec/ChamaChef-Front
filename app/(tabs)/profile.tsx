@@ -324,7 +324,11 @@ export default function ProfileScreen() {
 					) : (
 						<View style={styles.avatarPlaceholder}>
 							<Image
-								source={require('../../assets/images/3DCCHEF.png')}
+								source={
+									userType === 'ESTABELECIMENTO'
+										? require('../../assets/images/3DESTABELECIMENTO.png')
+										: require('../../assets/images/3DCCHEF.png')
+								}
 								style={styles.avatar}
 								resizeMode="cover"
 							/>
@@ -539,7 +543,15 @@ export default function ProfileScreen() {
 							) : profilePicture ? (
 								<Image source={{ uri: profilePicture }} style={styles.profileThumbnail} resizeMode="cover" />
 							) : (
-								<Image source={require('../../assets/images/3DCCHEF.png')} style={styles.profileThumbnail} resizeMode="cover" />
+								<Image 
+									source={
+										userType === 'ESTABELECIMENTO'
+											? require('../../assets/images/3DESTABELECIMENTO.png')
+											: require('../../assets/images/3DCCHEF.png')
+									} 
+									style={styles.profileThumbnail} 
+									resizeMode="cover" 
+								/>
 							)}
 							<View style={styles.photoOverlay}>
 								<Ionicons name="camera" size={20} color="#FFFFFF" />
