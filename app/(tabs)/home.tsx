@@ -898,7 +898,7 @@ useEffect(() => {
               </View>
               {/* Itens do menu */}
               <View style={[styles.menuBoxFull, { paddingTop: 96 + 56 }]}>
-                <TouchableOpacity style={styles.menuItem}>
+                <TouchableOpacity style={styles.menuItem} onPress={() => { router.push('/vagas'); handleCloseMenu(); }}>
                   <View style={styles.menuItemRow}>
                     <Feather name="briefcase" size={22} color="#fff" style={styles.menuItemIcon} />
                     <Text style={styles.menuItemText}>Vagas</Text>
