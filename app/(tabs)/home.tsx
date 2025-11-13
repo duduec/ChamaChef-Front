@@ -95,6 +95,96 @@ export default function HomeScreen() {
   const [changePasswordModalAnim] = useState(new RNAnimated.Value(0));
   const [supportModalAnim] = useState(new RNAnimated.Value(0));
   const [deleteAccountModalAnim] = useState(new RNAnimated.Value(0));
+
+  // Gesto: swipe da esquerda para fechar apenas o overlay visível (sem voltar ao login)
+  const closeTopOverlay = useCallback(() => {
+    if (showChangePasswordModal) {
+      RNAnimated.timing(changePasswordModalAnim, {
+        toValue: 0,
+        duration: 350,
+        useNativeDriver: true,
+        easing: Easing.in(Easing.ease),
+      }).start(() => setShowChangePasswordModal(false));
+      return;
+    }
+    if (showSupportModal) {
+      RNAnimated.timing(supportModalAnim, {
+        toValue: 0,
+        duration: 350,
+        useNativeDriver: true,
+        easing: Easing.in(Easing.ease),
+      }).start(() => setShowSupportModal(false));
+      return;
+    }
+    if (showDeleteAccountModal) {
+      RNAnimated.timing(deleteAccountModalAnim, {
+        toValue: 0,
+        duration: 350,
+        useNativeDriver: true,
+        easing: Easing.in(Easing.ease),
+      }).start(() => setShowDeleteAccountModal(false));
+      return;
+    }
+    if (showSettingsModal) {
+      DeviceEventEmitter.emit('overlayActiveChanged', false);
+      RNAnimated.timing(settingsModalAnim, {
+        toValue: 0,
+        duration: 350,
+        useNativeDriver: true,
+        easing: Easing.in(Easing.ease),
+      }).start(() => setShowSettingsModal(false));
+      return;
+    }
+    if (showPlansModal) {
+      DeviceEventEmitter.emit('overlayActiveChanged', false);
+      RNAnimated.timing(plansModalAnim, {
+        toValue: 0,
+        duration: 350,
+        useNativeDriver: true,
+        easing: Easing.in(Easing.ease),
+      }).start(() => setShowPlansModal(false));
+      return;
+    }
+    if (showVagasModal) {
+      DeviceEventEmitter.emit('overlayActiveChanged', false);
+      RNAnimated.timing(vagasModalAnim, {
+        toValue: 0,
+        duration: 350,
+        useNativeDriver: true,
+        easing: Easing.in(Easing.ease),
+      }).start(() => setShowVagasModal(false));
+      return;
+    }
+    // Outros modais (comentários/notifications) não são afetados por este gesto.
+  }, [
+    showChangePasswordModal,
+    showSupportModal,
+    showDeleteAccountModal,
+    showSettingsModal,
+    showPlansModal,
+    showVagasModal,
+    changePasswordModalAnim,
+    supportModalAnim,
+    deleteAccountModalAnim,
+    settingsModalAnim,
+    plansModalAnim,
+    vagasModalAnim,
+  ]);
+
+  const edgeSwipeResponder = React.useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (evt, gesture) => {
+        // inicia na borda esquerda, movimento horizontal predominante à direita
+        const startX = (evt as any).nativeEvent?.pageX ?? 1000;
+        return startX <= 24 && gesture.dx > 10 && Math.abs(gesture.dy) < 12;
+      },
+      onPanResponderRelease: (_evt, gesture) => {
+        if (gesture.dx > 60) {
+          closeTopOverlay();
+        }
+      },
+    })
+  ).current;
   const [loading, setLoading] = useState(false);
   const [userLikes, setUserLikes] = useState<{ [postId: string]: boolean }>({});
   const [likeCounts, setLikeCounts] = useState<{ [postId: string]: number }>({});
@@ -1457,7 +1547,7 @@ useEffect(() => {
               outputRange: [400, 0],
             }),
           }],
-        }}>
+        }} {...edgeSwipeResponder.panHandlers}>
           <PlansScreen onBackPress={() => {
             // Tab bar volta imediatamente
             DeviceEventEmitter.emit('overlayActiveChanged', false);
@@ -1487,7 +1577,7 @@ useEffect(() => {
               outputRange: [400, 0],
             }),
           }],
-        }}>
+        }} {...edgeSwipeResponder.panHandlers}>
           <VagasScreen onBackPress={() => {
             DeviceEventEmitter.emit('overlayActiveChanged', false);
             RNAnimated.timing(vagasModalAnim, {
@@ -1516,7 +1606,7 @@ useEffect(() => {
               outputRange: [400, 0],
             }),
           }],
-        }}>
+        }} {...edgeSwipeResponder.panHandlers}>
           <SettingsScreen 
             onBackPress={() => {
               // Fechar completamente configs -> liberar tab bar
@@ -1585,7 +1675,7 @@ useEffect(() => {
               outputRange: [400, 0],
             }),
           }],
-        }}>
+        }} {...edgeSwipeResponder.panHandlers}>
           <ChangePasswordFromSettingsScreen onBackPress={() => {
             RNAnimated.timing(changePasswordModalAnim, {
               toValue: 0,
@@ -1613,7 +1703,7 @@ useEffect(() => {
               outputRange: [400, 0],
             }),
           }],
-        }}>
+        }} {...edgeSwipeResponder.panHandlers}>
           <SupportScreen onBackPress={() => {
             RNAnimated.timing(supportModalAnim, {
               toValue: 0,
@@ -1641,7 +1731,7 @@ useEffect(() => {
               outputRange: [400, 0],
             }),
           }],
-        }}>
+        }} {...edgeSwipeResponder.panHandlers}>
           <DeleteAccountScreen onBackPress={() => {
             RNAnimated.timing(deleteAccountModalAnim, {
               toValue: 0,

@@ -1,5 +1,6 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import React from 'react';
 import { AuthProvider } from '../contexts/AuthContext';
 import { RegisterProvider } from '../contexts/RegisterContext';
 
@@ -11,6 +12,7 @@ export default function RootLayout() {
         <Stack
           screenOptions={{
             headerShown: false,
+            gestureEnabled: false,
             contentStyle: { backgroundColor: '#1E1E1E' },
           }}
         >
