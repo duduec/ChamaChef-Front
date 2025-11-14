@@ -390,7 +390,7 @@ export default function ProfileScreen() {
 
 
 	const profileTags = getProfileTags(roleTag, interestTag);
-	const tagsChanged = (roleDraft ?? null) !== (roleTag ?? null) || (interestDraft ?? null) !== (interestTag ?? null);
+	const tagsChanged = isChefProfile && ((roleDraft ?? null) !== (roleTag ?? null) || (interestDraft ?? null) !== (interestTag ?? null));
 	const isDirty =
 		nameDraft !== displayName ||
 		bioDraft !== bio ||
@@ -445,26 +445,24 @@ export default function ProfileScreen() {
 			<View style={styles.infoContainer}>
 				<Text style={styles.title}>{displayName?.trim().length ? displayName : 'Nome do Usuário'}</Text>
 				
-				{/* tag, idade e cidade na mesma linha */}
-				<View style={styles.metaRow}>
-					{derivedUserType ? (
-						<>
-							<View style={styles.resultChip}>
-								<Text style={styles.resultChipText}>{formatUserType(derivedUserType)}</Text>
-							</View>
-							<Text style={styles.metaSeparator}>•</Text>
-						</>
-					) : null}
-					{age && (
-						<>
-							<Text style={styles.metaText}>{age}</Text>
-							<Text style={styles.metaSeparator}>•</Text>
-						</>
-					)}
-					<Text style={styles.metaText}>{city}</Text>
-		</View>
-
-		{/* biografia (exibida apenas se preenchida) */}
+			{/* tag e cidade na mesma linha */}
+			<View style={styles.metaRow}>
+				{derivedUserType ? (
+					<>
+						<View style={styles.resultChip}>
+							<Text style={styles.resultChipText}>{formatUserType(derivedUserType)}</Text>
+						</View>
+						<Text style={styles.metaSeparator}>•</Text>
+					</>
+				) : null}
+				{(userType !== 'ESTABELECIMENTO' && age) && (
+					<>
+						<Text style={styles.metaText}>{age}</Text>
+						<Text style={styles.metaSeparator}>•</Text>
+					</>
+				)}
+				<Text style={styles.metaText}>{city}</Text>
+	</View>		{/* biografia (exibida apenas se preenchida) */}
 			{bio?.trim().length > 0 ? (
 				<Text style={styles.bio}>{bio}</Text>
 			) : null}
@@ -591,20 +589,21 @@ export default function ProfileScreen() {
 							)}
 						</View>
 
-						<ScrollView
-							style={styles.modalScroll}
-							contentContainerStyle={styles.modalScrollContent}
-							keyboardShouldPersistTaps="handled"
-							contentInsetAdjustmentBehavior="automatic"
-						>
-							<View style={styles.profileInfoSection}>
-								<TextInput
-									value={nameDraft}
-									onChangeText={setNameDraft}
-									style={styles.profileNameInput}
-									placeholder="Nome do Usuário"
-									placeholderTextColor="rgba(245,245,245,0.35)"
-								/>
+					<ScrollView
+						style={styles.modalScroll}
+						contentContainerStyle={styles.modalScrollContent}
+						keyboardShouldPersistTaps="handled"
+						contentInsetAdjustmentBehavior="automatic"
+					>
+						<View style={styles.profileInfoSection}>
+							<TextInput
+								value={nameDraft}
+								onChangeText={setNameDraft}
+								style={styles.profileNameInput}
+								placeholder="Nome do Usuário"
+								placeholderTextColor="rgba(245,245,245,0.35)"
+							/>
+							{userType !== 'ESTABELECIMENTO' ? (
 								<View style={styles.profileInfoMeta}>
 									<Text style={styles.profileInfoMetaText}>{age}</Text>
 									<Text style={styles.profileInfoMetaSeparator}>•</Text>
@@ -616,11 +615,20 @@ export default function ProfileScreen() {
 										placeholderTextColor="rgba(245,245,245,0.35)"
 									/>
 								</View>
-							</View>
+							) : (
+								<TextInput
+									value={cityDraft}
+									onChangeText={setCityDraft}
+									style={[styles.profileCityInput, { marginTop: 8 }]}
+									placeholder="Cidade"
+									placeholderTextColor="rgba(245,245,245,0.35)"
+								/>
+							)}
+						</View>
 
-							<View style={styles.divider} />
+						<View style={styles.divider} />
 
-							<View style={styles.photosSection}>
+						<View style={styles.photosSection}>
 						<TouchableOpacity style={styles.coverThumbnailContainer} onPress={() => handlePhotoPress('cover')}>
 							<Image 
 								source={selectedCoverImage ? { uri: selectedCoverImage.uri } : { uri: coverPicture || 'https://via.placeholder.com/1200x400/264653/ffffff?text=Banner' }} 
@@ -683,10 +691,10 @@ export default function ProfileScreen() {
 								</View>
 							</View>
 
-							<View style={styles.divider} />
-
-							{isChefProfile ? (
+							{isChefProfile && (
 								<>
+									<View style={styles.divider} />
+
 									<View style={styles.section}>
 										<Text style={styles.tagsHeader}>Cargo</Text>
 										<View style={styles.modalTagsGrid}>
@@ -729,13 +737,6 @@ export default function ProfileScreen() {
 										</View>
 									</View>
 								</>
-							) : (
-								<View style={styles.section}>
-									<Text style={styles.tagsHeader}>Tags</Text>
-									<Text style={styles.tagsPlaceholder}>
-										Somente perfis de Chef podem adicionar tags de cargo e interesse.
-									</Text>
-								</View>
 							)}
 						</ScrollView>
 					</KeyboardAvoidingView>
@@ -886,17 +887,17 @@ const styles = StyleSheet.create({
 		paddingHorizontal: 20,
 	},
 	   resultChip: {
-		   paddingHorizontal: 8,
-		   paddingVertical: 2,
-		   backgroundColor: '#3A3A3A',
-		   borderRadius: 999,
+		   paddingHorizontal: 0,
+		   paddingVertical: 0,
+		   backgroundColor: 'transparent',
+		   borderRadius: 0,
 		   alignSelf: 'center',
 		   minHeight: 22,
 		   justifyContent: 'center',
 	   },
 	   resultChipText: {
-		   color: '#CCCCCC',
-		   fontSize: 12,
+		   color: 'rgba(245,245,245,0.45)',
+		   fontSize: 13,
 		   fontWeight: '400',
 		   textAlignVertical: 'center',
 		   textAlign: 'center',
