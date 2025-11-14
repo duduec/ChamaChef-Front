@@ -3,24 +3,24 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  Animated,
-  DeviceEventEmitter,
-  Dimensions,
-  Easing,
-  Image,
-  Keyboard,
-  KeyboardAvoidingView,
-  Modal,
-  PanResponder,
-  Platform,
-  Animated as RNAnimated,
-  ScrollView,
-  Share,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View
+    Animated,
+    DeviceEventEmitter,
+    Dimensions,
+    Easing,
+    Image,
+    Keyboard,
+    KeyboardAvoidingView,
+    Modal,
+    PanResponder,
+    Platform,
+    Animated as RNAnimated,
+    ScrollView,
+    Share,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View
 } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { ThemedRefreshControl } from '../../components/ThemedRefreshControl';
@@ -1267,7 +1267,46 @@ useEffect(() => {
           const isFirst = idx === 0;
           const onlyImage = !!post.imageUrl && (!post.caption || post.caption.trim() === '');
           const heartColor = isGuest ? '#888' : (userLikes[post.id] ? '#E76F51' : '#fff');
-          const fireColor = isGuest ? '#888' : (userFires[post.id] ? '#E76F51' : '#fff');
+          
+          // Lógica para mostrar o ícone de fogo
+          const currentUserType = (user?.userType || '').toLowerCase().trim();
+          const postAuthorType = (post.user?.userType || '').toLowerCase().trim();
+          
+          // Verifica se o usuário atual é Chef
+          const isCurrentUserChef = currentUserType.includes('chef') || 
+                                     (!currentUserType.includes('estabelecimento') && 
+                                      !currentUserType.includes('establishment') && 
+                                      !currentUserType.includes('contratante') && 
+                                      !currentUserType.includes('contractor') &&
+                                      !currentUserType.includes('hirer'));
+          
+          // Verifica se o autor do post é Chef
+          const isPostAuthorChef = postAuthorType.includes('chef') || 
+                                    (!postAuthorType.includes('estabelecimento') && 
+                                     !postAuthorType.includes('establishment') && 
+                                     !postAuthorType.includes('contratante') && 
+                                     !postAuthorType.includes('contractor') &&
+                                     !postAuthorType.includes('hirer'));
+          
+          // Verifica se o usuário atual é Estabelecimento ou Contratante
+          const isCurrentUserEstabOrContractor = currentUserType.includes('estabelecimento') || 
+                                                   currentUserType.includes('establishment') ||
+                                                   currentUserType.includes('contratante') ||
+                                                   currentUserType.includes('contractor') ||
+                                                   currentUserType.includes('hirer');
+          
+          // Determina se deve mostrar o ícone de fogo
+          let shouldShowFire = false;
+          if (!isGuest) {
+            if (isCurrentUserChef) {
+              // Chef só vê fogo em posts de Estabelecimentos e Contratantes, não de outros Chefs
+              shouldShowFire = !isPostAuthorChef;
+            }
+            // Estabelecimento e Contratante nunca veem ícone de fogo
+            // (shouldShowFire já é false por padrão)
+          }
+          
+          const fireColor = !shouldShowFire ? '#888' : (userFires[post.id] ? '#E76F51' : '#fff');
           const likeCountValue = likeCounts[post.id] ?? 0;
           const likeDisplay = likeCountValue > 99 ? '99+' : String(likeCountValue);
           const likeLen = likeDisplay.length;
@@ -1530,18 +1569,20 @@ useEffect(() => {
                   )}
                 </TouchableOpacity>
 
-                {/* Interesse (fogo) */}
-                <TouchableOpacity
-                  onPress={() => { if (isGuest) return; handleFire(post.id); }}
-                  activeOpacity={isGuest ? 1 : 0.7}
-                  style={[styles.actionButton, { marginLeft: 0 }]}
-                >
-                  <Animated.View style={{ transform: [{ scale: fireAnimValue }] }}>
-                    {userFires[post.id]
-                      ? (<Ionicons name="flame" size={26} color={fireColor} />)
-                      : (<Ionicons name="flame-outline" size={26} color={fireColor} />)}
-                  </Animated.View>
-                </TouchableOpacity>
+                {/* Interesse (fogo) - só exibe se shouldShowFire for true */}
+                {shouldShowFire && (
+                  <TouchableOpacity
+                    onPress={() => { if (isGuest) return; handleFire(post.id); }}
+                    activeOpacity={isGuest ? 1 : 0.7}
+                    style={[styles.actionButton, { marginLeft: 0 }]}
+                  >
+                    <Animated.View style={{ transform: [{ scale: fireAnimValue }] }}>
+                      {userFires[post.id]
+                        ? (<Ionicons name="flame" size={26} color={fireColor} />)
+                        : (<Ionicons name="flame-outline" size={26} color={fireColor} />)}
+                    </Animated.View>
+                  </TouchableOpacity>
+                )}
               </View>
             </View>
           );

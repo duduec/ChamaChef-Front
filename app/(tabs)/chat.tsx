@@ -4,43 +4,15 @@ import React, { useRef, useState } from 'react';
 import { Animated, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../../contexts/AuthContext';
+import { useChat } from '../../contexts/ChatContext';
 
 export default function ChatScreen() {
   const { isGuest } = useAuth();
+  const { chats } = useChat();
   const router = useRouter();
   const [query, setQuery] = useState('');
   const [isFocused, setIsFocused] = useState(false);
   const [filter, setFilter] = useState<'lidas' | 'nao_lidas' | 'todas'>('todas');
-  // Mock de conversas (lastMessage marcada se for minha)
-  const chats = [
-    {
-      id: '1',
-      name: 'João Silva',
-      time: '10:30',
-      lastMessage: 'Olá! Vi sua publicação sobre a vaga...',
-      unread: 12,
-      avatar: require('../../assets/images/3DCCHEF.png'),
-      isMine: true,
-    },
-    {
-      id: '2',
-      name: 'Restaurante Bella Vista',
-      time: 'Ontem',
-      lastMessage: 'Obrigado pelo interesse! Podemos conversar?',
-      unread: 0,
-      avatar: require('../../assets/images/3DESTABELECIMENTO.png'),
-      isMine: false,
-    },
-    {
-      id: '3',
-      name: 'Maria Santos',
-      time: '12/11',
-      lastMessage: 'Perfeito! Vamos marcar para amanhã então.',
-      unread: 0,
-      avatar: require('../../assets/images/3DMAO.png'),
-      isMine: false,
-    },
-  ];
 
   const TAGS: Array<{ key: 'todas' | 'lidas' | 'nao_lidas'; label: string }> = [
     { key: 'todas', label: 'todas' },
