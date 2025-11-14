@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { Easing, Animated as RNAnimated, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Easing, Modal, Animated as RNAnimated, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useChat } from '../../contexts/ChatContext';
 
@@ -51,6 +51,7 @@ export default function ConversationScreen() {
   const { getMessages, addMessage } = useChat();
   const messages = getMessages(chatId);
   const [message, setMessage] = useState('');
+  const [modalVisible, setModalVisible] = useState(false);
   const sendBtnAnim = useRef(new RNAnimated.Value(0)).current;
   const inputWidthAnim = useRef(new RNAnimated.Value(1)).current;
 
@@ -92,8 +93,14 @@ export default function ConversationScreen() {
           <Ionicons name="chevron-back" size={24} color="#FFFFFF" />
         </TouchableOpacity>
         <Text numberOfLines={1} style={styles.title}>{title}</Text>
-        {/* Placeholder para balancear o centro do título */}
-        <View style={styles.rightPlaceholder} />
+        <TouchableOpacity
+          style={styles.menuButton}
+          onPress={() => setModalVisible(true)}
+          accessibilityRole="button"
+          accessibilityLabel="Menu"
+        >
+          <Ionicons name="ellipsis-vertical" size={24} color="#FFFFFF" />
+        </TouchableOpacity>
       </View>
 
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 320 }} showsVerticalScrollIndicator={false}>
@@ -138,6 +145,42 @@ export default function ConversationScreen() {
           </TouchableOpacity>
         </RNAnimated.View>
       </View>
+
+      <Modal
+        visible={modalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <TouchableOpacity
+                style={styles.closeButton}
+                onPress={() => setModalVisible(false)}
+                accessibilityRole="button"
+                accessibilityLabel="Fechar"
+              >
+                <Ionicons name="close" size={24} color="#FFFFFF" />
+              </TouchableOpacity>
+              <Text style={styles.modalTitle}>Contratação</Text>
+              <View style={styles.modalHeaderPlaceholder} />
+            </View>
+
+            <Text style={styles.modalText}>
+              Clique no botão abaixo para solicitar a contratação deste chef. Ao clicar, uma mensagem automática será enviada informando seu interesse na contratação. Assim que o chef aceitar, o status da vaga mudará para "Em andamento" ou para "Emprego fixo", caso seja um contrato de emprego fixo.
+            </Text>
+
+            <TouchableOpacity style={styles.modalButton}>
+              <Text style={styles.modalButtonText}>Emprego fixo</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity style={[styles.modalButton, styles.modalButtonSecondary]}>
+              <Text style={styles.modalButtonText}>Freelancer</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -168,11 +211,10 @@ const styles = StyleSheet.create({
     maxWidth: '70%',
     textAlign: 'center',
   },
-  rightPlaceholder: {
+  menuButton: {
     position: 'absolute',
     right: 8,
-    width: 24,
-    height: 24,
+    padding: 6,
   },
   messageBubbleOther: {
     alignSelf: 'flex-start',
@@ -228,5 +270,64 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 24,
+  },
+  modalContent: {
+    backgroundColor: '#2A2A2A',
+    borderRadius: 16,
+    padding: 24,
+    width: '100%',
+    maxWidth: 400,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 20,
+  },
+  closeButton: {
+    position: 'absolute',
+    left: 0,
+    padding: 4,
+  },
+  modalTitle: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  modalHeaderPlaceholder: {
+    position: 'absolute',
+    right: 0,
+    width: 32,
+    height: 32,
+  },
+  modalText: {
+    color: '#B0B0B0',
+    fontSize: 14,
+    lineHeight: 20,
+    marginBottom: 24,
+    textAlign: 'center',
+  },
+  modalButton: {
+    backgroundColor: '#E76F51',
+    paddingVertical: 14,
+    borderRadius: 12,
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  modalButtonSecondary: {
+    backgroundColor: '#4A4A4A',
+  },
+  modalButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '700',
   },
 });
