@@ -1257,8 +1257,8 @@ useEffect(() => {
             <ThemedRefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              color="transparent"
-              progressBackgroundColor="transparent"
+              color="#FFFFFF"
+              progressBackgroundColor="#1E1E1E"
             />
           }
           scrollEnabled={!showModal && !showNotificationModal && !showCommentsModal}
