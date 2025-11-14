@@ -1,11 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Alert,
   Image,
   Keyboard,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -16,14 +17,32 @@ import {
 import { useAuth } from '../../contexts/AuthContext';
 import { api } from '../../services/api';
 
+const ROLE_OPTIONS = [
+  { label: 'Cozinheiro', value: 'COZINHEIRO' },
+  { label: 'Auxiliar', value: 'AUXILIAR' },
+  { label: 'Chef', value: 'CHEF' },
+  { label: 'Confeiteiro', value: 'CONFEITEIRO' },
+  { label: 'Garçom', value: 'GARCOM' },
+  { label: 'Outros', value: 'OUTROS' },
+];
+
+const INTEREST_OPTIONS = [
+  { label: 'Freelancer', value: 'FREELANCE' },
+  { label: 'Contrato', value: 'CONTRATO' },
+  { label: 'Ambos', value: 'AMBOS' },
+];
+
 export default function NewPostScreen() {
   const { isGuest, user } = useAuth();
   const [caption, setCaption] = useState('');
   const [image, setImage] = useState<string | null>(null);
-  const [tags, setTags] = useState<string[]>([]);
+  const [baseTagsPayload, setBaseTagsPayload] = useState<string[]>([]);
+  const [selectedRoleTags, setSelectedRoleTags] = useState<Set<string>>(new Set());
+  const [selectedInterestTag, setSelectedInterestTag] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [userType, setUserType] = useState<'chef' | 'contratante' | 'estabelecimento'>('chef');
   const router = useRouter();
+  const canUseSpecialTags = useMemo(() => userType !== 'chef', [userType]);
 
   if (isGuest) {
     return (
@@ -49,8 +68,11 @@ export default function NewPostScreen() {
     const normalizeUserType = (
       value?: string | null
     ): 'chef' | 'contratante' | 'estabelecimento' => {
-      if (value === 'contratante' || value === 'estabelecimento') {
-        return value;
+      if (!value) return 'chef';
+      const normalized = String(value).trim().toLowerCase();
+      if (normalized === 'contratante') return 'contratante';
+      if (normalized === 'estabelecimento' || normalized === 'establishment') {
+        return 'estabelecimento';
       }
       return 'chef';
     };
@@ -81,6 +103,56 @@ export default function NewPostScreen() {
       isMounted = false;
     };
   }, [user]);
+
+  useEffect(() => {
+    if (!canUseSpecialTags) return;
+    const normalizedRole = user?.role ? String(user.role).trim().toUpperCase() : null;
+    const normalizedInterest = user?.interest ? String(user.interest).trim().toUpperCase() : null;
+    if (normalizedRole && ROLE_OPTIONS.some(option => option.value === normalizedRole)) {
+      setSelectedRoleTags(new Set([normalizedRole]));
+    }
+    if (normalizedInterest && INTEREST_OPTIONS.some(option => option.value === normalizedInterest)) {
+      setSelectedInterestTag(normalizedInterest);
+    }
+  }, [canUseSpecialTags, user?.role, user?.interest]);
+
+  useEffect(() => {
+    if (!canUseSpecialTags) {
+      setSelectedRoleTags(new Set());
+      setSelectedInterestTag(null);
+    }
+  }, [canUseSpecialTags]);
+
+  useEffect(() => {
+    if (!canUseSpecialTags) {
+      setBaseTagsPayload([]);
+      return;
+    }
+    const roleLabels = ROLE_OPTIONS.filter(option => selectedRoleTags.has(option.value)).map(option => option.label);
+    const interestLabel = INTEREST_OPTIONS.find(option => option.value === selectedInterestTag)?.label;
+    const assembled = [...roleLabels];
+    if (interestLabel) assembled.push(interestLabel);
+    setBaseTagsPayload(assembled);
+  }, [canUseSpecialTags, selectedInterestTag, selectedRoleTags]);
+
+  const handleToggleRole = (value: string) => {
+    setSelectedRoleTags(prev => {
+      const next = new Set(prev);
+      if (next.has(value)) {
+        next.delete(value);
+        return next;
+      }
+      if (next.size >= 2) {
+        return prev;
+      }
+      next.add(value);
+      return next;
+    });
+  };
+
+  const handleToggleInterest = (value: string) => {
+    setSelectedInterestTag(current => (current === value ? null : value));
+  };
 
   const pickImage = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -116,8 +188,15 @@ export default function NewPostScreen() {
       } as any);
     }
 
-    if (userType !== 'chef') {
-      formData.append('tags', JSON.stringify(tags));
+    if (canUseSpecialTags) {
+      formData.append('tags', JSON.stringify(baseTagsPayload));
+      const roleTagValue = Array.from(selectedRoleTags)[0];
+      if (roleTagValue) {
+        formData.append('roleTag', roleTagValue);
+      }
+      if (selectedInterestTag) {
+        formData.append('interestTag', selectedInterestTag);
+      }
     }
 
     try {
@@ -125,7 +204,9 @@ export default function NewPostScreen() {
 
       setCaption('');
       setImage(null);
-      setTags([]);
+      setBaseTagsPayload([]);
+      setSelectedRoleTags(new Set());
+      setSelectedInterestTag(null);
       router.replace('/(tabs)/home?refresh=1');
     } catch (error) {
       // Erro silencioso ao postar
@@ -136,7 +217,9 @@ export default function NewPostScreen() {
   const handleCancel = () => {
     setCaption('');
     setImage(null);
-    setTags([]);
+    setBaseTagsPayload([]);
+    setSelectedRoleTags(new Set());
+    setSelectedInterestTag(null);
     router.replace('/(tabs)/home'); 
   };
 
@@ -168,35 +251,104 @@ export default function NewPostScreen() {
           </View>
         </View>
         {/* Espaço para o resto do conteúdo */}
-        <View style={styles.contentBox}>
-          <View style={{ position: 'relative' }}>
-          <TextInput
-            placeholder="Adicione uma legenda..."
-            placeholderTextColor="#999"
-            value={caption}
-            onChangeText={text => setCaption(text.slice(0, maxCaptionLength))}
-            multiline
-            style={styles.input}
-            maxLength={maxCaptionLength}
-            autoFocus={false}
-          />
-            <Text style={styles.captionCounter}>
-              {captionLength.toString().padStart(2, '0')}/{maxCaptionLength}
-            </Text>
-          </View>
-          <TouchableOpacity style={styles.imageBox} onPress={pickImage}>
-            {image ? (
-              <Image source={{ uri: image }} style={styles.image} resizeMode="cover" />
-            ) : (
-              <Text style={styles.plus}>+</Text>
-            )}
-          </TouchableOpacity>
-          {userType !== 'chef' && (
-            <View style={{ marginTop: 16 }}>
-              {/* Adicione aqui seu componente de tags, ex: TagsSelector */}
+        {canUseSpecialTags ? (
+          <ScrollView
+            style={styles.contentScroll}
+            contentContainerStyle={styles.contentScrollContent}
+            keyboardShouldPersistTaps="handled"
+          >
+            <View style={styles.contentBox}>
+              <View style={{ position: 'relative' }}>
+                <TextInput
+                  placeholder="Adicione uma legenda..."
+                  placeholderTextColor="#999"
+                  value={caption}
+                  onChangeText={text => setCaption(text.slice(0, maxCaptionLength))}
+                  multiline
+                  style={styles.input}
+                  maxLength={maxCaptionLength}
+                  autoFocus={false}
+                />
+                <Text style={styles.captionCounter}>
+                  {captionLength.toString().padStart(2, '0')}/{maxCaptionLength}
+                </Text>
+              </View>
+              <TouchableOpacity style={styles.imageBox} onPress={pickImage}>
+                {image ? (
+                  <Image source={{ uri: image }} style={styles.image} resizeMode="cover" />
+                ) : (
+                  <Text style={styles.plus}>+</Text>
+                )}
+              </TouchableOpacity>
+              <View style={styles.tagsPanel}>
+                <View style={styles.tagRow}>
+                  {ROLE_OPTIONS.map(option => {
+                    const selected = selectedRoleTags.has(option.value);
+                    return (
+                      <TouchableOpacity
+                        key={option.value}
+                        style={[styles.tagChip, selected && styles.tagChipSelected]}
+                        onPress={() => handleToggleRole(option.value)}
+                      >
+                        <Text style={[styles.tagChipText, selected && styles.tagChipTextSelected]}>
+                          {option.label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
+                <View style={styles.tagRow}>
+                  {INTEREST_OPTIONS.map(option => {
+                    const selected = selectedInterestTag === option.value;
+                    return (
+                      <TouchableOpacity
+                        key={option.value}
+                        style={[styles.tagChip, selected && styles.tagChipSelected]}
+                        onPress={() => handleToggleInterest(option.value)}
+                      >
+                        <Text style={[styles.tagChipText, selected && styles.tagChipTextSelected]}>
+                          {option.label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+
+                <View style={styles.tagCounterWrapper}>
+                  <Text style={styles.tagCounterText}>
+                    Cargos: {selectedRoleTags.size}/2 · Interesse: {selectedInterestTag ? 1 : 0}/1
+                  </Text>
+                </View>
+              </View>
             </View>
-          )}
-        </View>
+          </ScrollView>
+        ) : (
+          <View style={styles.contentBox}>
+            <View style={{ position: 'relative' }}>
+              <TextInput
+                placeholder="Adicione uma legenda..."
+                placeholderTextColor="#999"
+                value={caption}
+                onChangeText={text => setCaption(text.slice(0, maxCaptionLength))}
+                multiline
+                style={styles.input}
+                maxLength={maxCaptionLength}
+                autoFocus={false}
+              />
+              <Text style={styles.captionCounter}>
+                {captionLength.toString().padStart(2, '0')}/{maxCaptionLength}
+              </Text>
+            </View>
+            <TouchableOpacity style={styles.imageBox} onPress={pickImage}>
+              {image ? (
+                <Image source={{ uri: image }} style={styles.image} resizeMode="cover" />
+              ) : (
+                <Text style={styles.plus}>+</Text>
+              )}
+            </TouchableOpacity>
+          </View>
+        )}
       </View>
     </TouchableWithoutFeedback>
   );
@@ -260,6 +412,12 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-start',
     paddingBottom: 0, 
   },
+  contentScroll: {
+    flex: 1,
+  },
+  contentScrollContent: {
+    paddingBottom: 24,
+  },
   input: {
     backgroundColor: '#2A2A2A',
     color: '#fff',
@@ -299,5 +457,49 @@ const styles = StyleSheet.create({
     color: '#aaa',
     opacity: 0.7,
     letterSpacing: 0.5,
+  },
+  tagsPanel: {
+    marginTop: 8,
+    paddingVertical: 18,
+    paddingHorizontal: 16,
+    borderRadius: 16,
+    backgroundColor: '#2A2A2A',
+    gap: 12,
+  },
+  tagRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+  },
+  tagChip: {
+    width: '30%',
+    paddingVertical: 10,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FFFFFF',
+    marginBottom: 10,
+  },
+  tagChipSelected: {
+    backgroundColor: '#E76F51',
+    borderColor: '#E76F51',
+  },
+  tagChipText: {
+    color: '#1E1E1E',
+    fontSize: 13,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  tagChipTextSelected: {
+    color: '#FFFFFF',
+  },
+  tagCounterWrapper: {
+    alignItems: 'flex-end',
+  },
+  tagCounterText: {
+    color: 'rgba(245,245,245,0.7)',
+    fontSize: 13,
   },
 });
