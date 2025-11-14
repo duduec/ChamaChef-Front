@@ -42,6 +42,7 @@ type PostAuthor = {
   coverPicture?: string | null;
   city?: string | null;
   userType?: string | null;
+  role?: string | null;
   interest?: string | null;
 };
 
@@ -244,7 +245,7 @@ export default function HomeScreen() {
     (author?: (PostAuthor & { userId?: string | number | null }) | null) => {
       const authorId = author?.id ?? author?.userId ?? null;
       if (!authorId) return;
-      const params: { id: string; name?: string; profilePicture?: string; coverPicture?: string; city?: string; userType?: string; interest?: string } = { 
+      const params: { id: string; name?: string; profilePicture?: string; coverPicture?: string; city?: string; userType?: string; role?: string; interest?: string } = { 
         id: String(authorId) 
       };
       if (author?.name) params.name = author.name;
@@ -252,6 +253,7 @@ export default function HomeScreen() {
       if (author?.coverPicture) params.coverPicture = author.coverPicture;
       if (author?.city) params.city = author.city;
       if (author?.userType) params.userType = author.userType;
+      if (author?.role) params.role = author.role;
       if (author?.interest) params.interest = author.interest;
       router.push({ pathname: '/user/[id]', params });
     },
@@ -330,6 +332,7 @@ export default function HomeScreen() {
                   ...p.user,
                   userType: userData.data.userType,
                   interest: userData.data.interest,
+                  role: userData.data.role,
                 }
               };
             }
@@ -1342,6 +1345,7 @@ useEffect(() => {
             coverPicture: post.user?.coverPicture ?? null,
             city: post.user?.city ?? null,
             userType: post.user?.userType ?? null,
+            role: post.user?.role ?? null,
             interest: post.user?.interest ?? null,
           };
 

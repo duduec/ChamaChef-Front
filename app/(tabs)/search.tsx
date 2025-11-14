@@ -24,7 +24,9 @@ type SearchResult = {
   profilePicture?: string | null;
   coverPicture?: string | null;
   userType?: string | null;
+  role?: string | null;
   interest?: string | null;
+  tags?: string[] | null;
 };
 
 type SearchResponse = {
@@ -192,7 +194,7 @@ export default function SearchScreen() {
       return;
     }
 
-    const params: { id: string; name?: string; city?: string; profilePicture?: string; coverPicture?: string; userType?: string; interest?: string } = { 
+    const params: { id: string; name?: string; city?: string; profilePicture?: string; coverPicture?: string; userType?: string; role?: string; interest?: string } = { 
       id: resolvedId 
     };
     if (result.name) params.name = result.name;
@@ -200,6 +202,7 @@ export default function SearchScreen() {
     if (result.profilePicture) params.profilePicture = result.profilePicture;
      if (result.coverPicture) params.coverPicture = result.coverPicture;
     if (result.userType) params.userType = result.userType;
+    if (result.role) params.role = result.role;
     if (result.interest) params.interest = result.interest;
     router.push({ pathname: '/user/[id]', params });
   };

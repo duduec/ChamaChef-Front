@@ -26,6 +26,7 @@ type RemoteProfile = {
   city?: string | null;
   age?: number | null;
   userType?: string | null;
+  role?: string | null;
   interest?: string | null;
   profilePicture?: string | null;
   coverPicture?: string | null;
@@ -52,6 +53,144 @@ type Status = 'idle' | 'loading' | 'success' | 'error';
 
 const MIN_HEADER_HEIGHT = 180;
 
+const ROLE_LABELS: Record<string, string> = {
+  COZINHEIRO: 'Cozinheiro',
+  AUXILIAR: 'Auxiliar',
+  CHEF: 'Chef',
+  CONFEITEIRO: 'Confeiteiro',
+  GARCOM: 'Garçom',
+  OUTROS: 'Outros',
+};
+
+const INTEREST_LABELS: Record<string, string> = {
+  FREELANCE: 'Freelancer',
+  CONTRATO: 'Emprego Fixo',
+  AMBOS: 'Ambos',
+};
+
+const findDictionaryKeyByLabel = (dictionary: Record<string, string>, label: string) => {
+  const normalized = label.trim().toUpperCase();
+  const match = Object.entries(dictionary).find(
+    ([, dictLabel]) => dictLabel.trim().toUpperCase() === normalized
+  );
+  return match ? match[0] : null;
+};
+
+const normalizeTagValueBase = (
+  value?: string | null,
+  dictionary?: Record<string, string>,
+  prefix?: string
+): string | null => {
+  if (!value) return null;
+  const trimmed = String(value).trim();
+  if (!trimmed) return null;
+  const dict = dictionary ?? {};
+  const normalizedPrefix = prefix ?? '';
+  const upper = trimmed.toUpperCase();
+
+  if (normalizedPrefix && upper.startsWith(normalizedPrefix)) {
+    const extracted = upper.slice(normalizedPrefix.length).trim();
+    return extracted || null;
+  }
+
+  if (dict[upper]) {
+    return upper;
+  }
+
+  const byLabel = findDictionaryKeyByLabel(dict, trimmed);
+  if (byLabel) return byLabel;
+
+  return upper;
+};
+
+const normalizeRoleTagValue = (value?: string | null) =>
+  normalizeTagValueBase(value, ROLE_LABELS, 'ROLE:');
+
+const normalizeInterestTagValue = (value?: string | null) =>
+  normalizeTagValueBase(value, INTEREST_LABELS, 'INTEREST:');
+
+const formatTagLabel = (value?: string | null, dictionary?: Record<string, string>) => {
+  if (!value) return null;
+  const determineNormalized = () => {
+    if (dictionary === ROLE_LABELS) return normalizeRoleTagValue(value);
+    if (dictionary === INTEREST_LABELS) return normalizeInterestTagValue(value);
+    const fromRole = normalizeRoleTagValue(value);
+    if (fromRole && ROLE_LABELS[fromRole]) return fromRole;
+    const fromInterest = normalizeInterestTagValue(value);
+    if (fromInterest && INTEREST_LABELS[fromInterest]) return fromInterest;
+    const trimmed = String(value).trim();
+    return trimmed ? trimmed.toUpperCase() : null;
+  };
+
+  const normalized = determineNormalized();
+  if (!normalized) return null;
+  if (dictionary && dictionary[normalized]) {
+    return dictionary[normalized];
+  }
+  if (ROLE_LABELS[normalized]) return ROLE_LABELS[normalized];
+  if (INTEREST_LABELS[normalized]) return INTEREST_LABELS[normalized];
+  return normalized.charAt(0).toUpperCase() + normalized.slice(1).toLowerCase();
+};
+
+const deriveRoleInterestFromSource = (source?: Partial<RemoteProfile> | null) => {
+  let role =
+    normalizeRoleTagValue((source as any)?.role ?? (source as any)?.roleTag) ?? null;
+  let interest =
+    normalizeInterestTagValue((source as any)?.interest ?? (source as any)?.interestTag) ?? null;
+
+  const considerTag = (raw?: string | null) => {
+    if (!raw) return;
+    if (!role) {
+      const normalizedRole = normalizeRoleTagValue(raw);
+      if (normalizedRole) {
+        role = normalizedRole;
+      }
+    }
+    if (!interest) {
+      const normalizedInterest = normalizeInterestTagValue(raw);
+      if (normalizedInterest) {
+        interest = normalizedInterest;
+      }
+    }
+  };
+
+  const iterateCollection = (collection?: unknown) => {
+    if (!Array.isArray(collection)) return;
+    collection.forEach((item) => {
+      considerTag(item as string);
+    });
+  };
+
+  iterateCollection((source as any)?.tags);
+  iterateCollection((source as any)?.specialties);
+
+  return { role, interest };
+};
+
+const deriveRoleInterestFromPosts = (posts?: unknown) => {
+  let role: string | null = null;
+  let interest: string | null = null;
+  if (!Array.isArray(posts)) return { role, interest };
+
+  for (const post of posts as any[]) {
+    if (role && interest) break;
+    const tags = (post?.tags ?? []) as unknown;
+    if (!Array.isArray(tags)) continue;
+    tags.forEach((tag) => {
+      if (!role) {
+        const normalizedRole = normalizeRoleTagValue(tag as string);
+        if (normalizedRole) role = normalizedRole;
+      }
+      if (!interest) {
+        const normalizedInterest = normalizeInterestTagValue(tag as string);
+        if (normalizedInterest) interest = normalizedInterest;
+      }
+    });
+  }
+
+  return { role, interest };
+};
+
 const ensureSingleValue = (value?: string | string[]) => {
   if (Array.isArray(value)) {
     return value[0];
@@ -74,6 +213,7 @@ export default function PublicProfileScreen() {
     profilePicture?: string;
     coverPicture?: string;
     userType?: string;
+    role?: string;
     interest?: string;
   }>();
   const { token } = useAuth();
@@ -97,6 +237,7 @@ export default function PublicProfileScreen() {
       profilePicture: ensureSingleValue(params.profilePicture),
       userType: ensureSingleValue(params.userType),
       coverPicture: ensureSingleValue(params.coverPicture),
+      role: ensureSingleValue(params.role),
       interest: ensureSingleValue(params.interest),
     };
     const hasExtraData =
@@ -104,13 +245,24 @@ export default function PublicProfileScreen() {
       !!seededProfile.city ||
       !!seededProfile.profilePicture ||
       !!seededProfile.userType ||
+      !!seededProfile.role ||
       !!seededProfile.interest;
     return hasExtraData ? seededProfile : null;
-  }, [params.city, params.interest, params.name, params.profilePicture, params.userType, userId]);
+  }, [params.city, params.interest, params.name, params.profilePicture, params.role, params.userType, userId]);
 
-  const [profile, setProfile] = useState<RemoteProfile | null>(optimisticProfile);
+  const normalizedOptimisticProfile = useMemo<RemoteProfile | null>(() => {
+    if (!optimisticProfile) return null;
+    const derived = deriveRoleInterestFromSource(optimisticProfile);
+    return {
+      ...optimisticProfile,
+      ...(derived.role ? { role: derived.role } : {}),
+      ...(derived.interest ? { interest: derived.interest } : {}),
+    };
+  }, [optimisticProfile]);
+
+  const [profile, setProfile] = useState<RemoteProfile | null>(normalizedOptimisticProfile);
   const [posts, setPosts] = useState<UserPost[]>([]);
-  const [status, setStatus] = useState<Status>(optimisticProfile ? 'idle' : 'loading');
+  const [status, setStatus] = useState<Status>(normalizedOptimisticProfile ? 'idle' : 'loading');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [recentModalVisible, setRecentModalVisible] = useState(false);
@@ -172,7 +324,18 @@ export default function PublicProfileScreen() {
           postsResponse.data ??
           [];
 
-        setProfile(remoteProfile);
+        const normalizedProfile: RemoteProfile = { ...(remoteProfile as RemoteProfile) };
+        const derivedFromProfile = deriveRoleInterestFromSource(normalizedProfile);
+        const derivedFromPosts = deriveRoleInterestFromPosts(remotePosts);
+
+        const finalRole = derivedFromProfile.role ?? derivedFromPosts.role ?? null;
+        const finalInterest =
+          derivedFromProfile.interest ?? derivedFromPosts.interest ?? null;
+
+        if (finalRole) normalizedProfile.role = finalRole;
+        if (finalInterest) normalizedProfile.interest = finalInterest;
+
+        setProfile(normalizedProfile);
         setPosts(Array.isArray(remotePosts) ? remotePosts : []);
         setStatus('success');
       } catch (error: any) {
@@ -228,16 +391,37 @@ export default function PublicProfileScreen() {
 
   const specialties = useMemo(() => {
     if (!profile) return [];
-    if (Array.isArray(profile.specialties) && profile.specialties.length > 0) {
-      return profile.specialties;
+    const derived = deriveRoleInterestFromSource(profile);
+    const orderedTags: string[] = [];
+    const seen = new Set<string>();
+
+    const roleLabel = formatTagLabel(derived.role, ROLE_LABELS);
+    if (roleLabel && !seen.has(roleLabel)) {
+      seen.add(roleLabel);
+      orderedTags.push(roleLabel);
     }
-    if (Array.isArray(profile.tags) && profile.tags.length > 0) {
-      return profile.tags;
+
+    const interestLabel = formatTagLabel(derived.interest, INTEREST_LABELS);
+    if (interestLabel && !seen.has(interestLabel)) {
+      seen.add(interestLabel);
+      orderedTags.push(interestLabel);
     }
-    if (profile.interest) {
-      return [profile.interest];
-    }
-    return [];
+
+    const appendCollection = (collection?: unknown) => {
+      if (!Array.isArray(collection)) return;
+      collection.forEach((tag) => {
+        const label = formatTagLabel(tag as string);
+        if (label && !seen.has(label)) {
+          seen.add(label);
+          orderedTags.push(label);
+        }
+      });
+    };
+
+    appendCollection(profile.specialties);
+    appendCollection(profile.tags);
+
+    return orderedTags;
   }, [profile]);
 
   const stats = useMemo(
@@ -365,6 +549,21 @@ export default function PublicProfileScreen() {
             </View>
           )}
           {profile?.bio ? <Text style={styles.profileBio}>{profile.bio}</Text> : null}
+          {specialties.length > 0 && (
+            <View style={styles.chipsRow}>
+              {specialties.map((item, index) => (
+                <View
+                  key={`${item}-${index}`}
+                  style={[
+                    styles.chip,
+                    index < specialties.length - 1 && styles.chipSpacing,
+                  ]}
+                >
+                  <Text style={styles.chipText}>{item}</Text>
+                </View>
+              ))}
+            </View>
+          )}
           {/* Linha movida para imediatamente após a biografia */}
           <View style={styles.divider} />
         </View>
@@ -693,22 +892,29 @@ const styles = StyleSheet.create({
   },
   chipsRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
+    alignItems: 'center',
+    backgroundColor: '#252525',
+    borderRadius: 18,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
     marginTop: 16,
   },
   chip: {
-    paddingHorizontal: 12,
+    backgroundColor: '#E76F51',
+    paddingHorizontal: 20,
     paddingVertical: 6,
     borderRadius: 999,
-    backgroundColor: '#242424',
-    borderWidth: 1,
-    borderColor: '#2F2F2F',
+    minWidth: 96,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chipSpacing: {
+    marginRight: 12,
   },
   chipText: {
-    color: '#E2E2E2',
-    fontSize: 12,
-    fontWeight: '500',
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '600',
   },
   statsRow: {
     flexDirection: 'row',
