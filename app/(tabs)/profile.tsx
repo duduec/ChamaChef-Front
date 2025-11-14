@@ -66,8 +66,14 @@ function formatRelativeDate(isoDate: string) {
 }
 
 export default function ProfileScreen() {
+	console.log('🔵 [PROFILE] Componente iniciado');
+	
 	const { isGuest, user, token, updateUser } = useAuth();
 	const router = useRouter();
+	
+	console.log('🔵 [PROFILE] User:', user);
+	console.log('🔵 [PROFILE] isGuest:', isGuest);
+	console.log('🔵 [PROFILE] token:', token ? 'Presente' : 'Ausente');
 
 	const [profilePicture, setProfilePicture] = useState<string | null>(user?.profilePicture || null);
 	const [coverPicture, setCoverPicture] = useState<string | null>(user?.coverPicture || null);
@@ -78,6 +84,7 @@ export default function ProfileScreen() {
 	const [myPostsLoading, setMyPostsLoading] = useState(false);
 
 	useEffect(() => {
+		console.log('🔵 [PROFILE] useEffect - sincronizando com user');
 		if (user) {
 			setProfilePicture(user.profilePicture || null);
 			setCoverPicture(user.coverPicture || null);
@@ -90,8 +97,12 @@ export default function ProfileScreen() {
 	}, [user]);
 
 	useEffect(() => {
+		console.log('🔵 [PROFILE] useEffect - fetchProfileDetails iniciado');
 		const userId = user?.id;
+		console.log('🔵 [PROFILE] userId:', userId);
+		
 		if (!userId) {
+			console.log('⚠️ [PROFILE] userId não encontrado, retornando');
 			return;
 		}
 
@@ -99,6 +110,7 @@ export default function ProfileScreen() {
 		const controller = new AbortController();
 
 		async function fetchProfileDetails() {
+			console.log('🔵 [PROFILE] Iniciando fetchProfileDetails');
 			try {
 				const response = await api.get(`/users/${userId}`, {
 					signal: controller.signal,
@@ -178,7 +190,10 @@ export default function ProfileScreen() {
 				}
 			} catch (error) {
 				if (controller.signal.aborted) return;
-				// Erro silencioso ao buscar perfil do usuário
+				console.error('❌ [PROFILE] Erro ao buscar perfil do usuário:', error);
+				if (error && typeof error === 'object') {
+					console.error('❌ [PROFILE] Detalhes do erro:', JSON.stringify(error, null, 2));
+				}
 			}
 		}
 
@@ -192,15 +207,26 @@ export default function ProfileScreen() {
 
 	// Buscar publicações do próprio usuário
 	const fetchMyPosts = useCallback(async () => {
+		console.log('🔵 [PROFILE] Iniciando fetchMyPosts');
 		const userId = user?.id;
-		if (!userId) return;
+		console.log('🔵 [PROFILE] userId para posts:', userId);
+		
+		if (!userId) {
+			console.log('⚠️ [PROFILE] userId não encontrado para posts, retornando');
+			return;
+		}
+		
 		setMyPostsLoading(true);
 		try {
 			const config = token ? { headers: { Authorization: `Bearer ${token}` }, params: { userId, limit: 12 } } : { params: { userId, limit: 12 } };
 			const r = await api.get('/posts', config as any);
 			const remotePosts = r.data?.results ?? r.data?.posts ?? r.data ?? [];
 			setMyPosts(Array.isArray(remotePosts) ? remotePosts : []);
-		} catch (_e) {
+		} catch (error) {
+			console.error('❌ [PROFILE] Erro ao buscar posts do usuário:', error);
+			if (error && typeof error === 'object') {
+				console.error('❌ [PROFILE] Detalhes do erro:', JSON.stringify(error, null, 2));
+			}
 			setMyPosts([]);
 		} finally {
 			setMyPostsLoading(false);
@@ -449,6 +475,10 @@ export default function ProfileScreen() {
 		tagsChanged ||
 		selectedProfileImage ||
 		selectedCoverImage;
+
+	console.log('🔵 [PROFILE] Renderizando componente');
+	console.log('🔵 [PROFILE] isDirty:', isDirty);
+	console.log('🔵 [PROFILE] myPosts.length:', myPosts.length);
 
 	return (
 		<SafeAreaView style={styles.container}>
