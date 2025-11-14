@@ -285,7 +285,43 @@ export default function HomeScreen() {
     setLoading(true);
     try {
       const response = await api.get('/posts');
-      const postsData = response.data;
+      let postsData = response.data;
+      
+      // Debug: verificar estrutura dos dados
+      console.log('📦 POSTS DATA SAMPLE:', JSON.stringify(postsData[0], null, 2));
+      
+      // Se os posts não têm userType, buscar dados completos do usuário para cada post
+      const postsNeedingUserData = postsData.filter((p: any) => p.user && !p.user.userType);
+      if (postsNeedingUserData.length > 0) {
+        console.log('⚠️ Buscando userType para', postsNeedingUserData.length, 'posts');
+        const userDataPromises = postsNeedingUserData.map((p: any) => {
+          const userId = p.user?.id || p.userId;
+          return userId ? api.get(`/users/${userId}`).catch(() => null) : Promise.resolve(null);
+        });
+        
+        const userDataResults = await Promise.all(userDataPromises);
+        
+        // Atualizar posts com os dados completos do usuário
+        postsData = postsData.map((p: any) => {
+          if (p.user && !p.user.userType) {
+            const userDataIndex = postsNeedingUserData.findIndex((pn: any) => pn.id === p.id);
+            const userData = userDataResults[userDataIndex];
+            if (userData && userData.data) {
+              console.log('✅ UserType encontrado:', userData.data.userType, 'para', userData.data.name);
+              return {
+                ...p,
+                user: {
+                  ...p.user,
+                  userType: userData.data.userType,
+                  interest: userData.data.interest,
+                }
+              };
+            }
+          }
+          return p;
+        });
+      }
+      
       setPosts(postsData);
 
       // Parallel fetch of engagement and comments
@@ -736,13 +772,38 @@ useEffect(() => {
 
   function formatFullDate(dateString: string) {
     const date = new Date(dateString);
-    const data = date.toLocaleDateString('pt-BR', {
-      day: '2-digit',
-      month: 'long',
-      year: 'numeric',
-    });
-    const hora = date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', hour12: false });
-    return `${data} às ${hora}`;
+    const now = new Date();
+    const diffMs = now.getTime() - date.getTime();
+    const diffSecs = Math.floor(diffMs / 1000);
+    const diffMins = Math.floor(diffSecs / 60);
+    const diffHours = Math.floor(diffMins / 60);
+    const diffDays = Math.floor(diffHours / 24);
+    
+    // Se for menos de 24 horas, usa tempo relativo
+    if (diffDays < 1) {
+      if (diffSecs < 60) return 'agora';
+      if (diffMins < 60) return `${diffMins}min`;
+      return `${diffHours}h`;
+    }
+    
+    // Se for menos de 7 dias, mostra quantidade de dias
+    if (diffDays < 7) {
+      return `${diffDays}d`;
+    }
+    
+    // Caso contrário, mostra data abreviada (ex: 7 nov)
+    const dia = date.getDate();
+    const mes = date.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '');
+    const ano = date.getFullYear();
+    const anoAtual = now.getFullYear();
+    
+    // Se for do mesmo ano, não mostra o ano
+    if (ano === anoAtual) {
+      return `${dia} ${mes}`;
+    }
+    
+    // Se for de outro ano, mostra o ano
+    return `${dia} ${mes} ${ano}`;
   }
 
   const handleLike = async (postId: string) => {
@@ -1250,51 +1311,81 @@ useEffect(() => {
                       }}
                       style={[
                         styles.avatarImage,
-                        (
-                          post.user?.userType?.toUpperCase() === 'ESTABELECIMENTO' ||
-                          ((!post.user?.userType || !post.user) && (post.userId === user?.id || post.user?.id === user?.id) && user?.userType?.toUpperCase() === 'ESTABELECIMENTO')
-                        ) && styles.estabAvatarAdjust,
-                        (
-                          post.user?.userType?.toUpperCase() === 'CONTRATANTE' ||
-                          ((!post.user?.userType || !post.user) && (post.userId === user?.id || post.user?.id === user?.id) && user?.userType?.toUpperCase() === 'CONTRATANTE')
-                        ) && styles.contractorAvatarAdjust,
+                        (() => {
+                          const postType = String(post.user?.userType || '').toLowerCase().trim();
+                          const ownType = String(user?.userType || '').toLowerCase().trim();
+                          return postType.includes('estabelecimento') || postType.includes('establishment') || postType === 'estab' ||
+                            (!postType && (post.userId === user?.id || post.user?.id === user?.id) && 
+                             (ownType.includes('estabelecimento') || ownType.includes('establishment')));
+                        })() && styles.estabAvatarAdjust,
+                        (() => {
+                          const postType = String(post.user?.userType || '').toLowerCase().trim();
+                          const ownType = String(user?.userType || '').toLowerCase().trim();
+                          return postType.includes('contratante') || postType.includes('contractor') || postType.includes('hirer') ||
+                            (!postType && (post.userId === user?.id || post.user?.id === user?.id) && 
+                             (ownType.includes('contratante') || ownType.includes('contractor')));
+                        })() && styles.contractorAvatarAdjust,
                       ]}
                     />
                   ) : (
                     <Image
                       source={(() => {
-                        const normalizedUserType = String(post.user?.userType || '').toUpperCase();
-                        const normalizedOwnType = String(user?.userType || '').toUpperCase();
+                        // Pega o tipo do post ou do usuário logado
+                        const postType = String(post.user?.userType || '').toLowerCase().trim();
+                        const ownType = String(user?.userType || '').toLowerCase().trim();
                         
-                        const isEstab = (
-                          normalizedUserType === 'ESTABELECIMENTO' || normalizedUserType === 'ESTABLISHMENT' ||
-                          ((!post.user?.userType || !post.user) && (post.userId === user?.id || post.user?.id === user?.id) && (normalizedOwnType === 'ESTABELECIMENTO' || normalizedOwnType === 'ESTABLISHMENT'))
-                        );
-                        const isContractor = (
-                          normalizedUserType === 'CONTRATANTE' || normalizedUserType === 'CONTRACTOR' || normalizedUserType === 'HIRER' ||
-                          ((!post.user?.userType || !post.user) && (post.userId === user?.id || post.user?.id === user?.id) && (normalizedOwnType === 'CONTRATANTE' || normalizedOwnType === 'CONTRACTOR' || normalizedOwnType === 'HIRER'))
-                        );
-                        if (isEstab) return require('../../assets/images/3DESTABELECIMENTO.png');
-                        if (isContractor) return require('../../assets/images/3DMAO.png');
+                        // Debug detalhado
+                        console.log('=== AVATAR DEBUG ===');
+                        console.log('Post ID:', post.id);
+                        console.log('Post user name:', post.user?.name);
+                        console.log('Post userType original:', post.user?.userType);
+                        console.log('Post userType normalizado:', postType);
+                        console.log('Own userType:', ownType);
+                        
+                        // Verifica estabelecimento (case insensitive)
+                        if (postType.includes('estabelecimento') || postType.includes('establishment') || postType === 'estab') {
+                          console.log('✅ É ESTABELECIMENTO - usando 3DESTABELECIMENTO.png');
+                          return require('../../assets/images/3DESTABELECIMENTO.png');
+                        }
+                        
+                        // Verifica contratante
+                        if (postType.includes('contratante') || postType.includes('contractor') || postType.includes('hirer')) {
+                          console.log('✅ É CONTRATANTE - usando 3DMAO.png');
+                          return require('../../assets/images/3DMAO.png');
+                        }
+                        
+                        // Se não tem tipo mas é o próprio usuário
+                        if (!postType && (post.userId === user?.id || post.user?.id === user?.id)) {
+                          if (ownType.includes('estabelecimento') || ownType.includes('establishment')) {
+                            console.log('✅ É próprio usuário ESTABELECIMENTO - usando 3DESTABELECIMENTO.png');
+                            return require('../../assets/images/3DESTABELECIMENTO.png');
+                          }
+                          if (ownType.includes('contratante') || ownType.includes('contractor')) {
+                            console.log('✅ É próprio usuário CONTRATANTE - usando 3DMAO.png');
+                            return require('../../assets/images/3DMAO.png');
+                          }
+                        }
+                        
+                        console.log('⚪ Usando imagem padrão - 3DCCHEF.png');
                         return require('../../assets/images/3DCCHEF.png');
                       })()}
                       style={[
                         styles.avatarImage,
                         (() => {
-                          const normalizedUserType = String(post.user?.userType || '').toUpperCase();
-                          const normalizedOwnType = String(user?.userType || '').toUpperCase();
-                          return (
-                            normalizedUserType === 'ESTABELECIMENTO' || normalizedUserType === 'ESTABLISHMENT' ||
-                            ((!post.user?.userType || !post.user) && (post.userId === user?.id || post.user?.id === user?.id) && (normalizedOwnType === 'ESTABELECIMENTO' || normalizedOwnType === 'ESTABLISHMENT'))
-                          );
+                          const postType = String(post.user?.userType || '').toLowerCase().trim();
+                          const ownType = String(user?.userType || '').toLowerCase().trim();
+                          const isEstab = postType.includes('estabelecimento') || postType.includes('establishment') || postType === 'estab' ||
+                            (!postType && (post.userId === user?.id || post.user?.id === user?.id) && 
+                             (ownType.includes('estabelecimento') || ownType.includes('establishment')));
+                          return isEstab;
                         })() && styles.estabAvatarAdjust,
                         (() => {
-                          const normalizedUserType = String(post.user?.userType || '').toUpperCase();
-                          const normalizedOwnType = String(user?.userType || '').toUpperCase();
-                          return (
-                            normalizedUserType === 'CONTRATANTE' || normalizedUserType === 'CONTRACTOR' || normalizedUserType === 'HIRER' ||
-                            ((!post.user?.userType || !post.user) && (post.userId === user?.id || post.user?.id === user?.id) && (normalizedOwnType === 'CONTRATANTE' || normalizedOwnType === 'CONTRACTOR' || normalizedOwnType === 'HIRER'))
-                          );
+                          const postType = String(post.user?.userType || '').toLowerCase().trim();
+                          const ownType = String(user?.userType || '').toLowerCase().trim();
+                          const isContractor = postType.includes('contratante') || postType.includes('contractor') || postType.includes('hirer') ||
+                            (!postType && (post.userId === user?.id || post.user?.id === user?.id) && 
+                             (ownType.includes('contratante') || ownType.includes('contractor')));
+                          return isContractor;
                         })() && styles.contractorAvatarAdjust,
                       ]}
                     />
@@ -1314,15 +1405,6 @@ useEffect(() => {
                   </View>
                 )}
               </View>
-
-              {!!post.caption && (
-                <Text style={[
-                  styles.content,
-                  post.imageUrl ? { marginBottom: 18 } : { marginBottom: 8 }
-                ]}>
-                  {post.caption}
-                </Text>
-              )}
 
               {post.imageUrl && (
                 <View style={{ marginHorizontal: -16 }}>
@@ -1440,6 +1522,16 @@ useEffect(() => {
                   </Animated.View>
                 </TouchableOpacity>
               </View>
+
+              {!!post.caption && (
+                <Text style={[
+                  styles.content,
+                  { marginBottom: 8, marginTop: 12 }
+                ]}>
+                  <Text style={{ fontWeight: 'bold' }}>{post.user?.name || 'Anônimo'}</Text>
+                  <Text> {post.caption}</Text>
+                </Text>
+              )}
             </View>
           );
         })}
@@ -1557,13 +1649,15 @@ useEffect(() => {
                         ) : (
                           <Image 
                             source={(() => {
+                              const normalizedType = (c.userType || '').toUpperCase();
+                              const normalizedOwnType = (user?.userType || '').toUpperCase();
                               const isEstab = (
-                                c.userType?.toUpperCase() === 'ESTABELECIMENTO' ||
-                                (!c.userType && c.userName === (user?.name || 'Você') && user?.userType?.toUpperCase() === 'ESTABELECIMENTO')
+                                normalizedType === 'ESTABELECIMENTO' || normalizedType === 'ESTABLISHMENT' || normalizedType === 'ESTAB' ||
+                                (!c.userType && c.userName === (user?.name || 'Você') && (normalizedOwnType === 'ESTABELECIMENTO' || normalizedOwnType === 'ESTABLISHMENT' || normalizedOwnType === 'ESTAB'))
                               );
                               const isContractor = (
-                                c.userType?.toUpperCase() === 'CONTRATANTE' ||
-                                (!c.userType && c.userName === (user?.name || 'Você') && user?.userType?.toUpperCase() === 'CONTRATANTE')
+                                normalizedType === 'CONTRATANTE' || normalizedType === 'CONTRACTOR' || normalizedType === 'HIRER' ||
+                                (!c.userType && c.userName === (user?.name || 'Você') && (normalizedOwnType === 'CONTRATANTE' || normalizedOwnType === 'CONTRACTOR' || normalizedOwnType === 'HIRER'))
                               );
                               if (isEstab) return require('../../assets/images/3DESTABELECIMENTO.png');
                               if (isContractor) return require('../../assets/images/3DMAO.png');
@@ -1949,14 +2043,14 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   avatar: {
-    marginRight: 10,
+    marginRight: 5,
     marginTop: 0, 
   },
   avatarImage: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    marginRight: 10,
+    marginRight: 5,
     marginTop: 0,
     overflow: 'hidden',
   },
@@ -2200,16 +2294,16 @@ const styles = StyleSheet.create({
   },
   // Estilo do ícone custom removido
   userTypeBadge: {
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 12,
+    backgroundColor: '#3A3A3A',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
     alignSelf: 'flex-start',
   },
   userTypeBadgeText: {
-    color: '#000000',
-    fontSize: 11,
-    fontWeight: '600',
+    color: '#CCCCCC',
+    fontSize: 12,
+    fontWeight: '400',
   },
 });
 
