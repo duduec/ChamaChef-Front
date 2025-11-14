@@ -1,25 +1,25 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
-	ActivityIndicator,
-	Alert,
-	Image,
-	KeyboardAvoidingView,
-	Modal,
-	Platform,
-	SafeAreaView,
-	ScrollView,
-	StyleSheet,
-	Text,
-	TextInput,
-	TouchableOpacity,
-	View,
+    ActivityIndicator,
+    Alert,
+    Image,
+    KeyboardAvoidingView,
+    Modal,
+    Platform,
+    SafeAreaView,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
 } from 'react-native';
 import type { AuthUser } from '../../contexts/AuthContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { api } from '../../services/api';
+import { api, apiBaseUrl } from '../../services/api';
 
 const ROLE_OPTIONS = [
 	{ label: 'Cozinheiro', value: 'COZINHEIRO' },
@@ -36,6 +36,35 @@ const INTEREST_OPTIONS = [
 	{ label: 'Ambos', value: 'AMBOS' },
 ];
 
+type UserPost = {
+	id: string | number;
+	caption?: string | null;
+	imageUrl?: string | null;
+	createdAt?: string | null;
+};
+
+const resolveMediaUrl = (path?: string | null) => {
+	if (!path) return undefined;
+	return path.startsWith('http') ? path : `${apiBaseUrl}${path}`;
+};
+
+function formatRelativeDate(isoDate: string) {
+	const target = new Date(isoDate).getTime();
+	const now = Date.now();
+	const diff = Math.max(0, Math.floor((now - target) / 1000));
+	if (diff < 60) return `${diff}s atrás`;
+	const minutes = Math.floor(diff / 60);
+	if (minutes < 60) return `${minutes}min atrás`;
+	const hours = Math.floor(minutes / 60);
+	if (hours < 24) return `${hours}h atrás`;
+	const days = Math.floor(hours / 24);
+	if (days < 30) return `${days}d atrás`;
+	const months = Math.floor(days / 30);
+	if (months < 12) return `${months}m atrás`;
+	const years = Math.floor(months / 12);
+	return `${years}a atrás`;
+}
+
 export default function ProfileScreen() {
 	const { isGuest, user, token, updateUser } = useAuth();
 	const router = useRouter();
@@ -44,8 +73,9 @@ export default function ProfileScreen() {
 	const [coverPicture, setCoverPicture] = useState<string | null>(user?.coverPicture || null);
 	const [loading, setLoading] = useState(false);
 	const [userType, setUserType] = useState<string | null>(user?.userType ?? null);
-	// lista de publicações do próprio usuário (placeholder até implementação real)
-	const [myPosts] = useState<any[]>([]);
+	// Publicações do próprio usuário
+	const [myPosts, setMyPosts] = useState<UserPost[]>([]);
+	const [myPostsLoading, setMyPostsLoading] = useState(false);
 
 	useEffect(() => {
 		if (user) {
@@ -146,9 +176,9 @@ export default function ProfileScreen() {
 				if (Object.keys(updatedUserPayload).length > 0) {
 					await updateUser(updatedUserPayload);
 				}
-					} catch (error) {
-						if (controller.signal.aborted) return;
-						// Erro silencioso ao buscar perfil do usuário
+			} catch (error) {
+				if (controller.signal.aborted) return;
+				// Erro silencioso ao buscar perfil do usuário
 			}
 		}
 
@@ -159,6 +189,27 @@ export default function ProfileScreen() {
 			controller.abort();
 		};
 	}, [token, user?.id]);
+
+	// Buscar publicações do próprio usuário
+	const fetchMyPosts = useCallback(async () => {
+		const userId = user?.id;
+		if (!userId) return;
+		setMyPostsLoading(true);
+		try {
+			const config = token ? { headers: { Authorization: `Bearer ${token}` }, params: { userId, limit: 12 } } : { params: { userId, limit: 12 } };
+			const r = await api.get('/posts', config as any);
+			const remotePosts = r.data?.results ?? r.data?.posts ?? r.data ?? [];
+			setMyPosts(Array.isArray(remotePosts) ? remotePosts : []);
+		} catch (_e) {
+			setMyPosts([]);
+		} finally {
+			setMyPostsLoading(false);
+		}
+	}, [token, user?.id]);
+
+	useEffect(() => {
+		fetchMyPosts();
+	}, [fetchMyPosts]);
 
 	if (isGuest) {
 		return (
@@ -401,6 +452,10 @@ export default function ProfileScreen() {
 
 	return (
 		<SafeAreaView style={styles.container}>
+			<ScrollView
+				contentContainerStyle={{ paddingBottom: 140 }}
+				showsVerticalScrollIndicator={false}
+			>
 			<View style={styles.bannerWrapper}>
 				<Image source={{ uri: coverPicture || 'https://via.placeholder.com/1200x400/264653/ffffff?text=Banner' }} style={styles.banner} resizeMode="cover" />
 				<TouchableOpacity
@@ -508,16 +563,37 @@ export default function ProfileScreen() {
 				{/* título Publicações */}
 				<View style={styles.publicationsHeader}>
 					<Text style={styles.publicationsTitle}>Publicações</Text>
-					{loading ? (
+					{myPostsLoading ? (
 						<ActivityIndicator color="#FFFFFF" size="small" style={styles.publicationsLoadingRight} />
 					) : null}
 				</View>
 
 				{/* mensagem quando não há publicações do próprio usuário */}
-				{!loading && myPosts?.length === 0 && (
+				{!myPostsLoading && myPosts?.length === 0 && (
 					<Text style={styles.publicationsEmptyText}>Você ainda não tem publicações.</Text>
 				)}
+
+				{/* lista de publicações do usuário */}
+				{myPosts?.length > 0 && (
+					<View style={{ alignSelf: 'stretch', width: '100%' }}>
+						{myPosts.map((p) => (
+							<View key={String(p.id)} style={styles.postCard}>
+								{p.imageUrl ? (
+									<Image source={{ uri: resolveMediaUrl(p.imageUrl) }} resizeMode="cover" style={styles.postImage} />
+								) : null}
+								{p.caption ? (
+									<Text style={styles.postCaption}>{p.caption}</Text>
+								) : null}
+								{p.createdAt ? (
+									<Text style={styles.postTimestamp}>{formatRelativeDate(p.createdAt)}</Text>
+								) : null}
+							</View>
+						))}
+					</View>
+				)}
 			</View>
+
+			</ScrollView>
 
 			{/* Modal de Recentes */}
 			<Modal
@@ -1091,6 +1167,7 @@ const styles = StyleSheet.create({
 	},
 	publicationsHeader: {
 		marginTop: 32,
+		marginBottom: 8,
 		marginHorizontal: 16,
 		flexDirection: 'row',
 		alignItems: 'center',
@@ -1115,6 +1192,34 @@ const styles = StyleSheet.create({
 		paddingHorizontal: 16,
 		textAlign: 'center',
 		width: '100%',
+	},
+	postCard: {
+		marginTop: 12,
+		marginHorizontal: 16,
+		borderRadius: 18,
+		backgroundColor: '#2A2A2A',
+		borderWidth: 1,
+		borderColor: '#3A3A3A',
+		overflow: 'hidden',
+	},
+	postImage: {
+		width: '100%',
+		aspectRatio: 1,
+		backgroundColor: '#0F0F0F',
+	},
+	postCaption: {
+		color: '#EDEDED',
+		fontSize: 14,
+		paddingHorizontal: 16,
+		paddingTop: 12,
+		paddingBottom: 6,
+	},
+	postTimestamp: {
+		color: '#8A8A8A',
+		fontSize: 12,
+		paddingHorizontal: 16,
+		paddingTop: 8,
+		paddingBottom: 12,
 	},
 	readOnlyRow: {
 		width: '100%',
