@@ -1406,6 +1406,16 @@ useEffect(() => {
                 )}
               </View>
 
+              {/* Se for só texto (sem imagem), mostra antes dos ícones */}
+              {!!post.caption && !post.imageUrl && (
+                <Text style={[
+                  styles.content,
+                  { marginBottom: 8, marginTop: 0 }
+                ]}>
+                  {post.caption}
+                </Text>
+              )}
+
               {post.imageUrl && (
                 <View style={{ marginHorizontal: -16 }}>
                   <Image
@@ -1413,10 +1423,21 @@ useEffect(() => {
                     resizeMode="cover"
                     style={[
                       styles.postImage,
-                      { marginTop: 0, marginBottom: 8 } 
+                      { marginTop: 0, marginBottom: !!post.caption ? 16 : 8 } 
                     ]}
                   />
                 </View>
+              )}
+
+              {/* Se tiver imagem e texto, mostra o texto depois da imagem */}
+              {!!post.caption && post.imageUrl && (
+                <Text style={[
+                  styles.content,
+                  { marginBottom: 8, marginTop: 0 }
+                ]}>
+                  <Text style={{ fontWeight: 'bold' }}>{post.user?.name || 'Anônimo'}</Text>
+                  <Text> {post.caption}</Text>
+                </Text>
               )}
 
               {/* Linha de ações: ícones alinhados e com espaçamento menor no rodapé */}
@@ -1522,16 +1543,6 @@ useEffect(() => {
                   </Animated.View>
                 </TouchableOpacity>
               </View>
-
-              {!!post.caption && (
-                <Text style={[
-                  styles.content,
-                  { marginBottom: 8, marginTop: 12 }
-                ]}>
-                  <Text style={{ fontWeight: 'bold' }}>{post.user?.name || 'Anônimo'}</Text>
-                  <Text> {post.caption}</Text>
-                </Text>
-              )}
             </View>
           );
         })}
