@@ -1241,7 +1241,7 @@ useEffect(() => {
                   style={styles.avatar}
                   onPress={() => goToUserProfile(authorDetails)}
                 >
-                  {post.user?.profilePicture ? (
+                  {post.user?.profilePicture && post.user.profilePicture.trim() !== '' ? (
                     <Image
                       source={{
                         uri: post.user.profilePicture.startsWith('http')
@@ -1254,18 +1254,25 @@ useEffect(() => {
                           post.user?.userType?.toUpperCase() === 'ESTABELECIMENTO' ||
                           ((!post.user?.userType || !post.user) && (post.userId === user?.id || post.user?.id === user?.id) && user?.userType?.toUpperCase() === 'ESTABELECIMENTO')
                         ) && styles.estabAvatarAdjust,
+                        (
+                          post.user?.userType?.toUpperCase() === 'CONTRATANTE' ||
+                          ((!post.user?.userType || !post.user) && (post.userId === user?.id || post.user?.id === user?.id) && user?.userType?.toUpperCase() === 'CONTRATANTE')
+                        ) && styles.contractorAvatarAdjust,
                       ]}
                     />
                   ) : (
                     <Image
                       source={(() => {
+                        const normalizedUserType = String(post.user?.userType || '').toUpperCase();
+                        const normalizedOwnType = String(user?.userType || '').toUpperCase();
+                        
                         const isEstab = (
-                          post.user?.userType?.toUpperCase() === 'ESTABELECIMENTO' ||
-                          ((!post.user?.userType || !post.user) && (post.userId === user?.id || post.user?.id === user?.id) && user?.userType?.toUpperCase() === 'ESTABELECIMENTO')
+                          normalizedUserType === 'ESTABELECIMENTO' || normalizedUserType === 'ESTABLISHMENT' ||
+                          ((!post.user?.userType || !post.user) && (post.userId === user?.id || post.user?.id === user?.id) && (normalizedOwnType === 'ESTABELECIMENTO' || normalizedOwnType === 'ESTABLISHMENT'))
                         );
                         const isContractor = (
-                          post.user?.userType?.toUpperCase() === 'CONTRATANTE' ||
-                          ((!post.user?.userType || !post.user) && (post.userId === user?.id || post.user?.id === user?.id) && user?.userType?.toUpperCase() === 'CONTRATANTE')
+                          normalizedUserType === 'CONTRATANTE' || normalizedUserType === 'CONTRACTOR' || normalizedUserType === 'HIRER' ||
+                          ((!post.user?.userType || !post.user) && (post.userId === user?.id || post.user?.id === user?.id) && (normalizedOwnType === 'CONTRATANTE' || normalizedOwnType === 'CONTRACTOR' || normalizedOwnType === 'HIRER'))
                         );
                         if (isEstab) return require('../../assets/images/3DESTABELECIMENTO.png');
                         if (isContractor) return require('../../assets/images/3DMAO.png');
@@ -1273,14 +1280,22 @@ useEffect(() => {
                       })()}
                       style={[
                         styles.avatarImage,
-                        (
-                          post.user?.userType?.toUpperCase() === 'ESTABELECIMENTO' ||
-                          ((!post.user?.userType || !post.user) && (post.userId === user?.id || post.user?.id === user?.id) && user?.userType?.toUpperCase() === 'ESTABELECIMENTO')
-                        ) && styles.estabAvatarAdjust,
-                        (
-                          post.user?.userType?.toUpperCase() === 'CONTRATANTE' ||
-                          ((!post.user?.userType || !post.user) && (post.userId === user?.id || post.user?.id === user?.id) && user?.userType?.toUpperCase() === 'CONTRATANTE')
-                        ) && styles.contractorAvatarAdjust,
+                        (() => {
+                          const normalizedUserType = String(post.user?.userType || '').toUpperCase();
+                          const normalizedOwnType = String(user?.userType || '').toUpperCase();
+                          return (
+                            normalizedUserType === 'ESTABELECIMENTO' || normalizedUserType === 'ESTABLISHMENT' ||
+                            ((!post.user?.userType || !post.user) && (post.userId === user?.id || post.user?.id === user?.id) && (normalizedOwnType === 'ESTABELECIMENTO' || normalizedOwnType === 'ESTABLISHMENT'))
+                          );
+                        })() && styles.estabAvatarAdjust,
+                        (() => {
+                          const normalizedUserType = String(post.user?.userType || '').toUpperCase();
+                          const normalizedOwnType = String(user?.userType || '').toUpperCase();
+                          return (
+                            normalizedUserType === 'CONTRATANTE' || normalizedUserType === 'CONTRACTOR' || normalizedUserType === 'HIRER' ||
+                            ((!post.user?.userType || !post.user) && (post.userId === user?.id || post.user?.id === user?.id) && (normalizedOwnType === 'CONTRATANTE' || normalizedOwnType === 'CONTRACTOR' || normalizedOwnType === 'HIRER'))
+                          );
+                        })() && styles.contractorAvatarAdjust,
                       ]}
                     />
                   )}

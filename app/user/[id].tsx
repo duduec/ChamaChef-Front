@@ -317,7 +317,7 @@ export default function PublicProfileScreen() {
             <View style={styles.coverPlaceholder} />
           )}
           <View style={styles.avatarWrapper}>
-            {profile?.profilePicture ? (
+            {profile?.profilePicture && profile.profilePicture.trim() !== '' ? (
               <Image
                 source={{ uri: resolveMediaUrl(profile.profilePicture) }}
                 style={styles.avatar}
@@ -325,14 +325,17 @@ export default function PublicProfileScreen() {
             ) : (
               <Image
                 source={(() => {
-                  if (profile?.userType === 'ESTABELECIMENTO') return require('../../assets/images/3DESTABELECIMENTO.png');
-                  if (profile?.userType === 'CONTRATANTE') return require('../../assets/images/3DMAO.png');
+                  console.log('Profile userType:', profile?.userType, 'Type:', typeof profile?.userType);
+                  const normalizedType = String(profile?.userType || '').toUpperCase();
+                  console.log('Normalized type:', normalizedType);
+                  if (normalizedType === 'ESTABELECIMENTO' || normalizedType === 'ESTABLISHMENT') return require('../../assets/images/3DESTABELECIMENTO.png');
+                  if (normalizedType === 'CONTRATANTE' || normalizedType === 'CONTRACTOR' || normalizedType === 'HIRER') return require('../../assets/images/3DMAO.png');
                   return require('../../assets/images/3DCCHEF.png');
                 })()}
                 style={[
                   styles.avatar,
-                  profile?.userType === 'ESTABELECIMENTO' && styles.estabAvatarAdjust,
-                  profile?.userType === 'CONTRATANTE' && styles.contractorAvatarAdjust,
+                  (String(profile?.userType || '').toUpperCase() === 'ESTABELECIMENTO' || String(profile?.userType || '').toUpperCase() === 'ESTABLISHMENT') && styles.estabAvatarAdjust,
+                  (String(profile?.userType || '').toUpperCase() === 'CONTRATANTE' || String(profile?.userType || '').toUpperCase() === 'CONTRACTOR' || String(profile?.userType || '').toUpperCase() === 'HIRER') && styles.contractorAvatarAdjust,
                 ]}
                 resizeMode="cover"
               />
@@ -342,7 +345,7 @@ export default function PublicProfileScreen() {
 
         <View style={styles.profileCard}>
           <Text style={styles.profileName}>{profile?.name ?? 'Usuário ChamaChef'}</Text>
-          {(profile?.userType || profile?.city) && (
+          {(profile?.userType || profile?.age || profile?.city) && (
             <View style={styles.metaRow}>
               {profile?.userType ? (
                 <>
@@ -352,6 +355,12 @@ export default function PublicProfileScreen() {
                   <Text style={styles.metaSeparator}>•</Text>
                 </>
               ) : null}
+              {(profile?.userType?.toUpperCase() !== 'ESTABELECIMENTO' && profile?.age) && (
+                <>
+                  <Text style={styles.metaText}>{profile.age} anos</Text>
+                  <Text style={styles.metaSeparator}>•</Text>
+                </>
+              )}
               {profile?.city ? <Text style={styles.metaText}>{profile.city}</Text> : null}
             </View>
           )}
@@ -585,6 +594,7 @@ const styles = StyleSheet.create({
     borderWidth: 4,
     borderColor: '#1E1E1E',
     borderRadius: 64,
+    overflow: 'hidden',
   },
   avatar: {
     width: 96,

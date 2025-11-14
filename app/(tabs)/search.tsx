@@ -212,22 +212,24 @@ export default function SearchScreen() {
       ]}
       onPress={() => handleOpenResult(item)}
     >
-      {item.profilePicture ? (
+      {item.profilePicture && item.profilePicture.trim() !== '' ? (
         <Image source={{ uri: resolveAvatarUri(item.profilePicture) ?? undefined }} style={styles.resultAvatar} />
-                  ) : (
-                    <Image
-                      source={(() => {
-                        if (item.userType === 'ESTABELECIMENTO') return require('../../assets/images/3DESTABELECIMENTO.png');
-                        if (item.userType === 'CONTRATANTE') return require('../../assets/images/3DMAO.png');
-                        return require('../../assets/images/3DCCHEF.png');
-                      })()}
-                      style={[
-                        styles.resultAvatar,
-                        item.userType === 'ESTABELECIMENTO' && styles.estabAvatarAdjust,
-                        item.userType === 'CONTRATANTE' && styles.contractorAvatarAdjust,
-                      ]}
-                    />
-                  )}
+      ) : (
+        <Image
+          source={(() => {
+            const normalizedType = String(item.userType || '').toUpperCase();
+            if (normalizedType === 'ESTABELECIMENTO' || normalizedType === 'ESTABLISHMENT') return require('../../assets/images/3DESTABELECIMENTO.png');
+            if (normalizedType === 'CONTRATANTE' || normalizedType === 'CONTRACTOR' || normalizedType === 'HIRER') return require('../../assets/images/3DMAO.png');
+            return require('../../assets/images/3DCCHEF.png');
+          })()}
+          style={[
+            styles.resultAvatar,
+            (String(item.userType || '').toUpperCase() === 'ESTABELECIMENTO' || String(item.userType || '').toUpperCase() === 'ESTABLISHMENT') && styles.estabAvatarAdjust,
+            (String(item.userType || '').toUpperCase() === 'CONTRATANTE' || String(item.userType || '').toUpperCase() === 'CONTRACTOR' || String(item.userType || '').toUpperCase() === 'HIRER') && styles.contractorAvatarAdjust,
+          ]}
+          resizeMode="cover"
+        />
+      )}
       <View style={styles.resultInfo}>
         <Text style={styles.resultName} numberOfLines={1}>
           {item.name}
@@ -418,6 +420,7 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     marginRight: 12,
     backgroundColor: '#1E1E1E',
+    overflow: 'hidden',
   },
   resultAvatarFallback: {
     alignItems: 'center',
