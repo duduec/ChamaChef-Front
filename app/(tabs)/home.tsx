@@ -50,6 +50,7 @@ type Post = {
   userId?: string | number | null;
   imageUrl?: string | null;
   caption?: string | null;
+  tags?: string[] | null;
   createdAt: string;
   user?: PostAuthor | null;
 };
@@ -61,6 +62,21 @@ type Comment = {
   createdAt: string;
   userProfilePicture?: string | null;
   userType?: string | null;
+};
+
+const ROLE_TAG_LABELS: Record<string, string> = {
+  COZINHEIRO: 'Cozinheiro',
+  AUXILIAR: 'Auxiliar',
+  CHEF: 'Chef',
+  CONFEITEIRO: 'Confeiteiro',
+  GARCOM: 'Garçom',
+  OUTROS: 'Outros',
+};
+
+const INTEREST_TAG_LABELS: Record<string, string> = {
+  FREELANCE: 'Freelancer',
+  CONTRATO: 'Emprego Fixo',
+  AMBOS: 'Ambos',
 };
 
 export default function HomeScreen() {
@@ -1317,6 +1333,7 @@ useEffect(() => {
             : (likeLen === 1 || likeLen === 2)
               ? 0
               : 1;
+          const postTagLabels = getPostTagLabels(post.tags);
           const authorDetails: (PostAuthor & { userId?: string | number | null }) = {
             id: post.user?.id ?? post.userId ?? null,
             userId: post.userId ?? null,
@@ -1489,99 +1506,111 @@ useEffect(() => {
                   },
                 ]}
               >
-                {/* Curtir */}
-                <TouchableOpacity
-                  activeOpacity={isGuest ? 1 : 0.7}
-                  onPress={() => { if (isGuest) return; handleLike(post.id); }}
-                  style={styles.actionButton}
-                >
-                  <Animated.View style={{ transform: [{ scale: likeAnimValue }] }}>
-                    <MaterialCommunityIcons
-                      name={userLikes[post.id] ? "heart" : "heart-outline"}
-                      size={26}
-                      color={heartColor}
-                    />
-                  </Animated.View>
-                  {/* Corações flutuantes */}
-                  {(floatingHearts[post.id] || []).map(heart => {
-                    const translateY = heart.anim.interpolate({
-                      inputRange: [0, 1],
-                      outputRange: [0, -80]
-                    });
-                    const opacity = heart.anim.interpolate({
-                      inputRange: [0, 0.3, 1],
-                      outputRange: [1, 1, 0]
-                    });
-                    const scale = heart.anim.interpolate({
-                      inputRange: [0, 0.3, 1],
-                      outputRange: [1, 1.2, 0.8]
-                    });
-                    
-                    return (
-                      <Animated.View
-                        key={heart.id}
-                        style={{
-                          position: 'absolute',
-                          left: 3,
-                          top: -5,
-                          transform: [{ translateY }, { scale }],
-                          opacity,
-                        }}
-                        pointerEvents="none"
-                      >
-                        <MaterialCommunityIcons
-                          name="heart"
-                          size={32}
-                          color="#E76F51"
-                        />
-                      </Animated.View>
-                    );
-                  })}
-                </TouchableOpacity>
-                {/* Contador de curtidas com animação e largura responsiva conforme quantidade de dígitos */}
-                <Animated.View pointerEvents="none" style={{ marginLeft: counterMarginLeft, width: likeCountWidthAnimValue, alignItems: 'flex-start' }}>
-                  <Animated.Text
-                    style={[
-                      styles.likeCount,
-                      {
-                        color: heartColor,
-                        opacity: likeCountAnimValue,
-                        transform: [{ scale: likeCountAnimValue }],
-                      },
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {likeDisplay}
-                  </Animated.Text>
-                </Animated.View>
-
-                {/* Comentários */}
-                <TouchableOpacity
-                  onPress={() => { if (isGuest) return; handleOpenCommentsModal(post.id); }}
-                  activeOpacity={isGuest ? 1 : 0.7}
-                  disabled={isGuest}
-                  style={[styles.actionButton, { marginLeft: commentMarginLeft }]}
-                >
-                  {((commentCounts[post.id] ?? 0) > 0) ? (
-                    <Ionicons name="chatbubble-ellipses-outline" size={24} color={isGuest ? '#888' : '#fff'} />
-                  ) : (
-                    <Ionicons name="chatbubble-outline" size={24} color={isGuest ? '#888' : '#fff'} />
-                  )}
-                </TouchableOpacity>
-
-                {/* Interesse (fogo) - só exibe se shouldShowFire for true */}
-                {shouldShowFire && (
+                <View style={styles.postActionsLeft}>
+                  {/* Curtir */}
                   <TouchableOpacity
-                    onPress={() => { if (isGuest) return; handleFire(post.id); }}
                     activeOpacity={isGuest ? 1 : 0.7}
-                    style={[styles.actionButton, { marginLeft: 0 }]}
+                    onPress={() => { if (isGuest) return; handleLike(post.id); }}
+                    style={styles.actionButton}
                   >
-                    <Animated.View style={{ transform: [{ scale: fireAnimValue }] }}>
-                      {userFires[post.id]
-                        ? (<Ionicons name="flame" size={26} color={fireColor} />)
-                        : (<Ionicons name="flame-outline" size={26} color={fireColor} />)}
+                    <Animated.View style={{ transform: [{ scale: likeAnimValue }] }}>
+                      <MaterialCommunityIcons
+                        name={userLikes[post.id] ? "heart" : "heart-outline"}
+                        size={26}
+                        color={heartColor}
+                      />
                     </Animated.View>
+                    {/* Corações flutuantes */}
+                    {(floatingHearts[post.id] || []).map(heart => {
+                      const translateY = heart.anim.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [0, -80]
+                      });
+                      const opacity = heart.anim.interpolate({
+                        inputRange: [0, 0.3, 1],
+                        outputRange: [1, 1, 0]
+                      });
+                      const scale = heart.anim.interpolate({
+                        inputRange: [0, 0.3, 1],
+                        outputRange: [1, 1.2, 0.8]
+                      });
+                      
+                      return (
+                        <Animated.View
+                          key={heart.id}
+                          style={{
+                            position: 'absolute',
+                            left: 3,
+                            top: -5,
+                            transform: [{ translateY }, { scale }],
+                            opacity,
+                          }}
+                          pointerEvents="none"
+                        >
+                          <MaterialCommunityIcons
+                            name="heart"
+                            size={32}
+                            color="#E76F51"
+                          />
+                        </Animated.View>
+                      );
+                    })}
                   </TouchableOpacity>
+                  {/* Contador de curtidas com animação e largura responsiva conforme quantidade de dígitos */}
+                  <Animated.View pointerEvents="none" style={{ marginLeft: counterMarginLeft, width: likeCountWidthAnimValue, alignItems: 'flex-start' }}>
+                    <Animated.Text
+                      style={[
+                        styles.likeCount,
+                        {
+                          color: heartColor,
+                          opacity: likeCountAnimValue,
+                          transform: [{ scale: likeCountAnimValue }],
+                        },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {likeDisplay}
+                    </Animated.Text>
+                  </Animated.View>
+
+                  {/* Comentários */}
+                  <TouchableOpacity
+                    onPress={() => { if (isGuest) return; handleOpenCommentsModal(post.id); }}
+                    activeOpacity={isGuest ? 1 : 0.7}
+                    disabled={isGuest}
+                    style={[styles.actionButton, { marginLeft: commentMarginLeft }]}
+                  >
+                    {((commentCounts[post.id] ?? 0) > 0) ? (
+                      <Ionicons name="chatbubble-ellipses-outline" size={24} color={isGuest ? '#888' : '#fff'} />
+                    ) : (
+                      <Ionicons name="chatbubble-outline" size={24} color={isGuest ? '#888' : '#fff'} />
+                    )}
+                  </TouchableOpacity>
+
+                  {/* Interesse (fogo) - só exibe se shouldShowFire for true */}
+                  {shouldShowFire && (
+                    <TouchableOpacity
+                      onPress={() => { if (isGuest) return; handleFire(post.id); }}
+                      activeOpacity={isGuest ? 1 : 0.7}
+                      style={[styles.actionButton, { marginLeft: 0 }]}
+                    >
+                      <Animated.View style={{ transform: [{ scale: fireAnimValue }] }}>
+                        {userFires[post.id]
+                          ? (<Ionicons name="flame" size={26} color={fireColor} />)
+                          : (<Ionicons name="flame-outline" size={26} color={fireColor} />)}
+                      </Animated.View>
+                    </TouchableOpacity>
+                  )}
+                </View>
+
+                {postTagLabels.length > 0 && (
+                  <View style={styles.postTagRow}>
+                    {postTagLabels.map((label, index) => (
+                      <View key={`${post.id}-tag-${label}-${index}`} style={styles.postTagChip}>
+                        <Text style={styles.postTagChipText}>{label}</Text>
+                      </View>
+                    ))}
+                  </View>
                 )}
               </View>
             </View>
@@ -2130,11 +2159,36 @@ const styles = StyleSheet.create({
   likeRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    width: '100%',
     marginTop: 6,
+    gap: 8,
   },
   likeCount: {
     color: '#fff',
     fontWeight: '700',
+  },
+  postActionsLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 1,
+  },
+  postTagRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginLeft: 'auto',
+  },
+  postTagChip: {
+    backgroundColor: '#E76F51',
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  postTagChipText: {
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: '600',
   },
   actionButton: {
     width: 36,
@@ -2376,4 +2430,55 @@ function relativeTime(isoDate: string) {
 function formatUserType(value?: string | null) {
   if (!value) return '';
   return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
+}
+
+function getPostTagLabels(tags?: string[] | null) {
+  if (!Array.isArray(tags)) return [];
+
+  const labels: string[] = [];
+  let roleLabel: string | null = null;
+  let interestLabel: string | null = null;
+
+  tags.forEach((raw) => {
+    if (!raw) return;
+    const tag = String(raw).trim();
+    if (!tag) return;
+    const upper = tag.toUpperCase();
+
+    if (upper.startsWith('ROLE:')) {
+      const value = upper.replace('ROLE:', '').trim();
+      if (ROLE_TAG_LABELS[value]) {
+        roleLabel = ROLE_TAG_LABELS[value];
+      }
+      return;
+    }
+
+    if (upper.startsWith('INTEREST:')) {
+      const value = upper.replace('INTEREST:', '').trim();
+      if (INTEREST_TAG_LABELS[value]) {
+        interestLabel = INTEREST_TAG_LABELS[value];
+      }
+      return;
+    }
+
+    // Fallback: tag already stored as label text
+    const roleMatch = Object.values(ROLE_TAG_LABELS).find(
+      (label) => label.toUpperCase() === upper
+    );
+    if (roleMatch) {
+      roleLabel = roleMatch;
+      return;
+    }
+
+    const interestMatch = Object.values(INTEREST_TAG_LABELS).find(
+      (label) => label.toUpperCase() === upper
+    );
+    if (interestMatch) {
+      interestLabel = interestMatch;
+    }
+  });
+
+  if (roleLabel) labels.push(roleLabel);
+  if (interestLabel) labels.push(interestLabel);
+  return labels;
 }
