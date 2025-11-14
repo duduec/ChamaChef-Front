@@ -3,22 +3,81 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { Easing, Animated as RNAnimated, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useChat } from '../../contexts/ChatContext';
+
+type Message = { id: string; text: string; isMine: boolean };
+
+function AnimatedMessage({ msg, style }: { msg: Message; style: any }) {
+  const fadeAnim = useRef(new RNAnimated.Value(0)).current;
+  const slideAnim = useRef(new RNAnimated.Value(20)).current;
+
+  useEffect(() => {
+    RNAnimated.parallel([
+      RNAnimated.timing(fadeAnim, {
+        toValue: 1,
+        duration: 300,
+        easing: Easing.out(Easing.ease),
+        useNativeDriver: true,
+      }),
+      RNAnimated.timing(slideAnim, {
+        toValue: 0,
+        duration: 300,
+        easing: Easing.out(Easing.ease),
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, []);
+
+  return (
+    <RNAnimated.View
+      style={[
+        style,
+        {
+          opacity: fadeAnim,
+          transform: [{ translateY: slideAnim }],
+        },
+      ]}
+    >
+      <Text style={styles.messageText}>{msg.text}</Text>
+    </RNAnimated.View>
+  );
+}
 
 export default function ConversationScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string; name?: string }>();
+  const chatId = params?.id?.toString() ?? '1';
   const title = (params?.name ?? 'Conversa').toString();
+  const { getMessages, addMessage } = useChat();
+  const messages = getMessages(chatId);
   const [message, setMessage] = useState('');
   const sendBtnAnim = useRef(new RNAnimated.Value(0)).current;
+  const inputWidthAnim = useRef(new RNAnimated.Value(1)).current;
+
+  const sendMessage = () => {
+    const trimmed = message.trim();
+    if (!trimmed) return;
+    const newMsg = { id: String(Date.now()), text: trimmed, isMine: true };
+    addMessage(chatId, newMsg);
+    setMessage('');
+  };
 
   useEffect(() => {
     const visible = message.trim().length > 0;
-    RNAnimated.timing(sendBtnAnim, {
-      toValue: visible ? 1 : 0,
-      duration: 160,
-      easing: Easing.out(Easing.ease),
-      useNativeDriver: true,
-    }).start();
+    RNAnimated.parallel([
+      RNAnimated.timing(sendBtnAnim, {
+        toValue: visible ? 1 : 0,
+        duration: 160,
+        easing: Easing.out(Easing.ease),
+        useNativeDriver: false,
+      }),
+      RNAnimated.timing(inputWidthAnim, {
+        toValue: visible ? 0.99 : 1,
+        duration: 160,
+        easing: Easing.out(Easing.ease),
+        useNativeDriver: false,
+      }),
+    ]).start();
   }, [message]);
 
   return (
@@ -38,49 +97,41 @@ export default function ConversationScreen() {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 320 }} showsVerticalScrollIndicator={false}>
-        {/* Conteúdo de mensagens (mock) */}
-        <View style={styles.messageBubbleOther}>
-          <Text style={styles.messageText}>Olá! Tudo bem?</Text>
-        </View>
-        <View style={styles.messageBubbleMe}>
-          <Text style={styles.messageText}>Oi! Tudo sim, e você?</Text>
-        </View>
-        <View style={styles.messageBubbleOther}>
-          <Text style={styles.messageText}>Podemos conversar sobre a vaga?</Text>
-        </View>
-        <View style={styles.messageBubbleMe}>
-          <Text style={styles.messageText}>Claro! Manda as infos :)</Text>
-        </View>
+        {messages.map((msg) => (
+          <AnimatedMessage
+            key={msg.id}
+            msg={msg}
+            style={msg.isMine ? styles.messageBubbleMe : styles.messageBubbleOther}
+          />
+        ))}
       </ScrollView>
 
       {/* Barra de input fixa no rodapé */}
       <View style={styles.inputBar}>
-        <TextInput
-          style={styles.input}
-          placeholder="Mensagem"
-          placeholderTextColor="#8A8A8A"
-          value={message}
-          onChangeText={setMessage}
-          returnKeyType="send"
-          onSubmitEditing={() => setMessage('')}
-        />
+        <RNAnimated.View style={{ flex: inputWidthAnim }}>
+          <TextInput
+            style={styles.input}
+            placeholder="Mensagem"
+            placeholderTextColor="#8A8A8A"
+            value={message}
+            onChangeText={setMessage}
+            returnKeyType="send"
+            onSubmitEditing={sendMessage}
+          />
+        </RNAnimated.View>
+
         <RNAnimated.View
-          style={[
-            styles.sendOverlay,
-            {
-              opacity: sendBtnAnim,
-              transform: [
-                { scale: sendBtnAnim.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) },
-              ],
-            },
-          ]}
+          style={{
+            opacity: sendBtnAnim,
+            transform: [
+              { scale: sendBtnAnim.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) },
+            ],
+            width: sendBtnAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 40] }),
+            marginLeft: sendBtnAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 8] }),
+          }}
           pointerEvents={message.trim().length > 0 ? 'auto' : 'none'}
         >
-          <TouchableOpacity
-            onPress={() => setMessage('')}
-            activeOpacity={message.trim().length > 0 ? 0.85 : 1}
-            disabled={message.trim().length === 0}
-          >
+          <TouchableOpacity onPress={sendMessage} disabled={message.trim().length === 0}>
             <View style={styles.sendCircle}>
               <Ionicons name="arrow-up" size={18} color="#000" />
             </View>
@@ -152,29 +203,23 @@ const styles = StyleSheet.create({
     bottom: 56,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 12,
+    paddingHorizontal: 8,
     paddingVertical: 10,
     backgroundColor: '#1E1E1E',
     borderTopWidth: 1,
     borderTopColor: '#2E2E2E',
   },
   input: {
-    flex: 1,
+    width: '100%',
     backgroundColor: '#000000',
     color: '#FFFFFF',
     paddingHorizontal: 12,
     paddingVertical: 10,
     height: 44,
-    paddingRight: 55,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: '#2E2E2E',
     fontSize: 14,
-  },
-  sendOverlay: {
-    position: 'absolute',
-    right: 20,
-    top: 16,
   },
   sendCircle: {
     width: 32,
