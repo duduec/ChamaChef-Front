@@ -148,7 +148,15 @@ export default function ChatScreen() {
         {chats.map((c) => {
           const unreadLabel = c.unread > 9 ? '9+' : c.unread > 0 ? String(c.unread) : null;
           return (
-            <TouchableOpacity key={c.id} style={styles.chatCard}>
+            <TouchableOpacity
+              key={c.id}
+              style={styles.chatCard}
+              onPress={() =>
+                router.push({ pathname: '/chat/[id]', params: { id: c.id, name: c.name } })
+              }
+              accessibilityRole="button"
+              accessibilityLabel={`Abrir conversa com ${c.name}`}
+            >
               <Image source={c.avatar} style={styles.chatAvatar} />
               <View style={styles.chatContent}>
                 <View style={styles.chatTopRow}>
