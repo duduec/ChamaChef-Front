@@ -342,7 +342,7 @@ export default function PublicProfileScreen() {
 
         <View style={styles.profileCard}>
           <Text style={styles.profileName}>{profile?.name ?? 'Usuário ChamaChef'}</Text>
-          {(profile?.userType || profile?.age || profile?.city) && (
+          {(profile?.userType || profile?.city) && (
             <View style={styles.metaRow}>
               {profile?.userType ? (
                 <>
@@ -350,12 +350,6 @@ export default function PublicProfileScreen() {
                     <Text style={styles.resultChipText}>{formatUserType(profile.userType)}</Text>
                   </View>
                   <Text style={styles.metaSeparator}>•</Text>
-                </>
-              ) : null}
-              {profile?.age ? (
-                <>
-                  <Text style={styles.metaText}>{profile.age}</Text>
-                  {profile?.city ? <Text style={styles.metaSeparator}>•</Text> : null}
                 </>
               ) : null}
               {profile?.city ? <Text style={styles.metaText}>{profile.city}</Text> : null}
@@ -622,17 +616,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   resultChip: {
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    backgroundColor: '#3A3A3A',
-    borderRadius: 999,
+    paddingHorizontal: 0,
+    paddingVertical: 0,
+    backgroundColor: 'transparent',
+    borderRadius: 0,
     alignSelf: 'center',
     minHeight: 22,
     justifyContent: 'center',
   },
   resultChipText: {
-    color: '#CCCCCC',
-    fontSize: 12,
+    color: 'rgba(245,245,245,0.45)',
+    fontSize: 13,
     fontWeight: '400',
     textAlignVertical: 'center',
     textAlign: 'center',
@@ -762,8 +756,8 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   sectionTitle: {
-    color: '#FFFFFF',
-    fontSize: 18,
+    color: '#F5F5F5',
+    fontSize: 15,
     fontWeight: '700',
     textAlign: 'center',
     width: '100%',
