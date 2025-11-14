@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Animated, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../../contexts/AuthContext';
 
@@ -11,6 +11,36 @@ export default function ChatScreen() {
   const [query, setQuery] = useState('');
   const [isFocused, setIsFocused] = useState(false);
   const [filter, setFilter] = useState<'lidas' | 'nao_lidas' | 'todas'>('todas');
+  // Mock de conversas (lastMessage marcada se for minha)
+  const chats = [
+    {
+      id: '1',
+      name: 'João Silva',
+      time: '10:30',
+      lastMessage: 'Olá! Vi sua publicação sobre a vaga...',
+      unread: 12,
+      avatar: require('../../assets/images/3DCCHEF.png'),
+      isMine: true,
+    },
+    {
+      id: '2',
+      name: 'Restaurante Bella Vista',
+      time: 'Ontem',
+      lastMessage: 'Obrigado pelo interesse! Podemos conversar?',
+      unread: 0,
+      avatar: require('../../assets/images/3DESTABELECIMENTO.png'),
+      isMine: false,
+    },
+    {
+      id: '3',
+      name: 'Maria Santos',
+      time: '12/11',
+      lastMessage: 'Perfeito! Vamos marcar para amanhã então.',
+      unread: 0,
+      avatar: require('../../assets/images/3DMAO.png'),
+      isMine: false,
+    },
+  ];
 
   const TAGS: Array<{ key: 'todas' | 'lidas' | 'nao_lidas'; label: string }> = [
     { key: 'todas', label: 'todas' },
@@ -113,7 +143,33 @@ export default function ChatScreen() {
         </View>
         <View style={styles.separator} />
       </View>
-      {/* Espaço reservado para lista de conversas futuramente */}
+
+      <ScrollView contentContainerStyle={{ paddingBottom: 140 }} showsVerticalScrollIndicator={false}>
+        {chats.map((c) => {
+          const unreadLabel = c.unread > 9 ? '9+' : c.unread > 0 ? String(c.unread) : null;
+          return (
+            <TouchableOpacity key={c.id} style={styles.chatCard}>
+              <Image source={c.avatar} style={styles.chatAvatar} />
+              <View style={styles.chatContent}>
+                <View style={styles.chatTopRow}>
+                  <Text style={styles.chatName}>{c.name}</Text>
+                  <Text style={styles.chatTime}>{c.time}</Text>
+                </View>
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <Text style={styles.chatLastMessage} numberOfLines={1}>
+                    {c.isMine ? `Você: ${c.lastMessage}` : c.lastMessage}
+                  </Text>
+                  {unreadLabel ? (
+                    <View style={styles.chatBadge}>
+                      <Text style={styles.chatBadgeText}>{unreadLabel}</Text>
+                    </View>
+                  ) : null}
+                </View>
+              </View>
+            </TouchableOpacity>
+          );
+        })}
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -197,5 +253,66 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: '#2E2E2E',
     marginTop: 28,
+  },
+  chatCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#262626',
+    marginHorizontal: 16,
+    marginTop: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#2E2E2E',
+  },
+  chatAvatar: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    marginRight: 12,
+  },
+  chatContent: {
+    flex: 1,
+    justifyContent: 'center',
+    marginRight: 8,
+  },
+  chatTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 4,
+  },
+  chatName: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '700',
+    flex: 1,
+    marginRight: 8,
+  },
+  chatTime: {
+    color: '#8A8A8A',
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  chatLastMessage: {
+    color: '#B0B0B0',
+    fontSize: 14,
+    maxWidth: '70%',
+  },
+  chatBadge: {
+    backgroundColor: '#E76F51',
+    borderRadius: 10,
+    minWidth: 20,
+    height: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 6,
+      marginLeft: 'auto',
+  },
+  chatBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '700',
   },
 });
