@@ -1,9 +1,46 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useEffect, useRef, useState } from 'react';
-import { Easing, Modal, Animated as RNAnimated, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Animated as RNAnimated,
+  Easing,
+  Modal,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useChat } from '../../contexts/ChatContext';
+import { useAuth } from '../../contexts/AuthContext';
+import { api } from '../../services/api';
+
+type ServerMessage = {
+  id: string;
+  content?: string | null;
+  attachmentUrl?: string | null;
+  createdAt: string;
+  readAt?: string | null;
+  senderId?: string;
+  sender?: {
+    id: string;
+    name?: string | null;
+    profilePicture?: string | null;
+  } | null;
+};
+
+type MessageResponse = {
+  success: boolean;
+  messages: ServerMessage[];
+};
+
+type SendMessageResponse = {
+  success: boolean;
+  message: ServerMessage;
+};
 
 type Message = { id: string; text: string; isMine: boolean };
 
@@ -26,7 +63,7 @@ function AnimatedMessage({ msg, style }: { msg: Message; style: any }) {
         useNativeDriver: true,
       }),
     ]).start();
-  }, []);
+  }, [fadeAnim, slideAnim]);
 
   return (
     <RNAnimated.View
@@ -46,21 +83,72 @@ function AnimatedMessage({ msg, style }: { msg: Message; style: any }) {
 export default function ConversationScreen() {
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string; name?: string }>();
-  const chatId = params?.id?.toString() ?? '1';
+  const chatId = params?.id?.toString() ?? '';
   const title = (params?.name ?? 'Conversa').toString();
-  const { getMessages, addMessage } = useChat();
-  const messages = getMessages(chatId);
+  const { user } = useAuth();
+  const viewerId = user?.id != null ? String(user.id) : null;
+  const [messages, setMessages] = useState<ServerMessage[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [sending, setSending] = useState(false);
+  const [messageError, setMessageError] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const [modalVisible, setModalVisible] = useState(false);
   const sendBtnAnim = useRef(new RNAnimated.Value(0)).current;
   const inputWidthAnim = useRef(new RNAnimated.Value(1)).current;
 
-  const sendMessage = () => {
+  const fetchMessages = useCallback(async () => {
+    if (!chatId) return;
+    setLoading(true);
+    setMessageError(null);
+    try {
+      const { data } = await api.get<MessageResponse>(`/conversations/${chatId}/messages`, {
+        params: { limit: 50 },
+      });
+      if (data?.success && Array.isArray(data.messages)) {
+        setMessages(data.messages);
+      } else {
+        setMessages([]);
+      }
+    } catch (error) {
+      setMessageError('Não foi possível carregar as mensagens.');
+    } finally {
+      setLoading(false);
+    }
+  }, [chatId]);
+
+  useEffect(() => {
+    fetchMessages();
+  }, [fetchMessages]);
+
+  const preparedMessages = useMemo(() => {
+    return [...messages]
+      .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
+      .map((msg) => {
+        const senderId = msg.senderId ?? msg.sender?.id ?? null;
+        const isMine = viewerId ? senderId === viewerId : false;
+        const text = msg.content?.trim() || (msg.attachmentUrl ? 'Arquivo enviado' : '');
+        return { id: msg.id, text, isMine };
+      });
+  }, [messages, viewerId]);
+
+  const sendMessage = async () => {
     const trimmed = message.trim();
-    if (!trimmed) return;
-    const newMsg = { id: String(Date.now()), text: trimmed, isMine: true };
-    addMessage(chatId, newMsg);
-    setMessage('');
+    if (!trimmed || !chatId) return;
+    setSending(true);
+    try {
+      const { data } = await api.post<SendMessageResponse>('/messages', {
+        conversationId: chatId,
+        content: trimmed,
+      });
+      if (data?.success && data.message) {
+        setMessages((prev) => [...prev, data.message]);
+        setMessage('');
+      }
+    } catch (error) {
+      Alert.alert('Erro', 'Não foi possível enviar a mensagem.');
+    } finally {
+      setSending(false);
+    }
   };
 
   useEffect(() => {
@@ -79,7 +167,7 @@ export default function ConversationScreen() {
         useNativeDriver: false,
       }),
     ]).start();
-  }, [message]);
+  }, [message, sendBtnAnim, inputWidthAnim]);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -92,7 +180,9 @@ export default function ConversationScreen() {
         >
           <Ionicons name="chevron-back" size={24} color="#FFFFFF" />
         </TouchableOpacity>
-        <Text numberOfLines={1} style={styles.title}>{title}</Text>
+        <Text numberOfLines={1} style={styles.title}>
+          {title}
+        </Text>
         <TouchableOpacity
           style={styles.menuButton}
           onPress={() => setModalVisible(true)}
@@ -104,16 +194,33 @@ export default function ConversationScreen() {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 320 }} showsVerticalScrollIndicator={false}>
-        {messages.map((msg) => (
-          <AnimatedMessage
-            key={msg.id}
-            msg={msg}
-            style={msg.isMine ? styles.messageBubbleMe : styles.messageBubbleOther}
-          />
-        ))}
+        {loading ? (
+          <View style={styles.stateContainer}>
+            <ActivityIndicator color="#FFFFFF" />
+            <Text style={styles.stateText}>Carregando mensagens...</Text>
+          </View>
+        ) : messageError ? (
+          <View style={styles.stateContainer}>
+            <Text style={styles.stateText}>{messageError}</Text>
+            <TouchableOpacity style={styles.retryButton} onPress={fetchMessages}>
+              <Text style={styles.retryButtonText}>Tentar novamente</Text>
+            </TouchableOpacity>
+          </View>
+        ) : preparedMessages.length === 0 ? (
+          <View style={styles.stateContainer}>
+            <Text style={styles.stateText}>Nenhuma mensagem ainda.</Text>
+          </View>
+        ) : (
+          preparedMessages.map((msg) => (
+            <AnimatedMessage
+              key={msg.id}
+              msg={msg}
+              style={msg.isMine ? styles.messageBubbleMe : styles.messageBubbleOther}
+            />
+          ))
+        )}
       </ScrollView>
 
-      {/* Barra de input fixa no rodapé */}
       <View style={styles.inputBar}>
         <RNAnimated.View style={{ flex: inputWidthAnim }}>
           <TextInput
@@ -124,31 +231,35 @@ export default function ConversationScreen() {
             onChangeText={setMessage}
             returnKeyType="send"
             onSubmitEditing={sendMessage}
+            editable={!sending}
           />
         </RNAnimated.View>
-
         <RNAnimated.View
           style={{
+            marginLeft: 8,
+            width: sendBtnAnim.interpolate({ inputRange: [0, 1], outputRange: [40, 44] }),
             opacity: sendBtnAnim,
-            transform: [
-              { scale: sendBtnAnim.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) },
-            ],
-            width: sendBtnAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 40] }),
-            marginLeft: sendBtnAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 8] }),
           }}
-          pointerEvents={message.trim().length > 0 ? 'auto' : 'none'}
         >
-          <TouchableOpacity onPress={sendMessage} disabled={message.trim().length === 0}>
-            <View style={styles.sendCircle}>
-              <Ionicons name="arrow-up" size={18} color="#000" />
-            </View>
+          <TouchableOpacity
+            style={styles.sendCircle}
+            onPress={sendMessage}
+            disabled={sending}
+            accessibilityRole="button"
+            accessibilityLabel="Enviar mensagem"
+          >
+            {sending ? (
+              <ActivityIndicator size="small" color="#000000" />
+            ) : (
+              <Ionicons name="send" size={18} color="#000000" />
+            )}
           </TouchableOpacity>
         </RNAnimated.View>
       </View>
 
       <Modal
-        visible={modalVisible}
         transparent
+        visible={modalVisible}
         animationType="fade"
         onRequestClose={() => setModalVisible(false)}
       >
@@ -159,24 +270,16 @@ export default function ConversationScreen() {
                 style={styles.closeButton}
                 onPress={() => setModalVisible(false)}
                 accessibilityRole="button"
-                accessibilityLabel="Fechar"
+                accessibilityLabel="Fechar menu"
               >
                 <Ionicons name="close" size={24} color="#FFFFFF" />
               </TouchableOpacity>
-              <Text style={styles.modalTitle}>Contratação</Text>
+              <Text style={styles.modalTitle}>Opções</Text>
               <View style={styles.modalHeaderPlaceholder} />
             </View>
-
-            <Text style={styles.modalText}>
-              Clique no botão abaixo para solicitar a contratação deste chef. Ao clicar, uma mensagem automática será enviada informando seu interesse na contratação. Assim que o chef aceitar, o status da vaga mudará para "Em andamento" ou para "Emprego fixo", caso seja um contrato de emprego fixo.
-            </Text>
-
-            <TouchableOpacity style={styles.modalButton}>
-              <Text style={styles.modalButtonText}>Emprego fixo</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity style={[styles.modalButton, styles.modalButtonSecondary]}>
-              <Text style={styles.modalButtonText}>Freelancer</Text>
+            <Text style={styles.modalText}>Mais ações do chat estarão disponíveis em breve.</Text>
+            <TouchableOpacity style={styles.modalButton} onPress={() => setModalVisible(false)}>
+              <Text style={styles.modalButtonText}>Fechar</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -191,30 +294,25 @@ const styles = StyleSheet.create({
     backgroundColor: '#1E1E1E',
   },
   header: {
-    height: 52,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
     paddingHorizontal: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#2E2E2E',
+    paddingVertical: 16,
   },
   backButton: {
-    position: 'absolute',
-    left: 8,
     padding: 6,
+    marginRight: 8,
   },
   title: {
+    flex: 1,
     color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '700',
-    maxWidth: '70%',
     textAlign: 'center',
   },
   menuButton: {
-    position: 'absolute',
-    right: 8,
     padding: 6,
+    marginLeft: 8,
   },
   messageBubbleOther: {
     alignSelf: 'flex-start',
@@ -264,9 +362,9 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   sendCircle: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
@@ -322,12 +420,33 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 12,
   },
-  modalButtonSecondary: {
-    backgroundColor: '#4A4A4A',
-  },
   modalButtonText: {
     color: '#FFFFFF',
     fontSize: 16,
+    fontWeight: '700',
+  },
+  stateContainer: {
+    flex: 1,
+    minHeight: 280,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  stateText: {
+    color: '#FFFFFF',
+    marginTop: 12,
+    fontSize: 14,
+    textAlign: 'center',
+  },
+  retryButton: {
+    marginTop: 12,
+    borderWidth: 1,
+    borderColor: '#FFFFFF',
+    borderRadius: 999,
+    paddingHorizontal: 18,
+    paddingVertical: 8,
+  },
+  retryButtonText: {
+    color: '#FFFFFF',
     fontWeight: '700',
   },
 });

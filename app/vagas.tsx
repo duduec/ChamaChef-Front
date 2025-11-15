@@ -3,9 +3,9 @@ import Octicons from '@expo/vector-icons/Octicons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Dimensions, Image, Modal, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, Dimensions, Image, Modal, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useAuth } from '../contexts/AuthContext';
-import { apiBaseUrl } from '../services/api';
+import { api, apiBaseUrl } from '../services/api';
 
 type InterestCard = {
   postId: string;
@@ -35,10 +35,19 @@ function formatRelativeDate(isoDate: string) {
   return `${years}a atrás`;
 }
 
+type ConversationResponse = {
+  success: boolean;
+  conversation?: {
+    id: string;
+    participants?: Array<{ id: string; name?: string | null }>;
+  };
+};
+
 export default function VagasScreen({ onBackPress }: { onBackPress?: () => void } = {}) {
   const router = useRouter();
   const { user }: any = useAuth();
   const [interests, setInterests] = useState<InterestCard[]>([]);
+  const [creatingConversationFor, setCreatingConversationFor] = useState<string | null>(null);
   const [showReviewModal, setShowReviewModal] = useState(false);
   const [selectedPayment, setSelectedPayment] = useState<string | null>(null);
   const [rating, setRating] = useState<number>(0);
@@ -80,12 +89,12 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
   ] as const;
 
   const TOP_TAGS = ['Concluídas', 'Interesses', 'Em andamento'] as const;
-  const BOTTOM_TAG = 'Todas';
-  const ALL_TAGS = [...TOP_TAGS, BOTTOM_TAG];
+  const DEFAULT_TAG = 'Interesses';
+  const ALL_TAGS = [...TOP_TAGS];
 
-  const [activeTag, setActiveTag] = useState<string>(BOTTOM_TAG);
+  const [activeTag, setActiveTag] = useState<string>(DEFAULT_TAG);
   const tagAnimsRef = useRef<Record<string, Animated.Value>>(
-    Object.fromEntries(ALL_TAGS.map((t) => [t, new Animated.Value(t === BOTTOM_TAG ? 1 : 0)])) as Record<string, Animated.Value>
+    Object.fromEntries(ALL_TAGS.map((t) => [t, new Animated.Value(t === DEFAULT_TAG ? 1 : 0)])) as Record<string, Animated.Value>
   );
 
   // Animações para os círculos (radios) do método selecionado
@@ -109,6 +118,43 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
       // Erro silencioso
     }
   }, []);
+
+  const handleOpenChat = useCallback(
+    async (interest: InterestCard) => {
+      if (!interest?.userId) {
+        Alert.alert('Chat indisponível', 'Não foi possível identificar o usuário desta vaga.');
+        return;
+      }
+
+      setCreatingConversationFor(interest.postId);
+      try {
+        const { data } = await api.post<ConversationResponse>('/conversations', {
+          participantId: interest.userId,
+        });
+
+        const conversationId = data?.conversation?.id;
+        if (!conversationId) {
+          throw new Error('Resposta inválida');
+        }
+
+        const viewerId = user?.id != null ? String(user.id) : undefined;
+        const participants = data.conversation?.participants ?? [];
+        const otherParticipant =
+          participants.find((p) => (viewerId ? String(p.id) !== viewerId : true)) ?? participants[0];
+        const targetName = otherParticipant?.name || interest.userName || 'Conversa';
+
+        router.push({
+          pathname: '/chat/[id]',
+          params: { id: conversationId, name: targetName },
+        });
+      } catch (error) {
+        Alert.alert('Erro', 'Não foi possível abrir o chat. Tente novamente em instantes.');
+      } finally {
+        setCreatingConversationFor(null);
+      }
+    },
+    [router, user?.id]
+  );
 
   useEffect(() => {
     loadInterests();
@@ -205,33 +251,11 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
             );
           })}
         </View>
-        <View style={styles.singleTagRow}>
-          {(() => {
-            const tag = BOTTOM_TAG;
-            const active = activeTag === tag;
-            const anim = tagAnimsRef.current[tag];
-            const scale = anim.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] });
-            const glowOpacity = anim.interpolate({ inputRange: [0, 1], outputRange: [0, 0.12] });
-            return (
-              <Animated.View style={{ transform: [{ scale }] }}>
-                <Pressable
-                  onPress={() => selectTag(tag)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: active }}
-                  style={[styles.tag, { width: TAG_WIDTH }, active && styles.tagActive]}
-                >
-                  <Animated.View pointerEvents="none" style={[styles.tagGlow, { opacity: glowOpacity }]} />
-                  <Text numberOfLines={1} style={[styles.tagText, active && styles.tagTextActive]}>{tag.toLowerCase()}</Text>
-                </Pressable>
-              </Animated.View>
-            );
-          })()}
-        </View>
       </View>
 
   <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {/* Cards de interesse */}
-        {(activeTag === 'Interesses' || activeTag === 'Todas') && interests.length > 0 ? (
+        {activeTag === 'Interesses' && interests.length > 0 ? (
           interests.map((interest, index) => (
             <View key={`${interest.postId}-${index}`} style={styles.interestCard}>
               <View style={styles.cardHeader}>
@@ -295,13 +319,21 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
                 <TouchableOpacity style={styles.actionButton}>
                   <Ionicons name="person-outline" size={20} color="#FFFFFF" />
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.actionButton}>
-                  <Ionicons name="chatbubble-outline" size={20} color="#FFFFFF" />
+                <TouchableOpacity
+                  style={[styles.actionButton, creatingConversationFor === interest.postId && { opacity: 0.6 }]}
+                  disabled={creatingConversationFor === interest.postId}
+                  onPress={() => handleOpenChat(interest)}
+                >
+                  {creatingConversationFor === interest.postId ? (
+                    <ActivityIndicator size="small" color="#FFFFFF" />
+                  ) : (
+                    <Ionicons name="chatbubble-outline" size={20} color="#FFFFFF" />
+                  )}
                 </TouchableOpacity>
               </View>
             </View>
           ))
-        ) : (activeTag === 'Interesses' || activeTag === 'Todas') && interests.length === 0 ? (
+        ) : activeTag === 'Interesses' && interests.length === 0 ? (
           <View style={styles.placeholder}>
             <Text style={styles.placeholderText}>Nenhum interesse registrado ainda</Text>
           </View>

@@ -1,30 +1,78 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import React, { useRef, useState } from 'react';
-import { Animated, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Animated,
+  Image,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../../contexts/AuthContext';
-import { useChat } from '../../contexts/ChatContext';
+import { api, apiBaseUrl } from '../../services/api';
+
+const fallbackAvatar = require('../../assets/images/3DMAO.png');
+
+type ConversationParticipant = {
+  id: string;
+  name: string;
+  profilePicture?: string | null;
+  city?: string | null;
+  userType?: string | null;
+};
+
+type ConversationMessage = {
+  id: string;
+  content?: string | null;
+  attachmentUrl?: string | null;
+  createdAt: string;
+  readAt?: string | null;
+  sender?: {
+    id: string;
+    name?: string | null;
+    profilePicture?: string | null;
+  } | null;
+};
+
+type Conversation = {
+  id: string;
+  createdAt: string;
+  lastMessageAt: string;
+  participants: ConversationParticipant[];
+  lastMessage: ConversationMessage | null;
+};
+
+type ConversationResponse = {
+  success: boolean;
+  conversations: Conversation[];
+};
 
 export default function ChatScreen() {
-  const { isGuest } = useAuth();
-  const { chats } = useChat();
+  const { isGuest, user } = useAuth();
   const router = useRouter();
   const [query, setQuery] = useState('');
   const [isFocused, setIsFocused] = useState(false);
   const [filter, setFilter] = useState<'lidas' | 'nao_lidas' | 'todas'>('todas');
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const TAGS: Array<{ key: 'todas' | 'lidas' | 'nao_lidas'; label: string }> = [
     { key: 'todas', label: 'todas' },
     { key: 'lidas', label: 'lidas' },
-    { key: 'nao_lidas', label: 'nÃ£o lidas' },
+    { key: 'nao_lidas', label: 'não lidas' },
   ];
 
-  // Animated values para dar feedback visual ao trocar de filtro
   const tagAnimsRef = useRef<Record<string, Animated.Value>>(
-    Object.fromEntries(
-      TAGS.map((t) => [t.key, new Animated.Value(t.key === filter ? 1 : 0)])
-    )
+    Object.fromEntries(TAGS.map((t) => [t.key, new Animated.Value(t.key === filter ? 1 : 0)]))
   );
 
   const animateToFilter = (next: 'lidas' | 'nao_lidas' | 'todas') => {
@@ -37,17 +85,136 @@ export default function ChatScreen() {
     });
   };
 
+  const viewerId = user?.id ? String(user.id) : undefined;
+
+  const resolveAvatarUri = (path?: string | null) => {
+    if (!path) return null;
+    if (path.startsWith('http')) {
+      return path;
+    }
+    return `${apiBaseUrl}${path.startsWith('/') ? path : `/${path}`}`;
+  };
+
+  const formatMessageTimestamp = (value?: string | null) => {
+    if (!value) return '';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '';
+    const now = new Date();
+    const isSameDay = date.toDateString() === now.toDateString();
+    if (isSameDay) {
+      return date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    }
+    const yesterday = new Date(now);
+    yesterday.setDate(now.getDate() - 1);
+    if (date.toDateString() === yesterday.toDateString()) {
+      return 'Ontem';
+    }
+    return date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  };
+
+  const fetchConversations = useCallback(
+    async (isRefresh = false) => {
+      if (isRefresh) {
+        setRefreshing(true);
+      } else {
+        setLoading(true);
+      }
+      try {
+        setError(null);
+        const { data } = await api.get<ConversationResponse>('/conversations', {
+          params: { limit: 50 },
+        });
+        if (data?.success && Array.isArray(data.conversations)) {
+          setConversations(data.conversations);
+        } else {
+          setConversations([]);
+        }
+      } catch (fetchError: any) {
+        const message =
+          fetchError?.response?.data?.message ??
+          fetchError?.message ??
+          'Não foi possível carregar suas conversas.';
+        setError(message);
+      } finally {
+        if (isRefresh) {
+          setRefreshing(false);
+        } else {
+          setLoading(false);
+        }
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    if (!isGuest) {
+      fetchConversations();
+    }
+  }, [fetchConversations, isGuest]);
+
+  const preparedConversations = useMemo(() => {
+    const normalizedQuery = query.trim().toLowerCase();
+    return conversations
+      .map((conversation) => {
+        const participant =
+          conversation.participants.find((p) => (viewerId ? String(p.id) !== viewerId : true)) ??
+          conversation.participants[0];
+        const displayName = participant?.name ?? 'Usuário';
+        const avatarUri = resolveAvatarUri(participant?.profilePicture);
+        const isMine = conversation.lastMessage?.sender?.id
+          ? String(conversation.lastMessage.sender.id) === viewerId
+          : false;
+        const isUnread = Boolean(conversation.lastMessage && !conversation.lastMessage.readAt && !isMine);
+        const preview = conversation.lastMessage?.content?.trim()
+          ? conversation.lastMessage.content.trim()
+          : conversation.lastMessage?.attachmentUrl
+          ? 'Arquivo enviado'
+          : 'Conversa iniciada';
+        const timeLabel = formatMessageTimestamp(
+          conversation.lastMessage?.createdAt ?? conversation.lastMessageAt ?? conversation.createdAt
+        );
+
+        return {
+          conversation,
+          participant,
+          displayName,
+          avatarUri,
+          isMine,
+          isUnread,
+          preview,
+          timeLabel,
+        };
+      })
+      .filter((item) => {
+        if (filter === 'nao_lidas' && !item.isUnread) return false;
+        if (filter === 'lidas' && item.isUnread) return false;
+        if (!normalizedQuery) return true;
+        const haystack = `${item.displayName} ${item.participant?.city ?? ''}`.toLowerCase();
+        return haystack.includes(normalizedQuery);
+      });
+  }, [conversations, filter, query, viewerId]);
+
+  const handleRefresh = () => {
+    fetchConversations(true);
+  };
+
   if (isGuest) {
     return (
       <View style={[styles.container, { paddingHorizontal: 24 }]}>
         <Text style={{ color: '#fff', fontSize: 16, marginBottom: 16, textAlign: 'center' }}>
-          FaÃ§a login para usar o chat.
+          Faça login para usar o chat.
         </Text>
         <View style={{ flexDirection: 'row', gap: 12 }}>
-          <TouchableOpacity onPress={() => router.replace('/login')} style={{ backgroundColor: '#fff', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 8 }}>
+          <TouchableOpacity
+            onPress={() => router.replace('/login')}
+            style={{ backgroundColor: '#fff', paddingHorizontal: 16, paddingVertical: 10, borderRadius: 8 }}
+          >
             <Text style={{ color: '#111', fontWeight: '700' }}>Ir para login</Text>
           </TouchableOpacity>
-          <TouchableOpacity onPress={() => router.replace('/(tabs)/home')} style={{ borderColor: '#fff', borderWidth: 1, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 8 }}>
+          <TouchableOpacity
+            onPress={() => router.replace('/(tabs)/home')}
+            style={{ borderColor: '#fff', borderWidth: 1, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 8 }}
+          >
             <Text style={{ color: '#fff', fontWeight: '700' }}>Voltar ao feed</Text>
           </TouchableOpacity>
         </View>
@@ -59,25 +226,25 @@ export default function ChatScreen() {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.pageTitle}>Mensagens</Text>
-        <View
-          style={[
-            styles.searchBar,
-            { borderColor: isFocused ? '#FFFFFF' : '#2E2E2E' },
-          ]}
-        >
-          <Ionicons name="search" size={20} color={isFocused ? '#FFFFFF' : '#B0B0B0'} style={{ marginRight: 8 }} />
+        <View style={[styles.searchBar, { borderColor: isFocused ? '#FFFFFF' : '#2E2E2E' }]}>
+          <Ionicons
+            name='search'
+            size={20}
+            color={isFocused ? '#FFFFFF' : '#B0B0B0'}
+            style={{ marginRight: 8 }}
+          />
           <TextInput
             style={styles.searchInput}
-            placeholder="Buscar pessoas"
-            placeholderTextColor="#8A8A8A"
-            selectionColor="#FFFFFF"
-            cursorColor="#FFFFFF"
+            placeholder='Buscar pessoas'
+            placeholderTextColor='#8A8A8A'
+            selectionColor='#FFFFFF'
+            cursorColor='#FFFFFF'
             value={query}
             onChangeText={setQuery}
             onFocus={() => setIsFocused(true)}
             onBlur={() => setIsFocused(false)}
-            returnKeyType="search"
-            autoCapitalize="none"
+            returnKeyType='search'
+            autoCapitalize='none'
             autoCorrect={false}
           />
         </View>
@@ -98,15 +265,11 @@ export default function ChatScreen() {
                       animateToFilter(t.key);
                     }
                   }}
-                  accessibilityRole="button"
+                  accessibilityRole='button'
                   accessibilityState={{ selected: active }}
                   style={[styles.tag, active && styles.tagActive]}
                 >
-                  {/* Glow animado */}
-                  <Animated.View
-                    pointerEvents="none"
-                    style={[styles.tagGlow, { opacity: glowOpacity }]}
-                  />
+                  <Animated.View pointerEvents='none' style={[styles.tagGlow, { opacity: glowOpacity }]} />
                   <Text style={[styles.tagText, active && styles.tagTextActive]}>{t.label}</Text>
                 </Pressable>
               </Animated.View>
@@ -116,39 +279,67 @@ export default function ChatScreen() {
         <View style={styles.separator} />
       </View>
 
-      <ScrollView contentContainerStyle={{ paddingBottom: 140 }} showsVerticalScrollIndicator={false}>
-        {chats.map((c) => {
-          const unreadLabel = c.unread > 9 ? '9+' : c.unread > 0 ? String(c.unread) : null;
-          return (
-            <TouchableOpacity
-              key={c.id}
-              style={styles.chatCard}
-              onPress={() =>
-                router.push({ pathname: '/chat/[id]', params: { id: c.id, name: c.name } })
-              }
-              accessibilityRole="button"
-              accessibilityLabel={`Abrir conversa com ${c.name}`}
-            >
-              <Image source={c.avatar} style={styles.chatAvatar} />
-              <View style={styles.chatContent}>
-                <View style={styles.chatTopRow}>
-                  <Text style={styles.chatName}>{c.name}</Text>
-                  <Text style={styles.chatTime}>{c.time}</Text>
-                </View>
-                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                  <Text style={styles.chatLastMessage} numberOfLines={1}>
-                    {c.isMine ? `VocÃª: ${c.lastMessage}` : c.lastMessage}
-                  </Text>
-                  {unreadLabel ? (
-                    <View style={styles.chatBadge}>
-                      <Text style={styles.chatBadgeText}>{unreadLabel}</Text>
-                    </View>
-                  ) : null}
-                </View>
-              </View>
+      <ScrollView
+        contentContainerStyle={{ paddingBottom: 140, flexGrow: 1 }}
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor='#FFFFFF' />}
+      >
+        {loading ? (
+          <View style={styles.stateContainer}>
+            <ActivityIndicator color='#FFFFFF' />
+            <Text style={styles.stateText}>Carregando mensagens...</Text>
+          </View>
+        ) : error ? (
+          <View style={styles.stateContainer}>
+            <Text style={styles.stateText}>{error}</Text>
+            <TouchableOpacity style={styles.retryButton} onPress={() => fetchConversations()}>
+              <Text style={styles.retryButtonText}>Tentar novamente</Text>
             </TouchableOpacity>
-          );
-        })}
+          </View>
+        ) : preparedConversations.length === 0 ? (
+          <View style={styles.stateContainer}>
+            <Text style={styles.stateText}>Nenhuma conversa encontrada.</Text>
+          </View>
+        ) : (
+          preparedConversations.map((item) => {
+            const unreadLabel = item.isUnread ? '1' : null;
+            return (
+              <TouchableOpacity
+                key={item.conversation.id}
+                style={styles.chatCard}
+                onPress={() =>
+                  router.push({
+                    pathname: '/chat/[id]',
+                    params: { id: item.conversation.id, name: item.displayName },
+                  })
+                }
+                accessibilityRole='button'
+                accessibilityLabel={`Abrir conversa com ${item.displayName}`}
+              >
+                <Image
+                  source={item.avatarUri ? { uri: item.avatarUri } : fallbackAvatar}
+                  style={styles.chatAvatar}
+                />
+                <View style={styles.chatContent}>
+                  <View style={styles.chatTopRow}>
+                    <Text style={styles.chatName}>{item.displayName}</Text>
+                    <Text style={styles.chatTime}>{item.timeLabel}</Text>
+                  </View>
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <Text style={styles.chatLastMessage} numberOfLines={1}>
+                      {item.isMine ? `Você: ${item.preview}` : item.preview}
+                    </Text>
+                    {unreadLabel ? (
+                      <View style={styles.chatBadge}>
+                        <Text style={styles.chatBadgeText}>{unreadLabel}</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                </View>
+              </TouchableOpacity>
+            );
+          })
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -288,11 +479,35 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 6,
-      marginLeft: 'auto',
+    marginLeft: 'auto',
   },
   chatBadgeText: {
     color: '#FFFFFF',
     fontSize: 11,
+    fontWeight: '700',
+  },
+  stateContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 32,
+  },
+  stateText: {
+    color: '#FFFFFF',
+    marginTop: 16,
+    fontSize: 14,
+    textAlign: 'center',
+  },
+  retryButton: {
+    marginTop: 16,
+    borderWidth: 1,
+    borderColor: '#FFFFFF',
+    borderRadius: 999,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+  },
+  retryButtonText: {
+    color: '#FFFFFF',
     fontWeight: '700',
   },
 });
