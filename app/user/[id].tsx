@@ -371,6 +371,13 @@ export default function PublicProfileScreen() {
           postsResponse.data?.posts ??
           postsResponse.data ??
           [];
+        const normalizedUserId = String(userId);
+        const filteredPosts = Array.isArray(remotePosts)
+          ? remotePosts.filter((post: any) => {
+              const ownerId = post?.user?.id ?? post?.userId ?? null;
+              return ownerId != null && String(ownerId) === normalizedUserId;
+            })
+          : [];
 
         const normalizedProfile: RemoteProfile = { ...(remoteProfile as RemoteProfile) };
         const derivedFromProfile = deriveRoleInterestFromSource(normalizedProfile);
@@ -384,7 +391,7 @@ export default function PublicProfileScreen() {
         if (finalInterest) normalizedProfile.interest = finalInterest;
 
         setProfile(normalizedProfile);
-        setPosts(Array.isArray(remotePosts) ? remotePosts : []);
+        setPosts(filteredPosts);
         fetchReviews(mode);
         setStatus('success');
       } catch (error: any) {

@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
     ActivityIndicator,
     Alert,
@@ -97,6 +97,31 @@ export default function ProfileScreen() {
 	const [reviews, setReviews] = useState<UserReview[]>([]);
 	const [reviewsLoading, setReviewsLoading] = useState(false);
 	const [reviewsError, setReviewsError] = useState<string | null>(null);
+	const latestReview = !reviewsError && reviews.length > 0 ? reviews[0] : null;
+	const recentHighlightState = useMemo(() => {
+		if (reviewsError) {
+			return { type: 'message' as const, text: reviewsError };
+		}
+		if (latestReview) {
+			return { type: 'review' as const, review: latestReview };
+		}
+		return {
+			type: 'message' as const,
+			text: reviewsLoading ? 'Carregando recentes...' : 'Ainda não há trabalhos recentes.',
+		};
+	}, [latestReview, reviewsError, reviewsLoading]);
+	const recentModalState = useMemo(() => {
+		if (reviewsError) {
+			return { type: 'message' as const, text: reviewsError };
+		}
+		if (reviews.length === 0) {
+			return {
+				type: 'message' as const,
+				text: reviewsLoading ? 'Carregando recentes...' : 'Sem recentes.',
+			};
+		}
+		return { type: 'list' as const, list: reviews };
+	}, [reviews, reviewsError, reviewsLoading]);
 
 	useEffect(() => {
 		console.log('🔵 [PROFILE] useEffect - sincronizando com user');
@@ -287,10 +312,17 @@ export default function ProfileScreen() {
 		
 		setMyPostsLoading(true);
 		try {
+			const normalizedUserId = String(userId);
 			const config = token ? { headers: { Authorization: `Bearer ${token}` }, params: { userId, limit: 12 } } : { params: { userId, limit: 12 } };
 			const r = await api.get('/posts', config as any);
 			const remotePosts = r.data?.results ?? r.data?.posts ?? r.data ?? [];
-			setMyPosts(Array.isArray(remotePosts) ? remotePosts : []);
+			const filteredPosts = Array.isArray(remotePosts)
+				? remotePosts.filter((post: any) => {
+						const ownerId = post?.user?.id ?? post?.userId ?? null;
+						return ownerId != null && String(ownerId) === normalizedUserId;
+				  })
+				: [];
+			setMyPosts(filteredPosts);
 		} catch (error) {
 			console.error('❌ [PROFILE] Erro ao buscar posts do usuário:', error);
 			if (error && typeof error === 'object') {
@@ -638,74 +670,66 @@ export default function ProfileScreen() {
 				)}
 
 				{/* seção de Recentes */}
-					<View style={[styles.recentSection, profileTags.length === 0 && { marginTop: 8 }]}>
-						<Text style={styles.recentTitle}>Recentes</Text>
-						{/* mensagem centralizada no meio do bloco */}
-						<View style={styles.recentCenterOverlay} pointerEvents="none">
-							<Text style={styles.recentEmptyText}>Ainda não há trabalhos recentes.</Text>
-						</View>
-						<View style={styles.recentBody}>
-							<TouchableOpacity
-								style={styles.recentMoreButton}
-								onPress={() => setRecentModalVisible(true)}
-								accessibilityRole="button"
-								accessibilityLabel="Ver recentes"
-								hitSlop={{ top: 6, bottom: 6, left: 8, right: 8 }}
-							>
-								<Ionicons name="ellipsis-horizontal" size={22} color="rgba(245,245,245,0.7)" />
-							</TouchableOpacity>
-						</View>
-					</View>
-
-				</View>
-
-				<View style={styles.sectionHeader}>
-					<Text style={styles.sectionTitle}>Avaliações</Text>
-					{reviewsLoading ? (
-						<ActivityIndicator color="#FFFFFF" size="small" style={styles.publicationsLoadingRight} />
-					) : null}
-				</View>
-				{reviewsError ? (
-					<Text style={styles.reviewsErrorText}>{reviewsError}</Text>
-				) : null}
-				{!reviewsError && reviews.length === 0 && !reviewsLoading ? (
-					<Text style={styles.reviewsEmptyText}>Você ainda não recebeu avaliações.</Text>
-				) : (
-					reviews.map((review) => {
-						const avatarUri = resolveMediaUrl(review.reviewer?.profilePicture || undefined);
-						return (
-							<View key={review.id} style={styles.reviewCard}>
-								<View style={styles.reviewHeader}>
-									{avatarUri ? (
-										<Image source={{ uri: avatarUri }} style={styles.reviewAvatar} />
-									) : (
-										<View style={[styles.reviewAvatar, styles.reviewAvatarPlaceholder]}>
-											<Ionicons name="person" size={16} color="#FFFFFF" />
-										</View>
-									)}
-									<View style={styles.reviewInfo}>
-										<Text style={styles.reviewName}>{review.reviewer?.name || 'Usuário do ChamaChef'}</Text>
-										{review.createdAt ? (
-											<Text style={styles.reviewTimestamp}>{formatRelativeDate(review.createdAt)}</Text>
-										) : null}
+				<View style={[styles.recentSection, profileTags.length === 0 && { marginTop: 8 }]}>
+					<Text style={styles.recentTitle}>Recentes</Text>
+					{recentHighlightState.type === 'review' ? (
+						<View style={styles.reviewCard}>
+							<View style={styles.reviewHeader}>
+								{recentHighlightState.review.reviewer?.profilePicture ? (
+									<Image
+										source={{ uri: resolveMediaUrl(recentHighlightState.review.reviewer?.profilePicture) }}
+										style={styles.reviewAvatar}
+									/>
+								) : (
+									<View style={[styles.reviewAvatar, styles.reviewAvatarPlaceholder]}>
+										<Ionicons name="person" size={16} color="#FFFFFF" />
 									</View>
-									<View style={styles.reviewRating}>
-										{[1, 2, 3, 4, 5].map((i) => (
-											<Ionicons
-												key={i}
-												name={i <= review.rating ? 'star' : 'star-outline'}
-												size={16}
-												color="#F2C94C"
-												style={styles.reviewStar}
-											/>
-										))}
-									</View>
+								)}
+								<View style={styles.reviewInfo}>
+									<Text style={styles.reviewName}>
+										{recentHighlightState.review.reviewer?.name || 'Usuário do ChamaChef'}
+									</Text>
+									{recentHighlightState.review.createdAt ? (
+										<Text style={styles.reviewTimestamp}>
+											{formatRelativeDate(recentHighlightState.review.createdAt)}
+										</Text>
+									) : null}
 								</View>
-								{review.comment ? <Text style={styles.reviewComment}>{review.comment}</Text> : null}
+								<View style={styles.reviewRating}>
+									{[1, 2, 3, 4, 5].map((i) => (
+										<Ionicons
+											key={i}
+											name={i <= (recentHighlightState.review.rating ?? 0) ? 'star' : 'star-outline'}
+											size={16}
+											color="#F2C94C"
+											style={styles.reviewStar}
+										/>
+									))}
+								</View>
 							</View>
-						);
-					})
-				)}
+							{recentHighlightState.review.comment ? (
+								<Text style={styles.reviewComment}>{recentHighlightState.review.comment}</Text>
+							) : null}
+						</View>
+					) : (
+						<View style={styles.recentCenterOverlay} pointerEvents="none">
+							<Text style={styles.recentEmptyText}>{recentHighlightState.text}</Text>
+						</View>
+					)}
+					<View style={styles.recentBody}>
+						<TouchableOpacity
+							style={styles.recentMoreButton}
+							onPress={() => setRecentModalVisible(true)}
+							accessibilityRole="button"
+							accessibilityLabel="Ver recentes"
+							hitSlop={{ top: 6, bottom: 6, left: 8, right: 8 }}
+						>
+							<Ionicons name="ellipsis-horizontal" size={22} color="rgba(245,245,245,0.7)" />
+						</TouchableOpacity>
+					</View>
+				</View>
+
+				</View>
 
 				{/* título Publicações */}
 				<View style={styles.publicationsHeader}>
@@ -762,7 +786,46 @@ export default function ProfileScreen() {
 							<Ionicons name="close" size={22} color="#F5F5F5" />
 						</TouchableOpacity>
 						<Text style={styles.recentModalTitle}>Recentes</Text>
-						<Text style={styles.recentModalMessage}>Sem recentes.</Text>
+						{recentModalState.type === 'message' ? (
+							<Text style={styles.recentModalMessage}>{recentModalState.text}</Text>
+						) : (
+							<ScrollView style={styles.recentModalScroll} contentContainerStyle={styles.recentModalScrollContent}>
+								{recentModalState.list.map((review) => {
+									const avatarUri = resolveMediaUrl(review.reviewer?.profilePicture || undefined);
+									return (
+										<View key={review.id} style={[styles.reviewCard, styles.modalReviewCard]}>
+											<View style={styles.reviewHeader}>
+												{avatarUri ? (
+													<Image source={{ uri: avatarUri }} style={styles.reviewAvatar} />
+												) : (
+													<View style={[styles.reviewAvatar, styles.reviewAvatarPlaceholder]}>
+														<Ionicons name="person" size={16} color="#FFFFFF" />
+													</View>
+												)}
+												<View style={styles.reviewInfo}>
+													<Text style={styles.reviewName}>{review.reviewer?.name || 'Usuário do ChamaChef'}</Text>
+													{review.createdAt ? (
+														<Text style={styles.reviewTimestamp}>{formatRelativeDate(review.createdAt)}</Text>
+													) : null}
+												</View>
+												<View style={styles.reviewRating}>
+													{[1, 2, 3, 4, 5].map((i) => (
+														<Ionicons
+															key={i}
+															name={i <= review.rating ? 'star' : 'star-outline'}
+															size={16}
+															color="#F2C94C"
+															style={styles.reviewStar}
+														/>
+													))}
+												</View>
+											</View>
+											{review.comment ? <Text style={styles.reviewComment}>{review.comment}</Text> : null}
+										</View>
+									);
+								})}
+							</ScrollView>
+						)}
 					</View>
 				</View>
 			</Modal>
@@ -1405,6 +1468,10 @@ const styles = StyleSheet.create({
 		fontSize: 14,
 		lineHeight: 20,
 	},
+	modalReviewCard: {
+		marginHorizontal: 0,
+		width: '100%',
+	},
 	postCard: {
 		marginTop: 12,
 		marginHorizontal: 16,
@@ -1755,6 +1822,13 @@ const styles = StyleSheet.create({
 		fontSize: 14,
 		marginTop: 112,
 		marginBottom: 12,
+	},
+	recentModalScroll: {
+		width: '100%',
+		marginTop: 12,
+	},
+	recentModalScrollContent: {
+		paddingBottom: 12,
 	},
 	recentModalClose: {
 		backgroundColor: '#FFFFFF',
