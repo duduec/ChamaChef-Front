@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+ï»¿import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -41,12 +41,21 @@ type ConversationMessage = {
   } | null;
 };
 
+type ConversationContext = {
+  negotiationId?: string | null;
+  postId?: string | null;
+  role?: string | null;
+  interest?: string | null;
+  postCaption?: string | null;
+};
+
 type Conversation = {
   id: string;
   createdAt: string;
   lastMessageAt: string;
   participants: ConversationParticipant[];
   lastMessage: ConversationMessage | null;
+  context?: ConversationContext | null;
 };
 
 type ConversationResponse = {
@@ -68,7 +77,7 @@ export default function ChatScreen() {
   const TAGS: Array<{ key: 'todas' | 'lidas' | 'nao_lidas'; label: string }> = [
     { key: 'todas', label: 'todas' },
     { key: 'lidas', label: 'lidas' },
-    { key: 'nao_lidas', label: 'não lidas' },
+    { key: 'nao_lidas', label: 'nÃ£o lidas' },
   ];
 
   const tagAnimsRef = useRef<Record<string, Animated.Value>>(
@@ -133,7 +142,7 @@ export default function ChatScreen() {
         const message =
           fetchError?.response?.data?.message ??
           fetchError?.message ??
-          'Não foi possível carregar suas conversas.';
+          'NÃ£o foi possÃ­vel carregar suas conversas.';
         setError(message);
       } finally {
         if (isRefresh) {
@@ -159,7 +168,7 @@ export default function ChatScreen() {
         const participant =
           conversation.participants.find((p) => (viewerId ? String(p.id) !== viewerId : true)) ??
           conversation.participants[0];
-        const displayName = participant?.name ?? 'Usuário';
+        const displayName = participant?.name ?? 'UsuÃ¡rio';
         const avatarUri = resolveAvatarUri(participant?.profilePicture);
         const isMine = conversation.lastMessage?.sender?.id
           ? String(conversation.lastMessage.sender.id) === viewerId
@@ -173,6 +182,14 @@ export default function ChatScreen() {
         const timeLabel = formatMessageTimestamp(
           conversation.lastMessage?.createdAt ?? conversation.lastMessageAt ?? conversation.createdAt
         );
+        const contextSummary = conversation.context
+          ? [
+              conversation.context.role ? `Vaga: ${conversation.context.role}` : null,
+              conversation.context.postCaption ? conversation.context.postCaption : null,
+            ]
+              .filter(Boolean)
+              .join(' â€¢ ')
+          : null;
 
         return {
           conversation,
@@ -183,13 +200,14 @@ export default function ChatScreen() {
           isUnread,
           preview,
           timeLabel,
+          contextSummary,
         };
       })
       .filter((item) => {
         if (filter === 'nao_lidas' && !item.isUnread) return false;
         if (filter === 'lidas' && item.isUnread) return false;
         if (!normalizedQuery) return true;
-        const haystack = `${item.displayName} ${item.participant?.city ?? ''}`.toLowerCase();
+        const haystack = `${item.displayName} ${item.participant?.city ?? ''} ${item.contextSummary ?? ''}`.toLowerCase();
         return haystack.includes(normalizedQuery);
       });
   }, [conversations, filter, query, viewerId]);
@@ -202,7 +220,7 @@ export default function ChatScreen() {
     return (
       <View style={[styles.container, { paddingHorizontal: 24 }]}>
         <Text style={{ color: '#fff', fontSize: 16, marginBottom: 16, textAlign: 'center' }}>
-          Faça login para usar o chat.
+          FaÃ§a login para usar o chat.
         </Text>
         <View style={{ flexDirection: 'row', gap: 12 }}>
           <TouchableOpacity
@@ -303,6 +321,9 @@ export default function ChatScreen() {
         ) : (
           preparedConversations.map((item) => {
             const unreadLabel = item.isUnread ? '1' : null;
+            const contextPayload = item.conversation.context
+              ? encodeURIComponent(JSON.stringify(item.conversation.context))
+              : undefined;
             return (
               <TouchableOpacity
                 key={item.conversation.id}
@@ -310,7 +331,7 @@ export default function ChatScreen() {
                 onPress={() =>
                   router.push({
                     pathname: '/chat/[id]',
-                    params: { id: item.conversation.id, name: item.displayName },
+                    params: { id: item.conversation.id, name: item.displayName, context: contextPayload },
                   })
                 }
                 accessibilityRole='button'
@@ -321,13 +342,14 @@ export default function ChatScreen() {
                   style={styles.chatAvatar}
                 />
                 <View style={styles.chatContent}>
-                  <View style={styles.chatTopRow}>
-                    <Text style={styles.chatName}>{item.displayName}</Text>
-                    <Text style={styles.chatTime}>{item.timeLabel}</Text>
-                  </View>
-                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                    <Text style={styles.chatLastMessage} numberOfLines={1}>
-                      {item.isMine ? `Você: ${item.preview}` : item.preview}
+                <View style={styles.chatTopRow}>
+                  <Text style={styles.chatName}>{item.displayName}</Text>
+                  <Text style={styles.chatTime}>{item.timeLabel}</Text>
+                </View>
+                {item.contextSummary ? <Text style={styles.chatContext}>{item.contextSummary}</Text> : null}
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <Text style={styles.chatLastMessage} numberOfLines={1}>
+                    {item.isMine ? `VocÃª: ${item.preview}` : item.preview}
                     </Text>
                     {unreadLabel ? (
                       <View style={styles.chatBadge}>
@@ -471,6 +493,11 @@ const styles = StyleSheet.create({
     fontSize: 14,
     maxWidth: '70%',
   },
+  chatContext: {
+    color: '#D9D9D9',
+    fontSize: 12,
+    marginBottom: 2,
+  },
   chatBadge: {
     backgroundColor: '#E76F51',
     borderRadius: 10,
@@ -511,3 +538,4 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
 });
+

@@ -1,12 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  Animated as RNAnimated,
   Easing,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
+  Animated as RNAnimated,
   ScrollView,
   StyleSheet,
   Text,
@@ -42,7 +44,60 @@ type SendMessageResponse = {
   message: ServerMessage;
 };
 
+type ConversationContext = {
+  negotiationId?: string | null;
+  postId?: string | null;
+  role?: string | null;
+  interest?: string | null;
+  postCaption?: string | null;
+};
+
+type ApiContract = {
+  id: string;
+  conversationId: string;
+  senderId: string;
+  postId?: string | null;
+  negotiationId?: string | null;
+  interest: string;
+  role: string;
+  workDate: string;
+  workAddress: string;
+  description?: string | null;
+  status: 'PENDING' | 'ACCEPTED' | 'DECLINED';
+  sender?: {
+    id: string;
+    name?: string | null;
+    profilePicture?: string | null;
+  } | null;
+  negotiation?: {
+    id: string;
+    postId?: string | null;
+    role?: string | null;
+    interest?: string | null;
+    postCaption?: string | null;
+    post?: { id: string; caption?: string | null } | null;
+    chef?: { id?: string | number | null } | null;
+    publisher?: { id?: string | number | null } | null;
+  } | null;
+};
+
+type ConversationsListResponse = {
+  success: boolean;
+  conversations: Array<{
+    id: string;
+    context?: ConversationContext | null;
+  }>;
+};
+
 type Message = { id: string; text: string; isMine: boolean };
+
+type ContractStatus = 'PENDING' | 'ACCEPTED' | 'DECLINED';
+
+type ContractForm = {
+  workDate: string;
+  workAddress: string;
+  description: string;
+};
 
 function AnimatedMessage({ msg, style }: { msg: Message; style: any }) {
   const fadeAnim = useRef(new RNAnimated.Value(0)).current;
@@ -80,45 +135,194 @@ function AnimatedMessage({ msg, style }: { msg: Message; style: any }) {
   );
 }
 
+const formatWorkDate = (value?: string | null) => {
+  if (!value) return 'Sem data definida';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'Data inválida';
+  return date.toLocaleString('pt-BR', {
+    weekday: 'long',
+    day: '2-digit',
+    month: 'long',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+};
+
+const mergeContext = (base: ConversationContext | null, next: ConversationContext | null) => {
+  if (!next) return base;
+  if (!base) return next;
+  return {
+    negotiationId: base.negotiationId ?? next.negotiationId,
+    postId: base.postId ?? next.postId,
+    role: base.role ?? next.role,
+    interest: base.interest ?? next.interest,
+    postCaption: base.postCaption ?? next.postCaption,
+  };
+};
+
 export default function ConversationScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ id?: string; name?: string }>();
+  const params = useLocalSearchParams<{ id?: string; name?: string; context?: string }>();
   const chatId = params?.id?.toString() ?? '';
   const title = (params?.name ?? 'Conversa').toString();
+  const rawContextParam = typeof params?.context === 'string' ? params.context : null;
+  const parsedContext = useMemo<ConversationContext | null>(() => {
+    if (!rawContextParam) return null;
+    try {
+      return JSON.parse(decodeURIComponent(rawContextParam));
+    } catch {
+      return null;
+    }
+  }, [rawContextParam]);
+
   const { user } = useAuth();
   const viewerId = user?.id != null ? String(user.id) : null;
+  const normalizedUserType = (user?.userType || '').trim().toLowerCase();
+  const isChef = normalizedUserType === 'chef';
+  const isContractor = normalizedUserType === 'contratante';
+  const isEstablishment = normalizedUserType === 'estabelecimento';
+  const canIssueContract = isContractor || isEstablishment;
+
+  const [conversationContext, setConversationContext] = useState<ConversationContext | null>(parsedContext);
   const [messages, setMessages] = useState<ServerMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [messageError, setMessageError] = useState<string | null>(null);
   const [message, setMessage] = useState('');
-  const [modalVisible, setModalVisible] = useState(false);
+  const [contractModalVisible, setContractModalVisible] = useState(false);
+  const [contractData, setContractData] = useState<ApiContract | null>(null);
+  const [contractLoading, setContractLoading] = useState(false);
+  const [contractActionLoading, setContractActionLoading] = useState(false);
+  const [contractForm, setContractForm] = useState<ContractForm>({ workDate: '', workAddress: '', description: '' });
+  const lastAutoOpenContractId = useRef<string | null>(null);
   const sendBtnAnim = useRef(new RNAnimated.Value(0)).current;
   const inputWidthAnim = useRef(new RNAnimated.Value(1)).current;
 
-  const fetchMessages = useCallback(async () => {
-    if (!chatId) return;
-    setLoading(true);
-    setMessageError(null);
-    try {
-      const { data } = await api.get<MessageResponse>(`/conversations/${chatId}/messages`, {
-        params: { limit: 50 },
+  useEffect(() => {
+    setConversationContext((prev) => mergeContext(prev, parsedContext));
+  }, [parsedContext]);
+
+  useEffect(() => {
+    if (contractData) {
+      setContractForm({
+        workDate: contractData.workDate,
+        workAddress: contractData.workAddress,
+        description: contractData.description ?? '',
       });
-      if (data?.success && Array.isArray(data.messages)) {
-        setMessages(data.messages);
-      } else {
-        setMessages([]);
-      }
-    } catch (error) {
-      setMessageError('Não foi possível carregar as mensagens.');
-    } finally {
-      setLoading(false);
+    } else {
+      setContractForm({ workDate: '', workAddress: '', description: '' });
     }
-  }, [chatId]);
+  }, [contractData]);
+
+  const fetchMessages = useCallback(
+    async (options?: { silent?: boolean }) => {
+      if (!chatId) return;
+      if (!options?.silent) {
+        setLoading(true);
+      }
+      setMessageError(null);
+      try {
+        const { data } = await api.get<MessageResponse>(`/conversations/${chatId}/messages`, {
+          params: { limit: 50 },
+        });
+        if (data?.success && Array.isArray(data.messages)) {
+          setMessages(data.messages);
+        } else {
+          setMessages([]);
+        }
+      } catch (error) {
+        if (!options?.silent) {
+          setMessageError('Não foi possível carregar as mensagens.');
+        }
+      } finally {
+        if (!options?.silent) {
+          setLoading(false);
+        }
+      }
+    },
+    [chatId]
+  );
+
+  const fetchLatestContract = useCallback(
+    async (options?: { silent?: boolean }) => {
+      if (!chatId) return null;
+      if (!options?.silent) {
+        setContractLoading(true);
+      }
+      try {
+        const { data } = await api.get<{ success: boolean; contracts: ApiContract[] }>(`/contracts/${chatId}`);
+        const latest = Array.isArray(data?.contracts) ? data.contracts[0] ?? null : null;
+        if (latest) {
+          setContractData(latest);
+          const negotiation = latest.negotiation;
+          const derived: ConversationContext = {
+            negotiationId: negotiation?.id ?? latest.negotiationId ?? null,
+            postId: negotiation?.postId ?? latest.postId ?? null,
+            role: negotiation?.role ?? latest.role ?? null,
+            interest: negotiation?.interest ?? latest.interest ?? null,
+            postCaption: negotiation?.postCaption ?? negotiation?.post?.caption ?? null,
+          };
+          setConversationContext((prev) => mergeContext(prev, derived));
+        } else {
+          setContractData(null);
+        }
+        return latest;
+      } catch (error) {
+        if (!options?.silent) {
+          Alert.alert('Contrato', 'Não foi possível carregar o contrato desta conversa.');
+        }
+      } finally {
+        if (!options?.silent) {
+          setContractLoading(false);
+        }
+      }
+      return null;
+    },
+    [chatId]
+  );
+
+  const fetchConversationContext = useCallback(async () => {
+    if (!chatId || conversationContext) return;
+    try {
+      const { data } = await api.get<ConversationsListResponse>('/conversations', { params: { limit: 50 } });
+      const match = data?.conversations?.find((c) => c.id === chatId);
+      if (match?.context) {
+        setConversationContext(match.context);
+      }
+    } catch {}
+  }, [chatId, conversationContext]);
 
   useEffect(() => {
     fetchMessages();
-  }, [fetchMessages]);
+    fetchLatestContract();
+  }, [fetchMessages, fetchLatestContract]);
+
+  useEffect(() => {
+    fetchConversationContext();
+  }, [fetchConversationContext]);
+
+  useFocusEffect(
+    useCallback(() => {
+      let interval: NodeJS.Timer | null = null;
+      fetchMessages();
+      interval = setInterval(() => {
+        fetchMessages({ silent: true });
+      }, 1000);
+
+      return () => {
+        if (interval) clearInterval(interval);
+      };
+    }, [fetchMessages])
+  );
+
+  useEffect(() => {
+    if (!isChef || !contractData) return;
+    if (contractData.status !== 'PENDING') return;
+    if (contractData.senderId === viewerId) return;
+    if (lastAutoOpenContractId.current === contractData.id) return;
+    lastAutoOpenContractId.current = contractData.id;
+    setContractModalVisible(true);
+  }, [contractData, isChef, viewerId]);
 
   const preparedMessages = useMemo(() => {
     return [...messages]
@@ -169,122 +373,327 @@ export default function ConversationScreen() {
     ]).start();
   }, [message, sendBtnAnim, inputWidthAnim]);
 
+  const handleSendContract = async () => {
+    if (!canIssueContract || !chatId) return;
+    if (!contractForm.workDate || !contractForm.workAddress) {
+      Alert.alert('Contrato', 'Preencha data e endereço do trabalho.');
+      return;
+    }
+    setContractActionLoading(true);
+    try {
+      const { data } = await api.post<{ success: boolean; contract: ApiContract }>('/contracts', {
+        conversationId: chatId,
+        workDate: contractForm.workDate,
+        workAddress: contractForm.workAddress,
+        description: contractForm.description,
+      });
+      if (data?.success && data.contract) {
+        setContractData(data.contract);
+        const negotiation = data.contract.negotiation;
+        setConversationContext((prev) =>
+          mergeContext(prev, {
+            negotiationId: negotiation?.id ?? data.contract.negotiationId ?? null,
+            postId: negotiation?.postId ?? data.contract.postId ?? null,
+            role: negotiation?.role ?? data.contract.role ?? null,
+            interest: negotiation?.interest ?? data.contract.interest ?? null,
+            postCaption: negotiation?.postCaption ?? negotiation?.post?.caption ?? null,
+          })
+        );
+        Alert.alert('Contrato enviado', 'O chef será notificado para analisar a proposta.');
+      }
+    } catch (error) {
+      Alert.alert('Contrato', 'Não foi possível enviar o contrato.');
+    } finally {
+      setContractActionLoading(false);
+    }
+  };
+
+  const handleContractAction = async (decision: 'accept' | 'decline') => {
+    if (!contractData) return;
+    setContractActionLoading(true);
+    try {
+      const { data } = await api.patch<{ success: boolean; contract: ApiContract }>(
+        `/contracts/${contractData.id}`,
+        {
+          status: decision === 'accept' ? 'ACCEPTED' : 'DECLINED',
+        }
+      );
+      if (data?.success && data.contract) {
+        setContractData(data.contract);
+        setContractModalVisible(false);
+        Alert.alert('Contrato', decision === 'accept' ? 'Contrato aceito com sucesso.' : 'Contrato recusado.');
+      }
+    } catch (error) {
+      Alert.alert('Contrato', 'Não foi possível registrar sua decisão.');
+    } finally {
+      setContractActionLoading(false);
+    }
+  };
+
+  const handleOpenContractModal = useCallback(async () => {
+    if (!contractData) {
+      const latest = await fetchLatestContract({ silent: true });
+      if (!latest && isChef) {
+        Alert.alert('Contrato', 'Nenhum contrato foi enviado ainda.');
+        return;
+      }
+    }
+    setContractModalVisible(true);
+  }, [contractData, fetchLatestContract, isChef]);
+
+  const contractStatus: ContractStatus | 'NONE' = contractData?.status || 'NONE';
+  const hasContract = Boolean(contractData);
+  const contextSummary = useMemo(() => {
+    if (!conversationContext) return null;
+    const parts: string[] = [];
+    if (conversationContext.role) parts.push(conversationContext.role);
+    if (conversationContext.postCaption) parts.push(conversationContext.postCaption);
+    return parts.join(' • ');
+  }, [conversationContext]);
+
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={() => router.back()}
-          accessibilityRole="button"
-          accessibilityLabel="Voltar"
-        >
-          <Ionicons name="chevron-back" size={24} color="#FFFFFF" />
-        </TouchableOpacity>
-        <Text numberOfLines={1} style={styles.title}>
-          {title}
-        </Text>
-        <TouchableOpacity
-          style={styles.menuButton}
-          onPress={() => setModalVisible(true)}
-          accessibilityRole="button"
-          accessibilityLabel="Menu"
-        >
-          <Ionicons name="ellipsis-vertical" size={24} color="#FFFFFF" />
-        </TouchableOpacity>
-      </View>
-
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 320 }} showsVerticalScrollIndicator={false}>
-        {loading ? (
-          <View style={styles.stateContainer}>
-            <ActivityIndicator color="#FFFFFF" />
-            <Text style={styles.stateText}>Carregando mensagens...</Text>
-          </View>
-        ) : messageError ? (
-          <View style={styles.stateContainer}>
-            <Text style={styles.stateText}>{messageError}</Text>
-            <TouchableOpacity style={styles.retryButton} onPress={fetchMessages}>
-              <Text style={styles.retryButtonText}>Tentar novamente</Text>
-            </TouchableOpacity>
-          </View>
-        ) : preparedMessages.length === 0 ? (
-          <View style={styles.stateContainer}>
-            <Text style={styles.stateText}>Nenhuma mensagem ainda.</Text>
-          </View>
-        ) : (
-          preparedMessages.map((msg) => (
-            <AnimatedMessage
-              key={msg.id}
-              msg={msg}
-              style={msg.isMine ? styles.messageBubbleMe : styles.messageBubbleOther}
-            />
-          ))
-        )}
-      </ScrollView>
-
-      <View style={styles.inputBar}>
-        <RNAnimated.View style={{ flex: inputWidthAnim }}>
-          <TextInput
-            style={styles.input}
-            placeholder="Mensagem"
-            placeholderTextColor="#8A8A8A"
-            value={message}
-            onChangeText={setMessage}
-            returnKeyType="send"
-            onSubmitEditing={sendMessage}
-            editable={!sending}
-          />
-        </RNAnimated.View>
-        <RNAnimated.View
-          style={{
-            marginLeft: 8,
-            width: sendBtnAnim.interpolate({ inputRange: [0, 1], outputRange: [40, 44] }),
-            opacity: sendBtnAnim,
-          }}
-        >
+    <KeyboardAvoidingView
+      style={{ flex: 1 }}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 20 : 0}
+    >
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
           <TouchableOpacity
-            style={styles.sendCircle}
-            onPress={sendMessage}
-            disabled={sending}
+            style={styles.backButton}
+            onPress={() => router.back()}
             accessibilityRole="button"
-            accessibilityLabel="Enviar mensagem"
+            accessibilityLabel="Voltar"
           >
-            {sending ? (
-              <ActivityIndicator size="small" color="#000000" />
-            ) : (
-              <Ionicons name="send" size={18} color="#000000" />
-            )}
+            <Ionicons name="chevron-back" size={24} color="#FFFFFF" />
           </TouchableOpacity>
-        </RNAnimated.View>
-      </View>
-
-      <Modal
-        transparent
-        visible={modalVisible}
-        animationType="fade"
-        onRequestClose={() => setModalVisible(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <View style={styles.modalHeader}>
-              <TouchableOpacity
-                style={styles.closeButton}
-                onPress={() => setModalVisible(false)}
-                accessibilityRole="button"
-                accessibilityLabel="Fechar menu"
-              >
-                <Ionicons name="close" size={24} color="#FFFFFF" />
-              </TouchableOpacity>
-              <Text style={styles.modalTitle}>Opções</Text>
-              <View style={styles.modalHeaderPlaceholder} />
-            </View>
-            <Text style={styles.modalText}>Mais ações do chat estarão disponíveis em breve.</Text>
-            <TouchableOpacity style={styles.modalButton} onPress={() => setModalVisible(false)}>
-              <Text style={styles.modalButtonText}>Fechar</Text>
-            </TouchableOpacity>
-          </View>
+          <Text numberOfLines={1} style={styles.title}>
+            {title}
+          </Text>
+          <TouchableOpacity
+            style={styles.menuButton}
+            onPress={handleOpenContractModal}
+            accessibilityRole="button"
+            accessibilityLabel="Contrato"
+          >
+            <Ionicons name="ellipsis-vertical" size={24} color="#FFFFFF" />
+          </TouchableOpacity>
         </View>
-      </Modal>
-    </SafeAreaView>
+
+        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 320 }} showsVerticalScrollIndicator={false}>
+          {loading ? (
+            <View style={styles.stateContainer}>
+              <ActivityIndicator color="#FFFFFF" />
+              <Text style={styles.stateText}>Carregando mensagens...</Text>
+            </View>
+          ) : messageError ? (
+            <View style={styles.stateContainer}>
+              <Text style={styles.stateText}>{messageError}</Text>
+              <TouchableOpacity style={styles.retryButton} onPress={() => fetchMessages()}>
+                <Text style={styles.retryButtonText}>Tentar novamente</Text>
+              </TouchableOpacity>
+            </View>
+          ) : preparedMessages.length === 0 ? (
+            <View style={styles.stateContainer}>
+              <Text style={styles.stateText}>Nenhuma mensagem ainda.</Text>
+            </View>
+          ) : (
+            preparedMessages.map((msg) => (
+              <AnimatedMessage
+                key={msg.id}
+                msg={msg}
+                style={msg.isMine ? styles.messageBubbleMe : styles.messageBubbleOther}
+              />
+            ))
+          )}
+        </ScrollView>
+
+        <View style={styles.inputBar}>
+          <RNAnimated.View style={{ flex: inputWidthAnim }}>
+            <TextInput
+              style={styles.input}
+              placeholder="Mensagem"
+              placeholderTextColor="#8A8A8A"
+              value={message}
+              onChangeText={setMessage}
+              returnKeyType="send"
+              onSubmitEditing={sendMessage}
+              editable={!sending}
+            />
+          </RNAnimated.View>
+          <RNAnimated.View
+            style={{
+              marginLeft: 8,
+              width: sendBtnAnim.interpolate({ inputRange: [0, 1], outputRange: [40, 44] }),
+              opacity: sendBtnAnim,
+            }}
+          >
+            <TouchableOpacity
+              style={styles.sendCircle}
+              onPress={sendMessage}
+              disabled={sending}
+              accessibilityRole="button"
+              accessibilityLabel="Enviar mensagem"
+            >
+              {sending ? (
+                <ActivityIndicator size="small" color="#000000" />
+              ) : (
+                <Ionicons name="send" size={18} color="#000000" />
+              )}
+            </TouchableOpacity>
+          </RNAnimated.View>
+        </View>
+
+        <Modal
+          transparent
+          visible={contractModalVisible}
+          animationType="fade"
+          onRequestClose={() => setContractModalVisible(false)}
+        >
+          <View style={styles.contractModalOverlay}>
+            <ScrollView contentContainerStyle={styles.contractModalContent}>
+              <View style={styles.contractCard}>
+                <View style={styles.contractHeader}>
+                  <TouchableOpacity
+                    style={styles.closeButton}
+                    onPress={() => setContractModalVisible(false)}
+                    accessibilityRole="button"
+                    accessibilityLabel="Fechar contrato"
+                  >
+                    <Ionicons name="close" size={24} color="#FFFFFF" />
+                  </TouchableOpacity>
+                  <Text style={styles.contractTitle}>{hasContract ? 'Proposta enviada' : 'Contrato da vaga'}</Text>
+                  <View style={styles.modalHeaderPlaceholder} />
+                </View>
+
+                <Text style={styles.contractSectionLabel}>Contratante</Text>
+                <Text style={styles.contractPartner}>{contractData?.sender?.name || title}</Text>
+
+                {contextSummary ? (
+                  <View style={{ marginTop: 8 }}>
+                    <Text style={styles.contractSectionLabel}>Resumo da vaga</Text>
+                    <Text style={styles.contractText}>{contextSummary}</Text>
+                  </View>
+                ) : null}
+
+                <Text style={styles.contractSectionLabel}>Interesse</Text>
+                <Text style={styles.contractText}>{conversationContext?.interest ?? 'Não informado'}</Text>
+
+                <Text style={styles.contractSectionLabel}>Descrição da publicação</Text>
+                <Text style={styles.contractText}>{conversationContext?.postCaption ?? 'Sem descrição'}</Text>
+
+                {contractLoading ? (
+                  <View style={styles.contractLoadingArea}>
+                    <ActivityIndicator color="#FFFFFF" />
+                  </View>
+                ) : canIssueContract ? (
+                  <>
+                    <Text style={styles.contractSectionLabel}>Data e horário</Text>
+                    <TextInput
+                      style={styles.contractInput}
+                      placeholder="2025-11-20T15:00:00-03:00"
+                      placeholderTextColor="#8A8A8A"
+                      value={contractForm.workDate}
+                      onChangeText={(text) => setContractForm((prev) => ({ ...prev, workDate: text }))}
+                    />
+
+                    <Text style={styles.contractSectionLabel}>Local do trabalho</Text>
+                    <TextInput
+                      style={styles.contractInput}
+                      placeholder="Endereço"
+                      placeholderTextColor="#8A8A8A"
+                      value={contractForm.workAddress}
+                      onChangeText={(text) => setContractForm((prev) => ({ ...prev, workAddress: text }))}
+                    />
+
+                    <Text style={styles.contractSectionLabel}>Observações</Text>
+                    <TextInput
+                      style={[styles.contractInput, { height: 100 }]}
+                      placeholder="Detalhes adicionais"
+                      placeholderTextColor="#8A8A8A"
+                      value={contractForm.description}
+                      onChangeText={(text) => setContractForm((prev) => ({ ...prev, description: text }))}
+                      multiline
+                    />
+
+                    <View style={styles.contractActions}>
+                      <TouchableOpacity
+                        style={styles.contractButton}
+                        onPress={handleSendContract}
+                        disabled={contractActionLoading}
+                      >
+                        {contractActionLoading ? (
+                          <ActivityIndicator color="#000000" />
+                        ) : (
+                          <Text style={styles.contractButtonText}>
+                            {hasContract ? 'Reenviar contrato' : 'Enviar contrato'}
+                          </Text>
+                        )}
+                      </TouchableOpacity>
+                    </View>
+                  </>
+                ) : hasContract ? (
+                  contractStatus === 'PENDING' ? (
+                    <View style={styles.contractActions}>
+                      <TouchableOpacity
+                        style={[styles.contractButton, styles.contractButtonSecondary]}
+                        onPress={() => handleContractAction('decline')}
+                        disabled={contractActionLoading}
+                      >
+                        <Text style={styles.contractButtonSecondaryText}>Recusar</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={styles.contractButton}
+                        onPress={() => handleContractAction('accept')}
+                        disabled={contractActionLoading}
+                      >
+                        {contractActionLoading ? (
+                          <ActivityIndicator color="#000000" />
+                        ) : (
+                          <Text style={styles.contractButtonText}>Aceitar contrato</Text>
+                        )}
+                      </TouchableOpacity>
+                    </View>
+                  ) : (
+                    <Text style={styles.contractStatusInfo}>
+                      Você já respondeu a este contrato. Use os três pontinhos para consultá-lo novamente.
+                    </Text>
+                  )
+                ) : (
+                  <Text style={styles.contractStatusInfo}>Nenhum contrato foi enviado ainda.</Text>
+                )}
+
+                {!canIssueContract && hasContract ? (
+                  <View style={{ marginTop: 24 }}>
+                    <Text style={styles.contractSectionLabel}>Data e horário</Text>
+                    <Text style={styles.contractText}>{formatWorkDate(contractData?.workDate)}</Text>
+
+                    <Text style={styles.contractSectionLabel}>Local do trabalho</Text>
+                    <Text style={styles.contractText}>{contractData?.workAddress}</Text>
+
+                    <Text style={styles.contractSectionLabel}>Observações</Text>
+                    <Text style={styles.contractText}>{contractData?.description || 'Sem observações'}</Text>
+                  </View>
+                ) : null}
+
+                {hasContract && contractStatus !== 'PENDING' ? (
+                  <View
+                    style={[
+                      styles.contractStatusBadge,
+                      contractStatus === 'ACCEPTED' ? styles.contractStatusAccepted : styles.contractStatusDeclined,
+                    ]}
+                  >
+                    <Text style={styles.contractStatusText}>
+                      {contractStatus === 'ACCEPTED' ? 'Contrato aceito' : 'Contrato recusado'}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+            </ScrollView>
+          </View>
+        </Modal>
+      </SafeAreaView>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -369,62 +778,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.8)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 24,
-  },
-  modalContent: {
-    backgroundColor: '#2A2A2A',
-    borderRadius: 16,
-    padding: 24,
-    width: '100%',
-    maxWidth: 400,
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 20,
-  },
-  closeButton: {
-    position: 'absolute',
-    left: 0,
-    padding: 4,
-  },
-  modalTitle: {
-    color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  modalHeaderPlaceholder: {
-    position: 'absolute',
-    right: 0,
-    width: 32,
-    height: 32,
-  },
-  modalText: {
-    color: '#B0B0B0',
-    fontSize: 14,
-    lineHeight: 20,
-    marginBottom: 24,
-    textAlign: 'center',
-  },
-  modalButton: {
-    backgroundColor: '#E76F51',
-    paddingVertical: 14,
-    borderRadius: 12,
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  modalButtonText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '700',
-  },
   stateContainer: {
     flex: 1,
     minHeight: 280,
@@ -448,5 +801,121 @@ const styles = StyleSheet.create({
   retryButtonText: {
     color: '#FFFFFF',
     fontWeight: '700',
+  },
+  contractModalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+    paddingHorizontal: 24,
+    paddingTop: 64,
+    paddingBottom: 48,
+  },
+  contractModalContent: {
+    flexGrow: 1,
+    justifyContent: 'center',
+  },
+  contractCard: {
+    backgroundColor: '#1F1F1F',
+    borderRadius: 20,
+    padding: 24,
+    borderWidth: 1,
+    borderColor: '#2E2E2E',
+  },
+  contractHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+  },
+  closeButton: {
+    position: 'absolute',
+    left: 0,
+    padding: 4,
+  },
+  modalHeaderPlaceholder: {
+    width: 32,
+    height: 32,
+  },
+  contractTitle: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  contractSectionLabel: {
+    color: '#B0B0B0',
+    marginTop: 16,
+    fontSize: 13,
+    textTransform: 'uppercase',
+  },
+  contractPartner: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '700',
+    marginTop: 4,
+  },
+  contractText: {
+    color: '#FFFFFF',
+    marginTop: 4,
+    lineHeight: 20,
+  },
+  contractStatusBadge: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    marginTop: 20,
+  },
+  contractStatusAccepted: {
+    backgroundColor: 'rgba(78, 201, 135, 0.2)',
+  },
+  contractStatusDeclined: {
+    backgroundColor: 'rgba(231, 111, 81, 0.2)',
+  },
+  contractStatusText: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+  },
+  contractStatusInfo: {
+    color: '#FFFFFF',
+    marginTop: 16,
+    textAlign: 'center',
+  },
+  contractActions: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 24,
+  },
+  contractButton: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 999,
+    paddingVertical: 14,
+    alignItems: 'center',
+  },
+  contractButtonText: {
+    color: '#111111',
+    fontWeight: '700',
+  },
+  contractButtonSecondary: {
+    backgroundColor: 'transparent',
+    borderWidth: 1,
+    borderColor: '#FFFFFF',
+  },
+  contractButtonSecondaryText: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+  },
+  contractLoadingArea: {
+    marginTop: 24,
+    alignItems: 'center',
+  },
+  contractInput: {
+    width: '100%',
+    borderWidth: 1,
+    borderColor: '#2E2E2E',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    color: '#FFFFFF',
+    marginTop: 8,
   },
 });
