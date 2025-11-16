@@ -43,6 +43,18 @@ type UserPost = {
 	createdAt?: string | null;
 };
 
+type UserReview = {
+	id: string;
+	rating: number;
+	comment?: string | null;
+	createdAt?: string | null;
+	reviewer?: {
+		id?: string | number | null;
+		name?: string | null;
+		profilePicture?: string | null;
+	} | null;
+};
+
 const resolveMediaUrl = (path?: string | null) => {
 	if (!path) return undefined;
 	return path.startsWith('http') ? path : `${apiBaseUrl}${path}`;
@@ -82,6 +94,9 @@ export default function ProfileScreen() {
 	// Publicações do próprio usuário
 	const [myPosts, setMyPosts] = useState<UserPost[]>([]);
 	const [myPostsLoading, setMyPostsLoading] = useState(false);
+	const [reviews, setReviews] = useState<UserReview[]>([]);
+	const [reviewsLoading, setReviewsLoading] = useState(false);
+	const [reviewsError, setReviewsError] = useState<string | null>(null);
 
 	useEffect(() => {
 		console.log('🔵 [PROFILE] useEffect - sincronizando com user');
@@ -198,6 +213,60 @@ export default function ProfileScreen() {
 		}
 
 		fetchProfileDetails();
+
+		return () => {
+			isMounted = false;
+			controller.abort();
+		};
+	}, [token, user?.id]);
+
+	useEffect(() => {
+		const userId = user?.id;
+		if (!userId) {
+			return;
+		}
+		let isMounted = true;
+		const controller = new AbortController();
+
+		const loadReviews = async () => {
+			try {
+				setReviewsLoading(true);
+				setReviewsError(null);
+				const response = await api.get(`/users/${userId}/reviews`, {
+					signal: controller.signal,
+					...(token
+						? {
+								headers: {
+									Authorization: `Bearer ${token}`,
+								},
+						  }
+						: {}),
+				});
+				if (!isMounted) return;
+				const data = response.data;
+				const rawList =
+					(Array.isArray(data?.reviews) && data.reviews) ||
+					(Array.isArray(data?.data) && data.data) ||
+					(Array.isArray(data) ? data : []);
+				const normalized: UserReview[] = rawList.map((item: any, index: number) => ({
+					id: String(item?.id ?? index),
+					rating: Number(item?.rating ?? 0),
+					comment: item?.comment ?? item?.text ?? null,
+					createdAt: item?.createdAt ?? null,
+					reviewer: item?.reviewer ?? item?.user ?? null,
+				}));
+				setReviews(normalized);
+			} catch (error) {
+				if (!isMounted) return;
+				setReviewsError('Não foi possível carregar suas avaliações.');
+			} finally {
+				if (isMounted) {
+					setReviewsLoading(false);
+				}
+			}
+		};
+
+		loadReviews();
 
 		return () => {
 			isMounted = false;
@@ -589,6 +658,54 @@ export default function ProfileScreen() {
 					</View>
 
 				</View>
+
+				<View style={styles.sectionHeader}>
+					<Text style={styles.sectionTitle}>Avaliações</Text>
+					{reviewsLoading ? (
+						<ActivityIndicator color="#FFFFFF" size="small" style={styles.publicationsLoadingRight} />
+					) : null}
+				</View>
+				{reviewsError ? (
+					<Text style={styles.reviewsErrorText}>{reviewsError}</Text>
+				) : null}
+				{!reviewsError && reviews.length === 0 && !reviewsLoading ? (
+					<Text style={styles.reviewsEmptyText}>Você ainda não recebeu avaliações.</Text>
+				) : (
+					reviews.map((review) => {
+						const avatarUri = resolveMediaUrl(review.reviewer?.profilePicture || undefined);
+						return (
+							<View key={review.id} style={styles.reviewCard}>
+								<View style={styles.reviewHeader}>
+									{avatarUri ? (
+										<Image source={{ uri: avatarUri }} style={styles.reviewAvatar} />
+									) : (
+										<View style={[styles.reviewAvatar, styles.reviewAvatarPlaceholder]}>
+											<Ionicons name="person" size={16} color="#FFFFFF" />
+										</View>
+									)}
+									<View style={styles.reviewInfo}>
+										<Text style={styles.reviewName}>{review.reviewer?.name || 'Usuário do ChamaChef'}</Text>
+										{review.createdAt ? (
+											<Text style={styles.reviewTimestamp}>{formatRelativeDate(review.createdAt)}</Text>
+										) : null}
+									</View>
+									<View style={styles.reviewRating}>
+										{[1, 2, 3, 4, 5].map((i) => (
+											<Ionicons
+												key={i}
+												name={i <= review.rating ? 'star' : 'star-outline'}
+												size={16}
+												color="#F2C94C"
+												style={styles.reviewStar}
+											/>
+										))}
+									</View>
+								</View>
+								{review.comment ? <Text style={styles.reviewComment}>{review.comment}</Text> : null}
+							</View>
+						);
+					})
+				)}
 
 				{/* título Publicações */}
 				<View style={styles.publicationsHeader}>
@@ -1222,6 +1339,71 @@ const styles = StyleSheet.create({
 		paddingHorizontal: 16,
 		textAlign: 'center',
 		width: '100%',
+	},
+	reviewsErrorText: {
+		color: '#FF9F43',
+		fontSize: 13,
+		marginTop: 12,
+		marginHorizontal: 16,
+		textAlign: 'center',
+	},
+	reviewsEmptyText: {
+		color: '#B0B0B0',
+		fontSize: 14,
+		marginTop: 12,
+		alignSelf: 'stretch',
+		paddingHorizontal: 16,
+		textAlign: 'center',
+	},
+	reviewCard: {
+		marginTop: 12,
+		marginHorizontal: 16,
+		padding: 16,
+		borderRadius: 16,
+		backgroundColor: '#262626',
+		borderWidth: 1,
+		borderColor: '#333333',
+	},
+	reviewHeader: {
+		flexDirection: 'row',
+		alignItems: 'center',
+	},
+	reviewAvatar: {
+		width: 40,
+		height: 40,
+		borderRadius: 20,
+		marginRight: 12,
+	},
+	reviewAvatarPlaceholder: {
+		backgroundColor: '#3A3A3A',
+		alignItems: 'center',
+		justifyContent: 'center',
+	},
+	reviewInfo: {
+		flex: 1,
+	},
+	reviewName: {
+		color: '#FFFFFF',
+		fontSize: 14,
+		fontWeight: '600',
+	},
+	reviewTimestamp: {
+		color: '#9F9F9F',
+		fontSize: 12,
+		marginTop: 2,
+	},
+	reviewRating: {
+		flexDirection: 'row',
+		alignItems: 'center',
+	},
+	reviewStar: {
+		marginLeft: 2,
+	},
+	reviewComment: {
+		marginTop: 10,
+		color: '#E0E0E0',
+		fontSize: 14,
+		lineHeight: 20,
 	},
 	postCard: {
 		marginTop: 12,

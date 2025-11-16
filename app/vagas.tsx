@@ -1,14 +1,71 @@
 import { Ionicons } from '@expo/vector-icons';
 import Octicons from '@expo/vector-icons/Octicons';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Animated, Dimensions, Image, Modal, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Animated,
+  DeviceEventEmitter,
+  Dimensions,
+  Image,
+  Modal,
+  Pressable,
+  RefreshControl,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { useAuth } from '../contexts/AuthContext';
 import { api, apiBaseUrl } from '../services/api';
 
+type InterestCategory = 'Concluídas' | 'Interesses' | 'Em andamento';
+
+type NegotiationUser = {
+  id?: string | number | null;
+  name?: string | null;
+  profilePicture?: string | null;
+  city?: string | null;
+  userType?: string | null;
+};
+
+type NegotiationItem = {
+  id?: string | number | null;
+  postId?: string | number | null;
+  status?: string | null;
+  role?: string | null;
+  interest?: string | null;
+  caption?: string | null;
+  postCaption?: string | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+  conversationId?: string | number | null;
+  contractId?: string | number | null;
+  reviewedByChef?: boolean | null;
+  reviewedByPublisher?: boolean | null;
+  chef?: NegotiationUser | null;
+  publisher?: NegotiationUser | null;
+  post?: {
+    id?: string | number | null;
+    caption?: string | null;
+    role?: string | null;
+    interest?: string | null;
+  } | null;
+};
+
+type NegotiationsResponse = {
+  success?: boolean;
+  negotiations?: NegotiationItem[];
+};
+
 type InterestCard = {
+  negotiationId: string;
   postId: string;
+  conversationId?: string | null;
+  contractId?: string | null;
   userId: string | number | null | undefined;
   userName: string;
   userType?: string | null;
@@ -16,6 +73,15 @@ type InterestCard = {
   profilePicture?: string | null;
   caption?: string | null;
   timestamp: string;
+  role?: string | null;
+  interestTag?: string | null;
+  status?: string | null;
+  statusRaw?: string | null;
+  viewerRole: 'chef' | 'publisher' | 'guest';
+  hasReviewed: boolean;
+  counterpartReviewed: boolean;
+  canReview: boolean;
+  category: InterestCategory;
 };
 
 function formatRelativeDate(isoDate: string) {
@@ -47,8 +113,13 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
   const router = useRouter();
   const { user }: any = useAuth();
   const [interests, setInterests] = useState<InterestCard[]>([]);
+  const [loadingNegotiations, setLoadingNegotiations] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [negotiationsError, setNegotiationsError] = useState<string | null>(null);
   const [creatingConversationFor, setCreatingConversationFor] = useState<string | null>(null);
   const [showReviewModal, setShowReviewModal] = useState(false);
+  const [reviewTarget, setReviewTarget] = useState<InterestCard | null>(null);
+  const [submittingReview, setSubmittingReview] = useState(false);
   const [selectedPayment, setSelectedPayment] = useState<string | null>(null);
   const [rating, setRating] = useState<number>(0);
   const submitAnim = useRef(new Animated.Value(0)).current;
@@ -79,6 +150,8 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
     setSelectedPayment(null);
     setRating(0);
     setShowReviewModal(false);
+    setReviewTarget(null);
+    setSubmittingReview(false);
   };
   const PAYMENT_OPTIONS = [
     { key: 'pix', label: 'Pix' },
@@ -92,7 +165,7 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
   const DEFAULT_TAG = 'Interesses';
   const ALL_TAGS = [...TOP_TAGS];
 
-  const [activeTag, setActiveTag] = useState<string>(DEFAULT_TAG);
+  const [activeTag, setActiveTag] = useState<InterestCategory>(DEFAULT_TAG);
   const tagAnimsRef = useRef<Record<string, Animated.Value>>(
     Object.fromEntries(ALL_TAGS.map((t) => [t, new Animated.Value(t === DEFAULT_TAG ? 1 : 0)])) as Record<string, Animated.Value>
   );
@@ -107,17 +180,225 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
     Object.fromEntries([1, 2, 3, 4, 5].map((i) => [i, new Animated.Value(1)])) as Record<number, Animated.Value>
   );
 
-  // Carregar interesses do AsyncStorage
-  const loadInterests = useCallback(async () => {
-    try {
-      const stored = await AsyncStorage.getItem('vagasInterests');
-      if (stored) {
-        setInterests(JSON.parse(stored));
-      }
-    } catch (error) {
-      // Erro silencioso
+  const viewerId = user?.id != null ? String(user.id) : null;
+  const normalizedUserType = (user?.userType || '').toString().trim().toLowerCase();
+
+  const deriveCategoryFromStatus = useCallback((status?: string | null): InterestCategory | null => {
+    const normalized = (status || '').toString().trim().toUpperCase();
+    if (!normalized) return 'Interesses';
+    if (normalized.includes('CANCEL')) {
+      return null;
     }
+    if (
+      normalized === 'INTERESSE' ||
+      normalized === 'INTEREST' ||
+      normalized === 'PENDING' ||
+      normalized.includes('NOVO')
+    ) {
+      return 'Interesses';
+    }
+    if (
+      normalized === 'EM_ANDAMENTO' ||
+      normalized === 'EM ANDAMENTO' ||
+      normalized === 'IN_PROGRESS' ||
+      normalized.includes('PROGRESS') ||
+      normalized.includes('ONGOING') ||
+      normalized.includes('ACCEPT') ||
+      normalized.includes('NEGOTI') ||
+      normalized.includes('NEGOCI') ||
+      normalized.includes('ANDAMENTO') ||
+      normalized.includes('ATIVO') ||
+      normalized.includes('ATIVA')
+    ) {
+      return 'Em andamento';
+    }
+    if (
+      normalized === 'CONCLUIDA' ||
+      normalized === 'CONCLUIDO' ||
+      normalized === 'COMPLETED' ||
+      normalized === 'COMPLETED' ||
+      normalized.includes('CONCL') ||
+      normalized.includes('FINALIZ')
+    ) {
+      return 'Concluídas';
+    }
+    return 'Interesses';
   }, []);
+
+  const mapNegotiationToCard = useCallback(
+    (negotiation: NegotiationItem): InterestCard | null => {
+      const normalizeId = (value?: string | number | null) => {
+        if (value === undefined || value === null) return null;
+        try {
+          return String(value);
+        } catch {
+          return null;
+        }
+      };
+
+      const status = typeof negotiation.status === 'string' ? negotiation.status : null;
+      const category = deriveCategoryFromStatus(status);
+      if (!category) {
+        return null;
+      }
+
+      const negotiationId = normalizeId(negotiation.id) ?? normalizeId(negotiation.postId);
+      const postId = normalizeId(negotiation.postId ?? negotiation.post?.id);
+      if (!negotiationId || !postId) {
+        return null;
+      }
+
+      const chef = negotiation.chef ?? null;
+      const publisher = negotiation.publisher ?? null;
+      const chefId = normalizeId(chef?.id);
+      const publisherId = normalizeId(publisher?.id);
+
+      const viewerIsChef = viewerId && chefId && viewerId === chefId;
+      const viewerIsPublisher = viewerId && publisherId && viewerId === publisherId;
+      const viewerRole: 'chef' | 'publisher' | 'guest' = viewerIsChef
+        ? 'chef'
+        : viewerIsPublisher
+          ? 'publisher'
+          : 'guest';
+      const hasReviewed =
+        viewerRole === 'chef'
+          ? !!negotiation.reviewedByChef
+          : viewerRole === 'publisher'
+            ? !!negotiation.reviewedByPublisher
+            : false;
+      const counterpartReviewed =
+        viewerRole === 'chef'
+          ? !!negotiation.reviewedByPublisher
+          : viewerRole === 'publisher'
+            ? !!negotiation.reviewedByChef
+            : !!(negotiation.reviewedByChef && negotiation.reviewedByPublisher);
+      const canReview = category === 'Em andamento' && !hasReviewed && viewerRole !== 'guest';
+
+      let counterpart: NegotiationUser | null = null;
+      if (viewerId && chefId && viewerId === chefId) {
+        counterpart = publisher;
+      } else if (viewerId && publisherId && viewerId === publisherId) {
+        counterpart = chef;
+      } else if (normalizedUserType === 'chef') {
+        counterpart = publisher ?? chef;
+      } else if (normalizedUserType === 'contratante' || normalizedUserType === 'estabelecimento') {
+        counterpart = chef ?? publisher;
+      } else {
+        counterpart = chef ?? publisher;
+      }
+
+      const fallbackUserId =
+        counterpart?.id ??
+        (viewerId && chefId === viewerId ? publisherId : chefId) ??
+        publisherId ??
+        chefId ??
+        null;
+
+      const nameCandidates = [
+        counterpart?.name,
+        viewerId && chefId === viewerId ? publisher?.name : null,
+        viewerId && publisherId === viewerId ? chef?.name : null,
+        chef?.name,
+        publisher?.name,
+      ].filter(Boolean) as string[];
+      const fallbackName = nameCandidates[0] ?? 'Usuário';
+
+      const fallbackUserType =
+        counterpart?.userType ??
+        (viewerId && chefId === viewerId ? publisher?.userType : null) ??
+        (viewerId && publisherId === viewerId ? chef?.userType : null) ??
+        chef?.userType ??
+        publisher?.userType ??
+        null;
+
+      const fallbackCity = counterpart?.city ?? chef?.city ?? publisher?.city ?? null;
+      const fallbackPicture = counterpart?.profilePicture ?? chef?.profilePicture ?? publisher?.profilePicture ?? null;
+      const timestamp = negotiation.updatedAt ?? negotiation.createdAt ?? new Date().toISOString();
+
+      return {
+        negotiationId,
+        postId,
+        conversationId: negotiation.conversationId ? String(negotiation.conversationId) : null,
+        contractId: negotiation.contractId ? String(negotiation.contractId) : null,
+        userId: fallbackUserId,
+        userName: fallbackName,
+        userType: fallbackUserType,
+        city: fallbackCity,
+        profilePicture: fallbackPicture,
+        caption: negotiation.postCaption ?? negotiation.caption ?? negotiation.post?.caption ?? null,
+        timestamp,
+        role: negotiation.role ?? negotiation.post?.role ?? null,
+        interestTag: negotiation.interest ?? negotiation.post?.interest ?? null,
+        status,
+        statusRaw: status,
+        viewerRole,
+        hasReviewed,
+        counterpartReviewed,
+        canReview,
+        category,
+      };
+    },
+    [deriveCategoryFromStatus, normalizedUserType, viewerId]
+  );
+
+  const fetchNegotiations = useCallback(
+    async (options?: { silent?: boolean }) => {
+      if (!options?.silent) {
+        setLoadingNegotiations(true);
+        setNegotiationsError(null);
+      }
+      try {
+        const { data } = await api.get<NegotiationsResponse>('/negotiations');
+        const rawList = Array.isArray(data?.negotiations) ? data.negotiations : [];
+        const mapped = rawList
+          .map((negotiation) => mapNegotiationToCard(negotiation))
+          .filter((card): card is InterestCard => !!card);
+        setInterests(mapped);
+        setNegotiationsError(null);
+      } catch (error) {
+        if (!options?.silent) {
+          setNegotiationsError('Não foi possível carregar as negociações agora.');
+        }
+      } finally {
+        if (!options?.silent) {
+          setLoadingNegotiations(false);
+        }
+        setRefreshing(false);
+      }
+    },
+    [mapNegotiationToCard]
+  );
+
+  const handleRefresh = useCallback(() => {
+    setRefreshing(true);
+    fetchNegotiations({ silent: true });
+  }, [fetchNegotiations]);
+
+  const handleSubmitReview = useCallback(async () => {
+    if (!reviewTarget || !selectedPayment || rating <= 0) {
+      return;
+    }
+    setSubmittingReview(true);
+    try {
+      const paymentLabel = PAYMENT_OPTIONS.find((opt) => opt.key === selectedPayment)?.label;
+      const comment = paymentLabel ? `Pagamento: ${paymentLabel}` : undefined;
+      await api.post(`/negotiations/${reviewTarget.negotiationId}/reviews`, {
+        rating,
+        ...(comment ? { comment } : {}),
+      });
+      Alert.alert('Avaliação enviada', 'Obrigado por compartilhar sua experiência.');
+      setShowReviewModal(false);
+      setReviewTarget(null);
+      setSelectedPayment(null);
+      setRating(0);
+      DeviceEventEmitter.emit('negotiations:reload');
+      fetchNegotiations({ silent: true });
+    } catch (error) {
+      Alert.alert('Erro', 'Não foi possível enviar a avaliação. Tente novamente.');
+    } finally {
+      setSubmittingReview(false);
+    }
+  }, [fetchNegotiations, rating, reviewTarget, selectedPayment]);
 
   const handleOpenChat = useCallback(
     async (interest: InterestCard) => {
@@ -126,7 +407,7 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
         return;
       }
 
-      setCreatingConversationFor(interest.postId);
+      setCreatingConversationFor(interest.negotiationId);
       try {
         const { data } = await api.post<ConversationResponse>('/conversations', {
           participantId: interest.userId,
@@ -156,9 +437,33 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
     [router, user?.id]
   );
 
+  const handleOpenReviewModal = useCallback((interest: InterestCard) => {
+    if (interest.category !== 'Em andamento') {
+      Alert.alert('Ação indisponível', 'A avaliação só fica disponível durante a negociação.');
+      return;
+    }
+    if (!interest.canReview) {
+      Alert.alert('Avaliação enviada', 'Aguarde o outro lado concluir a avaliação.');
+      return;
+    }
+    setReviewTarget(interest);
+    setSelectedPayment(null);
+    setRating(0);
+    setShowReviewModal(true);
+  }, []);
+
   useEffect(() => {
-    loadInterests();
-  }, [loadInterests]);
+    fetchNegotiations();
+  }, [fetchNegotiations]);
+
+  useEffect(() => {
+    const sub = DeviceEventEmitter.addListener('negotiations:reload', () => {
+      fetchNegotiations({ silent: true });
+    });
+    return () => {
+      sub.remove();
+    };
+  }, [fetchNegotiations]);
 
   // Atualiza animação quando troca a seleção
   useEffect(() => {
@@ -196,7 +501,7 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
   const TAGS_PER_ROW = 3;
   const TAG_WIDTH = Math.floor((SCREEN_WIDTH - (H_PADDING * 2) - (GAP * (TAGS_PER_ROW - 1))) / TAGS_PER_ROW);
 
-  const animateToTag = (nextTag: string) => {
+  const animateToTag = (nextTag: InterestCategory) => {
     ALL_TAGS.forEach((t) => {
       Animated.timing(tagAnimsRef.current[t], {
         toValue: t === nextTag ? 1 : 0,
@@ -206,12 +511,22 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
     });
   };
 
-  const selectTag = (tag: string) => {
+  const selectTag = (tag: InterestCategory) => {
     if (activeTag !== tag) {
       setActiveTag(tag);
       animateToTag(tag);
     }
   };
+
+  const filteredInterests = interests.filter((card) => card.category === activeTag);
+  const showLoadingPlaceholder = loadingNegotiations && filteredInterests.length === 0 && !refreshing;
+  const showErrorPlaceholder = !!negotiationsError && filteredInterests.length === 0 && !loadingNegotiations;
+  const emptyStateMessage =
+    activeTag === 'Interesses'
+      ? 'Nenhum interesse registrado ainda'
+      : activeTag === 'Em andamento'
+        ? 'Nenhuma negociação em andamento'
+        : 'Nenhuma negociação concluída ainda';
 
   return (
     <SafeAreaView style={styles.container}>
@@ -253,11 +568,25 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
         </View>
       </View>
 
-  <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+  <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor="#FFFFFF"
+            colors={['#FFFFFF']}
+          />
+        }
+      >
         {/* Cards de interesse */}
-        {activeTag === 'Interesses' && interests.length > 0 ? (
-          interests.map((interest, index) => (
-            <View key={`${interest.postId}-${index}`} style={styles.interestCard}>
+        {filteredInterests.length > 0 ? (
+          filteredInterests.map((interest, index) => {
+            const showReviewButton = interest.category === 'Em andamento' && interest.viewerRole !== 'guest';
+            const reviewButtonDisabled = !interest.canReview;
+            return (
+            <View key={`${interest.negotiationId}-${index}`} style={styles.interestCard}>
               <View style={styles.cardHeader}>
                 {(() => {
                   const rawUserType = (interest as any)?.userType ?? (interest as any)?.user?.userType ?? (interest as any)?.user?.type ?? '';
@@ -306,25 +635,33 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
                 <View style={styles.cardInfo}>
                   <Text style={styles.cardName}>{interest.userName}</Text>
                   <Text style={styles.cardDate}>{formatRelativeDate(interest.timestamp)}</Text>
-                  <Text style={styles.cardType}>cargo: ???</Text>
+                  <Text style={styles.cardType}>cargo: {interest.role || 'não informado'}</Text>
                 </View>
               </View>
               <View style={styles.statusTag}>
-                <Text style={styles.statusTagText}>Interesses</Text>
+                <Text style={styles.statusTagText}>{interest.category}</Text>
               </View>
-              <TouchableOpacity style={styles.completeButton} onPress={() => setShowReviewModal(true)}>
-                <Text style={styles.completeButtonText}>concluir</Text>
-              </TouchableOpacity>
+              {showReviewButton ? (
+                <TouchableOpacity
+                  style={[styles.completeButton, reviewButtonDisabled && styles.completeButtonDisabled]}
+                  onPress={() => handleOpenReviewModal(interest)}
+                  disabled={reviewButtonDisabled}
+                >
+                  <Text style={styles.completeButtonText}>
+                    {interest.hasReviewed ? 'aguarde' : 'concluir'}
+                  </Text>
+                </TouchableOpacity>
+              ) : null}
               <View style={styles.cardActions}>
                 <TouchableOpacity style={styles.actionButton}>
                   <Ionicons name="person-outline" size={20} color="#FFFFFF" />
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={[styles.actionButton, creatingConversationFor === interest.postId && { opacity: 0.6 }]}
-                  disabled={creatingConversationFor === interest.postId}
+                  style={[styles.actionButton, creatingConversationFor === interest.negotiationId && { opacity: 0.6 }]}
+                  disabled={creatingConversationFor === interest.negotiationId}
                   onPress={() => handleOpenChat(interest)}
                 >
-                  {creatingConversationFor === interest.postId ? (
+                  {creatingConversationFor === interest.negotiationId ? (
                     <ActivityIndicator size="small" color="#FFFFFF" />
                   ) : (
                     <Ionicons name="chatbubble-outline" size={20} color="#FFFFFF" />
@@ -332,14 +669,20 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
                 </TouchableOpacity>
               </View>
             </View>
-          ))
-        ) : activeTag === 'Interesses' && interests.length === 0 ? (
-          <View style={styles.placeholder}>
-            <Text style={styles.placeholderText}>Nenhum interesse registrado ainda</Text>
-          </View>
+          );
+        })
         ) : (
           <View style={styles.placeholder}>
-            <Text style={styles.placeholderText}>Em breve: cards de vagas</Text>
+            {showLoadingPlaceholder ? (
+              <>
+                <ActivityIndicator size="small" color="#FFFFFF" />
+                <Text style={[styles.placeholderText, { marginTop: 12 }]}>Carregando vagas...</Text>
+              </>
+            ) : showErrorPlaceholder ? (
+              <Text style={styles.placeholderText}>{negotiationsError}</Text>
+            ) : (
+              <Text style={styles.placeholderText}>{emptyStateMessage}</Text>
+            )}
           </View>
         )}
       </ScrollView>
@@ -365,9 +708,15 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
             <ScrollView style={styles.modalScroll} contentContainerStyle={styles.modalScrollContent} showsVerticalScrollIndicator={false}>
               <View style={styles.detailsCard}>
                 <Text style={styles.detailsTitle}>Detalhes</Text>
-                <Text style={styles.detailsText}>Chef:</Text>
-                <Text style={styles.detailsText}>Cargo oferecido:</Text>
-                <Text style={styles.detailsText}>Data de inicio de contrato:</Text>
+                <Text style={styles.detailsText}>
+                  Parceiro: {reviewTarget?.userName || 'Não informado'}
+                </Text>
+                <Text style={styles.detailsText}>
+                  Cargo oferecido: {reviewTarget?.role || 'Não informado'}
+                </Text>
+                <Text style={styles.detailsText}>
+                  Status atual: {reviewTarget?.category || 'Em andamento'}
+                </Text>
               </View>
 
               <View style={styles.paymentCard}>
@@ -425,12 +774,17 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
                   }}
                 >
                   <TouchableOpacity
-                    style={styles.modalSubmitButton}
-                    onPress={() => setShowReviewModal(false)}
+                    style={[styles.modalSubmitButton, (!canSubmit || submittingReview) && { opacity: 0.7 }]}
+                    onPress={handleSubmitReview}
+                    disabled={!canSubmit || submittingReview}
                     accessibilityRole="button"
                     accessibilityLabel="Concluir avaliação"
                   >
-                    <Text style={styles.modalSubmitButtonText}>Concluir</Text>
+                    {submittingReview ? (
+                      <ActivityIndicator color="#000000" />
+                    ) : (
+                      <Text style={styles.modalSubmitButtonText}>Concluir</Text>
+                    )}
                   </TouchableOpacity>
                 </Animated.View>
               )}
@@ -604,6 +958,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 999,
+  },
+  completeButtonDisabled: {
+    opacity: 0.6,
   },
   completeButtonText: {
     color: '#000000',

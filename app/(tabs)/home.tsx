@@ -924,51 +924,8 @@ useEffect(() => {
     try {
       const userId = getUserId();
       await api.post(`/posts/${postId}/flame`, { userId });
-      
-      // Se está dando interesse (fire) pela primeira vez, armazena os dados para a tela de vagas
-      if (newFiredState && !alreadyFired) {
-        const post = posts.find(p => p.id === postId);
-        if (post) {
-          const authorId = post.user?.id ?? post.userId ?? null;
-          if (!authorId) {
-            return;
-          }
-          const interestData = {
-            postId: post.id,
-            userId: authorId,
-            userName: post.user?.name || 'Usuário',
-            userType: post.user?.userType,
-            city: post.user?.city,
-            profilePicture: post.user?.profilePicture,
-            caption: post.caption,
-            timestamp: new Date().toISOString(),
-          };
-          
-          // Armazena no AsyncStorage
-          try {
-            const existingInterests = await AsyncStorage.getItem('vagasInterests');
-            const interests = existingInterests ? JSON.parse(existingInterests) : [];
-            interests.push(interestData);
-            await AsyncStorage.setItem('vagasInterests', JSON.stringify(interests));
-          } catch (storageError) {
-            // Erro silencioso ao salvar
-          }
-        }
-      } else if (!newFiredState && alreadyFired) {
-        // Removendo interesse: elimina o card correspondente em vagas
-        try {
-          const existingInterests = await AsyncStorage.getItem('vagasInterests');
-          if (existingInterests) {
-            const interests = JSON.parse(existingInterests);
-            const filtered = Array.isArray(interests)
-              ? interests.filter((interest: any) => interest?.postId !== postId)
-              : [];
-            await AsyncStorage.setItem('vagasInterests', JSON.stringify(filtered));
-          }
-        } catch (storageError) {
-          // Erro silencioso ao remover
-        }
-      }
+      DeviceEventEmitter.emit('negotiations:reload');
+
     } catch (error) {
       // Erro silencioso ao flamar/desflamar
       
