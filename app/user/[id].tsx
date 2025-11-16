@@ -277,6 +277,30 @@ export default function PublicProfileScreen() {
   const [reviews, setReviews] = useState<UserReview[]>([]);
   const [reviewsLoading, setReviewsLoading] = useState(false);
   const [reviewsError, setReviewsError] = useState<string | null>(null);
+  const recentHighlightState = useMemo(() => {
+    if (reviewsError) {
+      return { type: 'message' as const, text: reviewsError };
+    }
+    if (reviews.length > 0) {
+      return { type: 'review' as const, review: reviews[0] };
+    }
+    return {
+      type: 'message' as const,
+      text: reviewsLoading ? 'Carregando recentes...' : 'Ainda não há itens no cardápio.',
+    };
+  }, [reviews, reviewsError, reviewsLoading]);
+  const recentModalState = useMemo(() => {
+    if (reviewsError) {
+      return { type: 'message' as const, text: reviewsError };
+    }
+    if (reviews.length === 0) {
+      return {
+        type: 'message' as const,
+        text: reviewsLoading ? 'Carregando recentes...' : 'Sem recentes.',
+      };
+    }
+    return { type: 'list' as const, list: reviews };
+  }, [reviews, reviewsError, reviewsLoading]);
   const [status, setStatus] = useState<Status>(normalizedOptimisticProfile ? 'idle' : 'loading');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -627,9 +651,48 @@ export default function PublicProfileScreen() {
         {/* Card de Recentes */}
         <View style={styles.recentSection}>
           <Text style={styles.recentTitle}>Recentes</Text>
-          <View style={styles.recentCenterOverlay} pointerEvents="none">
-            <Text style={styles.recentEmptyText}>Ainda não há itens no cardápio.</Text>
-          </View>
+          {recentHighlightState.type === 'review' ? (
+            <View style={styles.reviewCard}>
+              <View style={styles.reviewHeader}>
+                {recentHighlightState.review.reviewer?.profilePicture ? (
+                  <Image
+                    source={{ uri: resolveMediaUrl(recentHighlightState.review.reviewer?.profilePicture) }}
+                    style={styles.reviewAvatar}
+                  />
+                ) : (
+                  <View style={[styles.reviewAvatar, styles.reviewAvatarPlaceholder]}>
+                    <Ionicons name="person" size={16} color="#FFFFFF" />
+                  </View>
+                )}
+                <View style={styles.reviewInfo}>
+                  <Text style={styles.reviewName}>
+                    {recentHighlightState.review.reviewer?.name || 'Usuário do ChamaChef'}
+                  </Text>
+                  {recentHighlightState.review.createdAt ? (
+                    <Text style={styles.reviewTimestamp}>{formatRelativeDate(recentHighlightState.review.createdAt)}</Text>
+                  ) : null}
+                </View>
+                <View style={styles.reviewRating}>
+                  {[1, 2, 3, 4, 5].map((i) => (
+                    <Ionicons
+                      key={i}
+                      name={i <= (recentHighlightState.review.rating ?? 0) ? 'star' : 'star-outline'}
+                      size={16}
+                      color="#F2C94C"
+                      style={styles.reviewStar}
+                    />
+                  ))}
+                </View>
+              </View>
+              {recentHighlightState.review.comment ? (
+                <Text style={styles.reviewComment}>{recentHighlightState.review.comment}</Text>
+              ) : null}
+            </View>
+          ) : (
+            <View style={styles.recentCenterOverlay} pointerEvents="none">
+              <Text style={styles.recentEmptyText}>{recentHighlightState.text}</Text>
+            </View>
+          )}
           <View style={styles.recentBody}>
             <TouchableOpacity
               style={styles.recentMoreButton}
@@ -658,7 +721,9 @@ export default function PublicProfileScreen() {
             placeholder="Envie uma mensagem..."
             placeholderTextColor="rgba(245,245,245,0.45)"
             returnKeyType="send"
-            onSubmitEditing={() => {/* ação futura de envio */}}
+            onSubmitEditing={() => {
+              /* ação futura */
+            }}
           />
           <Animated.View
             style={{
@@ -676,7 +741,9 @@ export default function PublicProfileScreen() {
           >
             <TouchableOpacity
               style={styles.chatSendButton}
-              onPress={() => {/* ação futura de envio */}}
+              onPress={() => {
+                /* ação futura */
+              }}
               accessibilityRole="button"
               accessibilityLabel="Enviar mensagem"
               hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
@@ -685,56 +752,6 @@ export default function PublicProfileScreen() {
             </TouchableOpacity>
           </Animated.View>
         </View>
-
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Avaliações</Text>
-          {reviewsLoading ? (
-            <ActivityIndicator color="#FFFFFF" size="small" style={styles.sectionLoadingRight} />
-          ) : null}
-        </View>
-        {reviewsError ? (
-          <Text style={styles.reviewsErrorText}>{reviewsError}</Text>
-        ) : null}
-        {!reviewsError && reviews.length === 0 && !reviewsLoading ? (
-          <Text style={styles.emptyReviewsText}>Ainda não há avaliações para este perfil.</Text>
-        ) : (
-          reviews.map((review) => {
-            const avatarUri = resolveMediaUrl(review.reviewer?.profilePicture || undefined);
-            return (
-              <View key={review.id} style={styles.reviewCard}>
-                <View style={styles.reviewHeader}>
-                  {avatarUri ? (
-                    <Image source={{ uri: avatarUri }} style={styles.reviewAvatar} />
-                  ) : (
-                    <View style={[styles.reviewAvatar, styles.reviewAvatarPlaceholder]}>
-                      <Ionicons name="person" size={16} color="#FFFFFF" />
-                    </View>
-                  )}
-                  <View style={styles.reviewInfo}>
-                    <Text style={styles.reviewName}>
-                      {review.reviewer?.name || 'Usuário do ChamaChef'}
-                    </Text>
-                    {review.createdAt ? (
-                      <Text style={styles.reviewTimestamp}>{formatRelativeDate(review.createdAt)}</Text>
-                    ) : null}
-                  </View>
-                  <View style={styles.reviewRating}>
-                    {[1, 2, 3, 4, 5].map((i) => (
-                      <Ionicons
-                        key={i}
-                        name={i <= review.rating ? 'star' : 'star-outline'}
-                        size={16}
-                        color="#F2C94C"
-                        style={styles.reviewStar}
-                      />
-                    ))}
-                  </View>
-                </View>
-                {review.comment ? <Text style={styles.reviewComment}>{review.comment}</Text> : null}
-              </View>
-            );
-          })
-        )}
 
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Publicações</Text>
@@ -768,7 +785,48 @@ export default function PublicProfileScreen() {
               <Ionicons name="close" size={22} color="#F5F5F5" />
             </TouchableOpacity>
             <Text style={styles.recentModalTitle}>Recentes</Text>
-            <Text style={styles.recentModalMessage}>Sem recentes.</Text>
+            {recentModalState.type === 'message' ? (
+              <Text style={styles.recentModalMessage}>{recentModalState.text}</Text>
+            ) : (
+              <ScrollView style={styles.recentModalScroll} contentContainerStyle={styles.recentModalScrollContent}>
+                {recentModalState.list.map((review) => {
+                  const avatarUri = resolveMediaUrl(review.reviewer?.profilePicture || undefined);
+                  return (
+                    <View key={review.id} style={[styles.reviewCard, styles.modalReviewCard]}>
+                      <View style={styles.reviewHeader}>
+                        {avatarUri ? (
+                          <Image source={{ uri: avatarUri }} style={styles.reviewAvatar} />
+                        ) : (
+                          <View style={[styles.reviewAvatar, styles.reviewAvatarPlaceholder]}>
+                            <Ionicons name="person" size={16} color="#FFFFFF" />
+                          </View>
+                        )}
+                        <View style={styles.reviewInfo}>
+                          <Text style={styles.reviewName}>
+                            {review.reviewer?.name || 'Usuário do ChamaChef'}
+                          </Text>
+                          {review.createdAt ? (
+                            <Text style={styles.reviewTimestamp}>{formatRelativeDate(review.createdAt)}</Text>
+                          ) : null}
+                        </View>
+                        <View style={styles.reviewRating}>
+                          {[1, 2, 3, 4, 5].map((i) => (
+                            <Ionicons
+                              key={i}
+                              name={i <= review.rating ? 'star' : 'star-outline'}
+                              size={16}
+                              color="#F2C94C"
+                              style={styles.reviewStar}
+                            />
+                          ))}
+                        </View>
+                      </View>
+                      {review.comment ? <Text style={styles.reviewComment}>{review.comment}</Text> : null}
+                    </View>
+                  );
+                })}
+              </ScrollView>
+            )}
           </View>
         </View>
       </Modal>
