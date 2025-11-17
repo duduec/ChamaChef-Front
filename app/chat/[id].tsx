@@ -3,7 +3,6 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     ActivityIndicator,
-    Alert,
     Easing,
     KeyboardAvoidingView,
     Modal,
@@ -17,6 +16,7 @@ import {
     View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import SuccessModal from '../../components/SuccessModal';
 import { useAuth } from '../../contexts/AuthContext';
 import { api } from '../../services/api';
 import {
@@ -26,7 +26,6 @@ import {
     parseRoleFromTags,
     ROLE_LABELS,
 } from '../../utils/tagUtils';
-
 type ServerMessage = {
   id: string;
   content?: string | null;
@@ -204,6 +203,12 @@ export default function ConversationScreen() {
   const lastAutoOpenContractId = useRef<string | null>(null);
   const sendBtnAnim = useRef(new RNAnimated.Value(0)).current;
   const inputWidthAnim = useRef(new RNAnimated.Value(1)).current;
+  const [alertModal, setAlertModal] = useState<{ visible: boolean; title: string; message: string; isError?: boolean }>({
+    visible: false,
+    title: '',
+    message: '',
+    isError: false,
+  });
 
   useEffect(() => {
     setConversationContext((prev) => mergeContext(prev, parsedContext));
@@ -276,7 +281,7 @@ export default function ConversationScreen() {
         return latest;
       } catch (error) {
         if (!options?.silent) {
-          Alert.alert('Contrato', 'Não foi possível carregar o contrato desta conversa.');
+          setAlertModal({ visible: true, title: 'Contrato', message: 'Não foi possível carregar o contrato desta conversa.', isError: true });
         }
       } finally {
         if (!options?.silent) {
@@ -408,7 +413,7 @@ export default function ConversationScreen() {
         setMessage('');
       }
     } catch (error) {
-      Alert.alert('Erro', 'Não foi possível enviar a mensagem.');
+      setAlertModal({ visible: true, title: 'Erro', message: 'Não foi possível enviar a mensagem.', isError: true });
     } finally {
       setSending(false);
     }
@@ -435,7 +440,7 @@ export default function ConversationScreen() {
   const handleSendContract = async () => {
     if (!canIssueContract || !chatId) return;
     if (!contractForm.workDate || !contractForm.workAddress) {
-      Alert.alert('Contrato', 'Preencha data e endereço do trabalho.');
+      setAlertModal({ visible: true, title: 'Contrato', message: 'Preencha data e endereço do trabalho.', isError: true });
       return;
     }
     setContractActionLoading(true);
@@ -458,10 +463,10 @@ export default function ConversationScreen() {
             postCaption: negotiation?.postCaption ?? negotiation?.post?.caption ?? null,
           })
         );
-        Alert.alert('Contrato enviado', 'O chef será notificado para analisar a proposta.');
+        setAlertModal({ visible: true, title: 'Contrato enviado', message: 'O chef será notificado para analisar a proposta.' });
       }
     } catch (error) {
-      Alert.alert('Contrato', 'Não foi possível enviar o contrato.');
+      setAlertModal({ visible: true, title: 'Contrato', message: 'Não foi possível enviar o contrato.', isError: true });
     } finally {
       setContractActionLoading(false);
     }
@@ -480,10 +485,10 @@ export default function ConversationScreen() {
       if (data?.success && data.contract) {
         setContractData(data.contract);
         setContractModalVisible(false);
-        Alert.alert('Contrato', decision === 'accept' ? 'Contrato aceito com sucesso.' : 'Contrato recusado.');
+        setAlertModal({ visible: true, title: 'Contrato', message: decision === 'accept' ? 'Contrato aceito com sucesso.' : 'Contrato recusado.' });
       }
     } catch (error) {
-      Alert.alert('Contrato', 'Não foi possível registrar sua decisão.');
+      setAlertModal({ visible: true, title: 'Contrato', message: 'Não foi possível registrar sua decisão.', isError: true });
     } finally {
       setContractActionLoading(false);
     }
@@ -493,7 +498,7 @@ export default function ConversationScreen() {
     if (!contractData) {
       const latest = await fetchLatestContract({ silent: true });
       if (!latest && isChef) {
-        Alert.alert('Contrato', 'Nenhum contrato foi enviado ainda.');
+        setAlertModal({ visible: true, title: 'Contrato', message: 'Nenhum contrato foi enviado ainda.', isError: true });
         return;
       }
     }
@@ -770,6 +775,15 @@ export default function ConversationScreen() {
             </ScrollView>
           </View>
         </Modal>
+
+        <SuccessModal
+          visible={alertModal.visible}
+          onClose={() => setAlertModal({ visible: false, title: '', message: '', isError: false })}
+          title={alertModal.title}
+          message={alertModal.message}
+          isError={alertModal.isError}
+          buttonText="OK"
+        />
       </SafeAreaView>
     </KeyboardAvoidingView>
   );
@@ -883,13 +897,13 @@ const styles = StyleSheet.create({
   contractModalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.8)',
+    justifyContent: 'center',
+    alignItems: 'center',
     paddingHorizontal: 24,
-    paddingTop: 64,
-    paddingBottom: 48,
   },
   contractModalContent: {
-    flexGrow: 1,
-    justifyContent: 'center',
+    maxHeight: '85%',
+    width: '100%',
   },
   contractCard: {
     backgroundColor: '#1F1F1F',

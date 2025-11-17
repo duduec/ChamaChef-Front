@@ -1,17 +1,17 @@
 import Octicons from '@expo/vector-icons/Octicons';
 import React, { useEffect, useRef } from 'react';
 import {
-  ActivityIndicator,
-  Animated,
-  Dimensions,
-  Easing,
-  Image,
-  ImageSourcePropType,
-  Modal,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
+    ActivityIndicator,
+    Animated,
+    Dimensions,
+    Easing,
+    Image,
+    ImageSourcePropType,
+    Modal,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from 'react-native';
 
 interface SuccessModalProps {
@@ -307,15 +307,23 @@ export default function SuccessModal({
               </>
             ) : (
               <>
-                <View style={styles.iconContainer}>
-                  {isLoading ? (
-                    <ActivityIndicator size={60} color="#4CAF50" />
-                  ) : isError ? (
-                    <Octicons name="x" size={60} color="#FF4141" />
-                  ) : (
+                <TouchableOpacity
+                  style={styles.closeButton}
+                  onPress={onClose}
+                  activeOpacity={0.7}
+                >
+                  <Octicons name="x" size={24} color="#FFFFFF" />
+                </TouchableOpacity>
+                {!isError && !isLoading && (
+                  <View style={styles.iconContainer}>
                     <Octicons name="check" size={60} color="#4CAF50" />
-                  )}
-                </View>
+                  </View>
+                )}
+                {isLoading && (
+                  <View style={styles.iconContainer}>
+                    <ActivityIndicator size={60} color="#4CAF50" />
+                  </View>
+                )}
                 {title && title.trim() !== '' ? (
                   <Text style={styles.title}>{title}</Text>
                 ) : null}
@@ -345,17 +353,6 @@ export default function SuccessModal({
                   <Text style={[styles.buttonText, styles.secondaryButtonText]}>Fazer Login</Text>
                 </TouchableOpacity>
               </View>
-            ) : (buttonText && buttonText.trim() !== '') ? (
-              <TouchableOpacity
-                style={[styles.button, isLoading && styles.buttonDisabled]}
-                onPress={isLoading ? undefined : onClose}
-                activeOpacity={isLoading ? 1 : 0.8}
-                disabled={isLoading}
-              >
-                <Text style={[styles.buttonText, isLoading && styles.buttonTextDisabled]}>
-                  {buttonText}
-                </Text>
-              </TouchableOpacity>
             ) : null}
           </Animated.View>
         </Animated.View>
@@ -367,11 +364,11 @@ export default function SuccessModal({
 const styles = StyleSheet.create({
   overlayBase: {
     flex: 1,
-    backgroundColor: '#1E1E1E',
+    backgroundColor: 'rgba(0, 0, 0, 0.8)',
   },
   overlay: {
     flex: 1,
-    backgroundColor: '#1E1E1E',
+    backgroundColor: 'transparent',
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 20,
@@ -391,6 +388,14 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.25,
     shadowRadius: 20,
     elevation: 10,
+    position: 'relative',
+  },
+  closeButton: {
+    position: 'absolute',
+    top: 16,
+    left: 16,
+    padding: 4,
+    zIndex: 10,
   },
   iconContainer: {
     marginBottom: 20,
@@ -451,7 +456,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#fff',
     textAlign: 'center',
-    marginBottom: 10,
+    marginBottom: 20,
   },
   message: {
     fontSize: 16,
