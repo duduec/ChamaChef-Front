@@ -13,19 +13,14 @@ import {
     Text,
     TextInput,
     TouchableOpacity,
+    TouchableWithoutFeedback,
     View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import SuccessModal from '../../components/SuccessModal';
 import { useAuth } from '../../contexts/AuthContext';
 import { api } from '../../services/api';
-import {
-    formatTagLabel,
-    INTEREST_LABELS,
-    parseInterestFromTags,
-    parseRoleFromTags,
-    ROLE_LABELS,
-} from '../../utils/tagUtils';
+import { parseInterestFromTags, parseRoleFromTags } from '../../utils/tagUtils';
 type ServerMessage = {
   id: string;
   content?: string | null;
@@ -101,6 +96,7 @@ type ContractStatus = 'PENDING' | 'ACCEPTED' | 'DECLINED';
 
 type ContractForm = {
   workDate: string;
+  workTime: string;
   workAddress: string;
   description: string;
 };
@@ -141,17 +137,47 @@ function AnimatedMessage({ msg, style }: { msg: Message; style: any }) {
   );
 }
 
-const formatWorkDate = (value?: string | null) => {
+const getWorkDateInputs = (value?: string | null) => {
+  if (!value) return { date: '', time: '' };
+  const [rawDate, rawTime] = value.split('T');
+  if (!rawTime) {
+    return {
+      date: rawDate ?? '',
+      time: '',
+    };
+  }
+  const timeMatch = rawTime.match(/^(\d{2}:\d{2})/);
+  return {
+    date: rawDate ?? '',
+    time: timeMatch ? timeMatch[1] : '',
+  };
+};
+
+const formatWorkDateOnly = (value?: string | null) => {
   if (!value) return 'Sem data definida';
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return 'Data inválida';
-  return date.toLocaleString('pt-BR', {
-    weekday: 'long',
-    day: '2-digit',
-    month: 'long',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  if (Number.isNaN(date.getTime())) return 'Data invÃ¡lida';
+  return date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+};
+
+const formatWorkTimeOnly = (value?: string | null) => {
+  if (!value) return 'Sem horÃ¡rio definido';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'HorÃ¡rio invÃ¡lido';
+  return date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+};
+
+const buildWorkDatePayload = (dateValue: string, timeValue: string) => {
+  if (!dateValue || !timeValue) return '';
+  const normalizedTime = timeValue.length === 5 ? `${timeValue}:00` : timeValue;
+  const parsed = new Date(`${dateValue}T${normalizedTime}`);
+  if (Number.isNaN(parsed.getTime())) return '';
+  const offsetMinutes = -parsed.getTimezoneOffset();
+  const sign = offsetMinutes >= 0 ? '+' : '-';
+  const abs = Math.abs(offsetMinutes);
+  const hours = String(Math.floor(abs / 60)).padStart(2, '0');
+  const minutes = String(abs % 60).padStart(2, '0');
+  return `${dateValue}T${normalizedTime}${sign}${hours}:${minutes}`;
 };
 
 const mergeContext = (base: ConversationContext | null, next: ConversationContext | null) => {
@@ -199,7 +225,12 @@ export default function ConversationScreen() {
   const [contractData, setContractData] = useState<ApiContract | null>(null);
   const [contractLoading, setContractLoading] = useState(false);
   const [contractActionLoading, setContractActionLoading] = useState(false);
-  const [contractForm, setContractForm] = useState<ContractForm>({ workDate: '', workAddress: '', description: '' });
+  const [contractForm, setContractForm] = useState<ContractForm>({
+    workDate: '',
+    workTime: '',
+    workAddress: '',
+    description: '',
+  });
   const lastAutoOpenContractId = useRef<string | null>(null);
   const sendBtnAnim = useRef(new RNAnimated.Value(0)).current;
   const inputWidthAnim = useRef(new RNAnimated.Value(1)).current;
@@ -211,19 +242,30 @@ export default function ConversationScreen() {
     isError: false,
   });
 
+  const closeContractModal = useCallback(() => {
+    setContractModalVisible(false);
+  }, []);
+
   useEffect(() => {
     setConversationContext((prev) => mergeContext(prev, parsedContext));
   }, [parsedContext]);
 
   useEffect(() => {
     if (contractData) {
+      const { date, time } = getWorkDateInputs(contractData.workDate);
       setContractForm({
-        workDate: contractData.workDate,
-        workAddress: contractData.workAddress,
+        workDate: date,
+        workTime: time,
+        workAddress: contractData.workAddress ?? '',
         description: contractData.description ?? '',
       });
     } else {
-      setContractForm({ workDate: '', workAddress: '', description: '' });
+      setContractForm({
+        workDate: '',
+        workTime: '',
+        workAddress: '',
+        description: '',
+      });
     }
   }, [contractData]);
 
@@ -245,7 +287,7 @@ export default function ConversationScreen() {
         }
       } catch (error) {
         if (!options?.silent) {
-          setMessageError('Não foi possível carregar as mensagens.');
+          setMessageError('NÃ£o foi possÃ­vel carregar as mensagens.');
         }
       } finally {
         if (!options?.silent) {
@@ -282,7 +324,7 @@ export default function ConversationScreen() {
         return latest;
       } catch (error) {
         if (!options?.silent) {
-          setAlertModal({ visible: true, title: 'Contrato', message: 'Não foi possível carregar o contrato desta conversa.', isError: true });
+          setAlertModal({ visible: true, title: 'Contrato', message: 'NÃ£o foi possÃ­vel carregar o contrato desta conversa.', isError: true });
         }
       } finally {
         if (!options?.silent) {
@@ -422,7 +464,13 @@ export default function ConversationScreen() {
         setMessage('');
       }
     } catch (error) {
-      setAlertModal({ visible: true, title: 'Erro', message: 'Não foi possível enviar a mensagem.', isError: true });
+      console.log('[CONTRACT] Erro ao enviar contrato:', (error as any)?.response?.data ?? error);
+      console.log('[CONTRACT] Erro ao enviar contrato:', (error as any)?.response?.data ?? error);
+      console.log('[CONTRACT] Erro ao enviar contrato:', (error as any)?.response?.data ?? error);
+      console.log('[CONTRACT] Erro ao enviar contrato:', (error as any)?.response?.data ?? error);
+      console.log('[CONTRACT] Erro ao enviar contrato:', (error as any)?.response?.data ?? error);
+      console.log('[CONTRACT] Erro ao enviar contrato:', (error as any)?.response?.data ?? error);
+      setAlertModal({ visible: true, title: 'Erro', message: 'NÃ£o foi possÃ­vel enviar a mensagem.', isError: true });
     } finally {
       setSending(false);
     }
@@ -448,17 +496,36 @@ export default function ConversationScreen() {
 
   const handleSendContract = async () => {
     if (!canIssueContract || !chatId) return;
-    if (!contractForm.workDate || !contractForm.workAddress) {
-      setAlertModal({ visible: true, title: 'Contrato', message: 'Preencha data e endereço do trabalho.', isError: true });
+    const trimmedDate = contractForm.workDate.trim();
+    const trimmedTime = contractForm.workTime.trim();
+    const trimmedAddress = contractForm.workAddress.trim();
+    const trimmedDescription = contractForm.description.trim();
+    if (!trimmedDate || !trimmedTime || !trimmedAddress) {
+      setAlertModal({
+        visible: true,
+        title: 'Contrato',
+        message: 'Preencha data, hora e local do trabalho.',
+        isError: true,
+      });
+      return;
+    }
+    const workDatePayload = buildWorkDatePayload(trimmedDate, trimmedTime);
+    if (!workDatePayload) {
+      setAlertModal({
+        visible: true,
+        title: 'Contrato',
+        message: 'Data ou horÃ¡rio invÃ¡lidos.',
+        isError: true,
+      });
       return;
     }
     setContractActionLoading(true);
     try {
       const { data } = await api.post<{ success: boolean; contract: ApiContract }>('/contracts', {
         conversationId: chatId,
-        workDate: contractForm.workDate,
-        workAddress: contractForm.workAddress,
-        description: contractForm.description,
+        workDate: workDatePayload,
+        workAddress: trimmedAddress,
+        description: trimmedDescription,
       });
       if (data?.success && data.contract) {
         setContractData(data.contract);
@@ -472,10 +539,20 @@ export default function ConversationScreen() {
             postCaption: negotiation?.postCaption ?? negotiation?.post?.caption ?? null,
           })
         );
-        setAlertModal({ visible: true, title: 'Contrato enviado', message: 'O chef será notificado para analisar a proposta.' });
+        closeContractModal();
+        setAlertModal({ visible: true, title: 'Contrato enviado', message: 'O chef sera notificado para analisar a proposta.' });
+      } else {
+        console.log('[CONTRACT] POST /contracts retornou falha:', data);
+        setAlertModal({
+          visible: true,
+          title: 'Contrato',
+          message: data?.message ?? 'Nao foi possivel registrar o contrato.',
+          isError: true,
+        });
       }
     } catch (error) {
-      setAlertModal({ visible: true, title: 'Contrato', message: 'Não foi possível enviar o contrato.', isError: true });
+      console.log('[CONTRACT] Erro ao enviar contrato:', (error as any)?.response?.data ?? error);
+      setAlertModal({ visible: true, title: 'Contrato', message: 'NÃ£o foi possÃ­vel enviar o contrato.', isError: true });
     } finally {
       setContractActionLoading(false);
     }
@@ -493,16 +570,16 @@ export default function ConversationScreen() {
       );
       if (data?.success && data.contract) {
         setContractData(data.contract);
-        setContractModalVisible(false);
+        closeContractModal();
         setAlertModal({ visible: true, title: 'Contrato', message: decision === 'accept' ? 'Contrato aceito com sucesso.' : 'Contrato recusado.' });
       }
     } catch (error) {
-      setAlertModal({ visible: true, title: 'Contrato', message: 'Não foi possível registrar sua decisão.', isError: true });
+      console.log('[CONTRACT] Erro ao enviar contrato:', (error as any)?.response?.data ?? error);
+      setAlertModal({ visible: true, title: 'Contrato', message: 'Nao foi possivel registrar sua decisao.', isError: true });
     } finally {
       setContractActionLoading(false);
     }
   };
-
   const handleOpenContractModal = useCallback(async () => {
     if (!contractData) {
       const latest = await fetchLatestContract({ silent: true });
@@ -516,25 +593,6 @@ export default function ConversationScreen() {
 
   const contractStatus: ContractStatus | 'NONE' = contractData?.status || 'NONE';
   const hasContract = Boolean(contractData);
-  const readableRole = useMemo(() => {
-    const label = formatTagLabel(conversationContext?.role, ROLE_LABELS);
-    if (label) return label;
-    return conversationContext?.role ?? null;
-  }, [conversationContext?.role]);
-  const readableInterest = useMemo(() => {
-    const label = formatTagLabel(conversationContext?.interest, INTEREST_LABELS);
-    if (label) return label;
-    return conversationContext?.interest ?? null;
-  }, [conversationContext?.interest]);
-  const contextSummary = useMemo(() => {
-    if (!conversationContext) return null;
-    const parts: string[] = [];
-    if (readableRole) parts.push(readableRole);
-    if (conversationContext.postCaption) parts.push(conversationContext.postCaption);
-    return parts.join(' - ');
-  }, [conversationContext, readableRole]);
-  const roleDisplay = readableRole ?? 'N�o informado';
-  const interestDisplay = readableInterest ?? 'N�o informado';
   return (
     <KeyboardAvoidingView
       style={{ flex: 1 }}
@@ -643,152 +701,157 @@ export default function ConversationScreen() {
           transparent
           visible={contractModalVisible}
           animationType="fade"
-          onRequestClose={() => setContractModalVisible(false)}
+          onRequestClose={closeContractModal}
+          onDismiss={closeContractModal}
         >
-          <View style={styles.contractModalOverlay}>
-            <ScrollView contentContainerStyle={styles.contractModalContent}>
-              <View style={styles.contractCard}>
-                <View style={styles.contractHeader}>
-                  <TouchableOpacity
-                    style={styles.closeButton}
-                    onPress={() => setContractModalVisible(false)}
-                    accessibilityRole="button"
-                    accessibilityLabel="Fechar contrato"
-                  >
-                    <Ionicons name="close" size={24} color="#FFFFFF" />
-                  </TouchableOpacity>
-                  <Text style={styles.contractTitle}>{hasContract ? 'Proposta enviada' : 'Contrato da vaga'}</Text>
-                  <View style={styles.modalHeaderPlaceholder} />
-                </View>
-
-                <Text style={styles.contractSectionLabel}>Contratante</Text>
-                <Text style={styles.contractPartner}>{contractData?.sender?.name || title}</Text>
-
-                {contextSummary ? (
-                  <View style={{ marginTop: 8 }}>
-                    <Text style={styles.contractSectionLabel}>Resumo da vaga</Text>
-                    <Text style={styles.contractText}>{contextSummary}</Text>
-                  </View>
-                ) : null}
-
-                <Text style={styles.contractSectionLabel}>Cargo solicitado</Text>
-                <Text style={styles.contractText}>{roleDisplay}</Text>
-
-                <Text style={styles.contractSectionLabel}>Interesse</Text>
-                <Text style={styles.contractText}>{interestDisplay}</Text>
-
-                <Text style={styles.contractSectionLabel}>Descri��o da publica��o</Text>
-                <Text style={styles.contractText}>{conversationContext?.postCaption ?? 'Sem descri��o'}</Text>
-
-                {contractLoading ? (
-                  <View style={styles.contractLoadingArea}>
-                    <ActivityIndicator color="#FFFFFF" />
-                  </View>
-                ) : canIssueContract ? (
-                  <>
-                    <Text style={styles.contractSectionLabel}>Data e horário</Text>
-                    <TextInput
-                      style={styles.contractInput}
-                      placeholder="2025-11-20T15:00:00-03:00"
-                      placeholderTextColor="#8A8A8A"
-                      value={contractForm.workDate}
-                      onChangeText={(text) => setContractForm((prev) => ({ ...prev, workDate: text }))}
-                    />
-
-                    <Text style={styles.contractSectionLabel}>Local do trabalho</Text>
-                    <TextInput
-                      style={styles.contractInput}
-                      placeholder="Endereço"
-                      placeholderTextColor="#8A8A8A"
-                      value={contractForm.workAddress}
-                      onChangeText={(text) => setContractForm((prev) => ({ ...prev, workAddress: text }))}
-                    />
-
-                    <Text style={styles.contractSectionLabel}>Observações</Text>
-                    <TextInput
-                      style={[styles.contractInput, { height: 100 }]}
-                      placeholder="Detalhes adicionais"
-                      placeholderTextColor="#8A8A8A"
-                      value={contractForm.description}
-                      onChangeText={(text) => setContractForm((prev) => ({ ...prev, description: text }))}
-                      multiline
-                    />
-
-                    <View style={styles.contractActions}>
+          <TouchableWithoutFeedback onPress={closeContractModal}>
+            <View style={styles.contractModalOverlay}>
+              <TouchableWithoutFeedback onPress={() => {}}>
+                <ScrollView
+                  contentContainerStyle={styles.contractModalContent}
+                  keyboardShouldPersistTaps="handled"
+                >
+                  <View style={styles.contractCard}>
+                    <View style={styles.contractHeader}>
                       <TouchableOpacity
-                        style={styles.contractButton}
-                        onPress={handleSendContract}
-                        disabled={contractActionLoading}
+                        style={styles.closeButton}
+                        onPress={closeContractModal}
+                        hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                        accessibilityRole="button"
+                        accessibilityLabel="Fechar contrato"
                       >
-                        {contractActionLoading ? (
-                          <ActivityIndicator color="#000000" />
+                        <Ionicons name="close" size={24} color="#FFFFFF" />
+                      </TouchableOpacity>
+                      <Text style={styles.contractTitle}>{hasContract ? 'Proposta enviada' : 'Contrato da vaga'}</Text>
+                      <View style={styles.modalHeaderPlaceholder} />
+                    </View>
+
+                    <Text style={styles.contractSectionLabel}>Nome do contratante</Text>
+                    <Text style={styles.contractPartner}>{contractData?.sender?.name || user?.name || title}</Text>
+
+                    {contractLoading ? (
+                      <View style={styles.contractLoadingArea}>
+                        <ActivityIndicator color="#FFFFFF" />
+                      </View>
+                    ) : canIssueContract ? (
+                      <>
+                        <Text style={styles.contractSectionLabel}>Data</Text>
+                        <TextInput
+                          style={styles.contractInput}
+                          placeholder="AAAA-MM-DD"
+                          placeholderTextColor="#8A8A8A"
+                          value={contractForm.workDate}
+                          onChangeText={(text) => setContractForm((prev) => ({ ...prev, workDate: text }))}
+                        />
+
+                        <Text style={styles.contractSectionLabel}>Hora</Text>
+                        <TextInput
+                          style={styles.contractInput}
+                          placeholder="HH:MM"
+                          placeholderTextColor="#8A8A8A"
+                          value={contractForm.workTime}
+                          onChangeText={(text) => setContractForm((prev) => ({ ...prev, workTime: text }))}
+                        />
+
+                        <Text style={styles.contractSectionLabel}>Local do trabalho</Text>
+                        <TextInput
+                          style={styles.contractInput}
+                          placeholder="Endereco"
+                          placeholderTextColor="#8A8A8A"
+                          value={contractForm.workAddress}
+                          onChangeText={(text) => setContractForm((prev) => ({ ...prev, workAddress: text }))}
+                        />
+
+                        <Text style={styles.contractSectionLabel}>Descricao</Text>
+                        <TextInput
+                          style={[styles.contractInput, { height: 100 }]}
+                          placeholder="Detalhes adicionais"
+                          placeholderTextColor="#8A8A8A"
+                          value={contractForm.description}
+                          onChangeText={(text) => setContractForm((prev) => ({ ...prev, description: text }))}
+                          multiline
+                        />
+
+                        <View style={styles.contractActions}>
+                          <TouchableOpacity
+                            style={styles.contractButton}
+                            onPress={handleSendContract}
+                            disabled={contractActionLoading}
+                          >
+                            {contractActionLoading ? (
+                              <ActivityIndicator color="#000000" />
+                            ) : (
+                              <Text style={styles.contractButtonText}>
+                                {hasContract ? 'Reenviar contrato' : 'Enviar contrato'}
+                              </Text>
+                            )}
+                          </TouchableOpacity>
+                        </View>
+                      </>
+                    ) : hasContract ? (
+                      <>
+                        <View style={{ marginTop: 16 }}>
+                          <Text style={styles.contractSectionLabel}>Data</Text>
+                          <Text style={styles.contractText}>{formatWorkDateOnly(contractData?.workDate)}</Text>
+
+                          <Text style={styles.contractSectionLabel}>Horario</Text>
+                          <Text style={styles.contractText}>{formatWorkTimeOnly(contractData?.workDate)}</Text>
+
+                          <Text style={styles.contractSectionLabel}>Local do trabalho</Text>
+                          <Text style={styles.contractText}>{contractData?.workAddress || 'Sem local informado'}</Text>
+
+                          <Text style={styles.contractSectionLabel}>Descricao</Text>
+                          <Text style={styles.contractText}>{contractData?.description || 'Sem descricao'}</Text>
+                        </View>
+
+                        {contractStatus === 'PENDING' ? (
+                          <View style={styles.contractActions}>
+                            <TouchableOpacity
+                              style={[styles.contractButton, styles.contractButtonSecondary]}
+                              onPress={() => handleContractAction('decline')}
+                              disabled={contractActionLoading}
+                            >
+                              <Text style={styles.contractButtonSecondaryText}>Recusar</Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                              style={styles.contractButton}
+                              onPress={() => handleContractAction('accept')}
+                              disabled={contractActionLoading}
+                            >
+                              {contractActionLoading ? (
+                                <ActivityIndicator color="#000000" />
+                              ) : (
+                                <Text style={styles.contractButtonText}>Aceitar contrato</Text>
+                              )}
+                            </TouchableOpacity>
+                          </View>
                         ) : (
-                          <Text style={styles.contractButtonText}>
-                            {hasContract ? 'Reenviar contrato' : 'Enviar contrato'}
+                          <Text style={styles.contractStatusInfo}>
+                            Voce ja respondeu a este contrato. Use os tres pontinhos para consulta-lo novamente.
                           </Text>
                         )}
-                      </TouchableOpacity>
-                    </View>
-                  </>
-                ) : hasContract ? (
-                  contractStatus === 'PENDING' ? (
-                    <View style={styles.contractActions}>
-                      <TouchableOpacity
-                        style={[styles.contractButton, styles.contractButtonSecondary]}
-                        onPress={() => handleContractAction('decline')}
-                        disabled={contractActionLoading}
+                      </>
+                    ) : (
+                      <Text style={styles.contractStatusInfo}>Nenhum contrato foi enviado ainda.</Text>
+                    )}
+
+                    {hasContract && contractStatus !== 'PENDING' ? (
+                      <View
+                        style={[
+                          styles.contractStatusBadge,
+                          contractStatus === 'ACCEPTED' ? styles.contractStatusAccepted : styles.contractStatusDeclined,
+                        ]}
                       >
-                        <Text style={styles.contractButtonSecondaryText}>Recusar</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        style={styles.contractButton}
-                        onPress={() => handleContractAction('accept')}
-                        disabled={contractActionLoading}
-                      >
-                        {contractActionLoading ? (
-                          <ActivityIndicator color="#000000" />
-                        ) : (
-                          <Text style={styles.contractButtonText}>Aceitar contrato</Text>
-                        )}
-                      </TouchableOpacity>
-                    </View>
-                  ) : (
-                    <Text style={styles.contractStatusInfo}>
-                      Você já respondeu a este contrato. Use os três pontinhos para consultá-lo novamente.
-                    </Text>
-                  )
-                ) : (
-                  <Text style={styles.contractStatusInfo}>Nenhum contrato foi enviado ainda.</Text>
-                )}
-
-                {!canIssueContract && hasContract ? (
-                  <View style={{ marginTop: 24 }}>
-                    <Text style={styles.contractSectionLabel}>Data e horário</Text>
-                    <Text style={styles.contractText}>{formatWorkDate(contractData?.workDate)}</Text>
-
-                    <Text style={styles.contractSectionLabel}>Local do trabalho</Text>
-                    <Text style={styles.contractText}>{contractData?.workAddress}</Text>
-
-                    <Text style={styles.contractSectionLabel}>Observações</Text>
-                    <Text style={styles.contractText}>{contractData?.description || 'Sem observações'}</Text>
+                        <Text style={styles.contractStatusText}>
+                          {contractStatus === 'ACCEPTED' ? 'Contrato aceito' : 'Contrato recusado'}
+                        </Text>
+                      </View>
+                    ) : null}
                   </View>
-                ) : null}
-
-                {hasContract && contractStatus !== 'PENDING' ? (
-                  <View
-                    style={[
-                      styles.contractStatusBadge,
-                      contractStatus === 'ACCEPTED' ? styles.contractStatusAccepted : styles.contractStatusDeclined,
-                    ]}
-                  >
-                    <Text style={styles.contractStatusText}>
-                      {contractStatus === 'ACCEPTED' ? 'Contrato aceito' : 'Contrato recusado'}
-                    </Text>
-                  </View>
-                ) : null}
-              </View>
-            </ScrollView>
-          </View>
+                </ScrollView>
+              </TouchableWithoutFeedback>
+            </View>
+          </TouchableWithoutFeedback>
         </Modal>
 
         <SuccessModal
@@ -921,15 +984,23 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 24,
+    paddingVertical: 32,
   },
   contractModalContent: {
-    maxHeight: '85%',
+    flexGrow: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
     width: '100%',
+    paddingVertical: 24,
+    paddingHorizontal: 12,
   },
   contractCard: {
+    width: '92%',
+    maxWidth: 500,
     backgroundColor: '#1F1F1F',
     borderRadius: 20,
-    padding: 24,
+    paddingVertical: 28,
+    paddingHorizontal: 28,
     borderWidth: 1,
     borderColor: '#2E2E2E',
   },
@@ -938,20 +1009,26 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,
+    paddingTop: 4,
+    paddingHorizontal: 32,
   },
   closeButton: {
     position: 'absolute',
     left: 0,
-    padding: 4,
+    top: 0,
+    padding: 8,
   },
   modalHeaderPlaceholder: {
-    width: 32,
-    height: 32,
+    width: 40,
+    height: 40,
   },
   contractTitle: {
     color: '#FFFFFF',
     fontSize: 18,
     fontWeight: '700',
+    flex: 1,
+    textAlign: 'center',
+    paddingHorizontal: 40,
   },
   contractSectionLabel: {
     color: '#B0B0B0',
@@ -1032,3 +1109,5 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
 });
+
+
