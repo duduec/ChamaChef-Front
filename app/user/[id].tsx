@@ -18,6 +18,15 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ThemedRefreshControl } from '../../components/ThemedRefreshControl';
 import { useAuth } from '../../contexts/AuthContext';
 import { api, apiBaseUrl } from '../../services/api';
+import {
+  formatTagLabel,
+  INTEREST_LABELS,
+  normalizeInterestTagValue,
+  normalizeRoleTagValue,
+  parseInterestFromTags,
+  parseRoleFromTags,
+  ROLE_LABELS,
+} from '../../utils/tagUtils';
 
 type RemoteProfile = {
   id: string | number;
@@ -65,85 +74,6 @@ type Status = 'idle' | 'loading' | 'success' | 'error';
 
 const MIN_HEADER_HEIGHT = 180;
 
-const ROLE_LABELS: Record<string, string> = {
-  COZINHEIRO: 'Cozinheiro',
-  AUXILIAR: 'Auxiliar',
-  CHEF: 'Chef',
-  CONFEITEIRO: 'Confeiteiro',
-  GARCOM: 'Garçom',
-  OUTROS: 'Outros',
-};
-
-const INTEREST_LABELS: Record<string, string> = {
-  FREELANCE: 'Freelancer',
-  CONTRATO: 'Emprego Fixo',
-  AMBOS: 'Ambos',
-};
-
-const findDictionaryKeyByLabel = (dictionary: Record<string, string>, label: string) => {
-  const normalized = label.trim().toUpperCase();
-  const match = Object.entries(dictionary).find(
-    ([, dictLabel]) => dictLabel.trim().toUpperCase() === normalized
-  );
-  return match ? match[0] : null;
-};
-
-const normalizeTagValueBase = (
-  value?: string | null,
-  dictionary?: Record<string, string>,
-  prefix?: string
-): string | null => {
-  if (!value) return null;
-  const trimmed = String(value).trim();
-  if (!trimmed) return null;
-  const dict = dictionary ?? {};
-  const normalizedPrefix = prefix ?? '';
-  const upper = trimmed.toUpperCase();
-
-  if (normalizedPrefix && upper.startsWith(normalizedPrefix)) {
-    const extracted = upper.slice(normalizedPrefix.length).trim();
-    return extracted || null;
-  }
-
-  if (dict[upper]) {
-    return upper;
-  }
-
-  const byLabel = findDictionaryKeyByLabel(dict, trimmed);
-  if (byLabel) return byLabel;
-
-  return upper;
-};
-
-const normalizeRoleTagValue = (value?: string | null) =>
-  normalizeTagValueBase(value, ROLE_LABELS, 'ROLE:');
-
-const normalizeInterestTagValue = (value?: string | null) =>
-  normalizeTagValueBase(value, INTEREST_LABELS, 'INTEREST:');
-
-const formatTagLabel = (value?: string | null, dictionary?: Record<string, string>) => {
-  if (!value) return null;
-  const determineNormalized = () => {
-    if (dictionary === ROLE_LABELS) return normalizeRoleTagValue(value);
-    if (dictionary === INTEREST_LABELS) return normalizeInterestTagValue(value);
-    const fromRole = normalizeRoleTagValue(value);
-    if (fromRole && ROLE_LABELS[fromRole]) return fromRole;
-    const fromInterest = normalizeInterestTagValue(value);
-    if (fromInterest && INTEREST_LABELS[fromInterest]) return fromInterest;
-    const trimmed = String(value).trim();
-    return trimmed ? trimmed.toUpperCase() : null;
-  };
-
-  const normalized = determineNormalized();
-  if (!normalized) return null;
-  if (dictionary && dictionary[normalized]) {
-    return dictionary[normalized];
-  }
-  if (ROLE_LABELS[normalized]) return ROLE_LABELS[normalized];
-  if (INTEREST_LABELS[normalized]) return INTEREST_LABELS[normalized];
-  return normalized.charAt(0).toUpperCase() + normalized.slice(1).toLowerCase();
-};
-
 const deriveRoleInterestFromSource = (source?: Partial<RemoteProfile> | null) => {
   let role =
     normalizeRoleTagValue((source as any)?.role ?? (source as any)?.roleTag) ?? null;
@@ -186,18 +116,13 @@ const deriveRoleInterestFromPosts = (posts?: unknown) => {
 
   for (const post of posts as any[]) {
     if (role && interest) break;
-    const tags = (post?.tags ?? []) as unknown;
-    if (!Array.isArray(tags)) continue;
-    tags.forEach((tag) => {
-      if (!role) {
-        const normalizedRole = normalizeRoleTagValue(tag as string);
-        if (normalizedRole) role = normalizedRole;
-      }
-      if (!interest) {
-        const normalizedInterest = normalizeInterestTagValue(tag as string);
-        if (normalizedInterest) interest = normalizedInterest;
-      }
-    });
+    const tags = post?.tags;
+    if (!role) {
+      role = parseRoleFromTags(tags) ?? null;
+    }
+    if (!interest) {
+      interest = parseInterestFromTags(tags) ?? null;
+    }
   }
 
   return { role, interest };
@@ -338,7 +263,7 @@ export default function PublicProfileScreen() {
         setReviewsLoading(false);
       }
     },
-    [authHeaders, fetchReviews, userId]
+    [authHeaders, userId]
   );
 
   const fetchProfile = useCallback(

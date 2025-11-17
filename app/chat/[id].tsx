@@ -19,6 +19,13 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../../contexts/AuthContext';
 import { api } from '../../services/api';
+import {
+  formatTagLabel,
+  INTEREST_LABELS,
+  parseInterestFromTags,
+  parseRoleFromTags,
+  ROLE_LABELS,
+} from '../../utils/tagUtils';
 
 type ServerMessage = {
   id: string;
@@ -301,9 +308,61 @@ export default function ConversationScreen() {
     fetchConversationContext();
   }, [fetchConversationContext]);
 
+  useEffect(() => {
+    const postId = conversationContext?.postId;
+    const missingRole = !conversationContext?.role;
+    const missingInterest = !conversationContext?.interest;
+    const missingCaption = !conversationContext?.postCaption;
+    if (!postId || (!missingRole && !missingInterest && !missingCaption)) {
+      return;
+    }
+
+    let isMounted = true;
+    const controller = new AbortController();
+
+    const loadPostDetails = async () => {
+      try {
+        const { data } = await api.get(`/posts/${postId}`, {
+          signal: controller.signal,
+        });
+        if (!isMounted) return;
+        const rawPost = data?.post ?? data?.data ?? data;
+        if (!rawPost) return;
+        const derivedRole = parseRoleFromTags(rawPost?.tags);
+        const derivedInterest = parseInterestFromTags(rawPost?.tags);
+        const caption = rawPost?.caption ?? null;
+        if (derivedRole || derivedInterest || caption) {
+          setConversationContext((prev) =>
+            mergeContext(prev, {
+              role: derivedRole ?? undefined,
+              interest: derivedInterest ?? undefined,
+              postCaption: caption ?? undefined,
+            })
+          );
+        }
+      } catch (error) {
+        if (__DEV__) {
+          console.log('[CHAT] Falha ao carregar detalhes do post', error);
+        }
+      }
+    };
+
+    loadPostDetails();
+
+    return () => {
+      isMounted = false;
+      controller.abort();
+    };
+  }, [
+    conversationContext?.interest,
+    conversationContext?.postCaption,
+    conversationContext?.postId,
+    conversationContext?.role,
+  ]);
+
   useFocusEffect(
     useCallback(() => {
-      let interval: NodeJS.Timer | null = null;
+      let interval: ReturnType<typeof setInterval> | null = null;
       fetchMessages();
       interval = setInterval(() => {
         fetchMessages({ silent: true });
@@ -443,14 +502,25 @@ export default function ConversationScreen() {
 
   const contractStatus: ContractStatus | 'NONE' = contractData?.status || 'NONE';
   const hasContract = Boolean(contractData);
+  const readableRole = useMemo(() => {
+    const label = formatTagLabel(conversationContext?.role, ROLE_LABELS);
+    if (label) return label;
+    return conversationContext?.role ?? null;
+  }, [conversationContext?.role]);
+  const readableInterest = useMemo(() => {
+    const label = formatTagLabel(conversationContext?.interest, INTEREST_LABELS);
+    if (label) return label;
+    return conversationContext?.interest ?? null;
+  }, [conversationContext?.interest]);
   const contextSummary = useMemo(() => {
     if (!conversationContext) return null;
     const parts: string[] = [];
-    if (conversationContext.role) parts.push(conversationContext.role);
+    if (readableRole) parts.push(readableRole);
     if (conversationContext.postCaption) parts.push(conversationContext.postCaption);
-    return parts.join(' • ');
-  }, [conversationContext]);
-
+    return parts.join(' - ');
+  }, [conversationContext, readableRole]);
+  const roleDisplay = readableRole ?? 'N�o informado';
+  const interestDisplay = readableInterest ?? 'N�o informado';
   return (
     <KeyboardAvoidingView
       style={{ flex: 1 }}
@@ -576,11 +646,14 @@ export default function ConversationScreen() {
                   </View>
                 ) : null}
 
-                <Text style={styles.contractSectionLabel}>Interesse</Text>
-                <Text style={styles.contractText}>{conversationContext?.interest ?? 'Não informado'}</Text>
+                <Text style={styles.contractSectionLabel}>Cargo solicitado</Text>
+                <Text style={styles.contractText}>{roleDisplay}</Text>
 
-                <Text style={styles.contractSectionLabel}>Descrição da publicação</Text>
-                <Text style={styles.contractText}>{conversationContext?.postCaption ?? 'Sem descrição'}</Text>
+                <Text style={styles.contractSectionLabel}>Interesse</Text>
+                <Text style={styles.contractText}>{interestDisplay}</Text>
+
+                <Text style={styles.contractSectionLabel}>Descri��o da publica��o</Text>
+                <Text style={styles.contractText}>{conversationContext?.postCaption ?? 'Sem descri��o'}</Text>
 
                 {contractLoading ? (
                   <View style={styles.contractLoadingArea}>
