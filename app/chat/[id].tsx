@@ -555,7 +555,7 @@ export default function ConversationScreen() {
           </TouchableOpacity>
         </View>
 
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 320 }} showsVerticalScrollIndicator={false}>
+        <ScrollView style={styles.messagesArea} contentContainerStyle={{ padding: 16, paddingBottom: 320 }} showsVerticalScrollIndicator={false}>
           {loading ? (
             <View style={styles.stateContainer}>
               <ActivityIndicator color="#FFFFFF" />
@@ -794,11 +794,16 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#1E1E1E',
   },
+  messagesArea: {
+    flex: 1,
+    backgroundColor: '#2A2A2A',
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 12,
     paddingVertical: 16,
+    backgroundColor: '#1E1E1E',
   },
   backButton: {
     padding: 6,
@@ -841,11 +846,12 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
-    bottom: 56,
+    bottom: 0,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 8,
     paddingVertical: 10,
+    paddingBottom: 66,
     backgroundColor: '#1E1E1E',
     borderTopWidth: 1,
     borderTopColor: '#2E2E2E',
