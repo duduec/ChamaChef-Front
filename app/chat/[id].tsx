@@ -625,7 +625,7 @@ export default function ConversationScreen() {
         <ScrollView 
           ref={scrollViewRef}
           style={styles.messagesArea} 
-          contentContainerStyle={{ padding: 16, paddingBottom: 140 }} 
+          contentContainerStyle={{ padding: 16, paddingBottom: 90 }} 
           showsVerticalScrollIndicator={false}
           onContentSizeChange={() => scrollViewRef.current?.scrollToEnd({ animated: true })}
         >
@@ -900,7 +900,7 @@ const styles = StyleSheet.create({
   },
   messageBubbleOther: {
     alignSelf: 'flex-start',
-    backgroundColor: '#2A2A2A',
+    backgroundColor: '#1E1E1E',
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderRadius: 14,
