@@ -9,6 +9,7 @@ import {
     KeyboardAvoidingView,
     Modal,
     Platform,
+    Animated as RNAnimated,
     SafeAreaView,
     ScrollView,
     StyleSheet,
@@ -378,6 +379,23 @@ export default function ProfileScreen() {
 	const isChefProfile = derivedUserType?.trim().toUpperCase() === 'CHEF';
 	const [recentModalVisible, setRecentModalVisible] = useState(false);
 
+	// Animações de seleção das tags (bounce por item)
+	const roleScales = React.useRef<Record<string, RNAnimated.Value>>({}).current;
+	ROLE_OPTIONS.forEach((opt) => {
+		if (!roleScales[opt.value]) roleScales[opt.value] = new RNAnimated.Value(1);
+	});
+	const interestScales = React.useRef<Record<string, RNAnimated.Value>>({}).current;
+	INTEREST_OPTIONS.forEach((opt) => {
+		if (!interestScales[opt.value]) interestScales[opt.value] = new RNAnimated.Value(1);
+	});
+
+	const bounce = (val: RNAnimated.Value) => {
+		RNAnimated.sequence([
+			RNAnimated.timing(val, { toValue: 0.96, duration: 80, useNativeDriver: true }),
+			RNAnimated.spring(val, { toValue: 1, friction: 5, tension: 140, useNativeDriver: true }),
+		]).start();
+	};
+
 	const [selectedProfileImage, setSelectedProfileImage] = useState<ImagePicker.ImagePickerAsset | null>(null);
 	const [selectedCoverImage, setSelectedCoverImage] = useState<ImagePicker.ImagePickerAsset | null>(null);
 	const [photoModalVisible, setPhotoModalVisible] = useState(false);
@@ -648,7 +666,9 @@ export default function ProfileScreen() {
 					</>
 				)}
 				<Text style={styles.metaText}>{city}</Text>
-	</View>		{/* biografia (exibida apenas se preenchida) */}
+			</View>
+			
+			{/* biografia (exibida apenas se preenchida) */}
 			{bio?.trim().length > 0 ? (
 				<Text style={styles.bio}>{bio}</Text>
 			) : null}
@@ -982,45 +1002,47 @@ export default function ProfileScreen() {
 									<View style={styles.divider} />
 
 									<View style={styles.section}>
-										<Text style={styles.tagsHeader}>Cargo</Text>
-										<View style={styles.modalTagsGrid}>
+										<View style={styles.unifiedTagsGrid}>
 											{ROLE_OPTIONS.map((option) => {
 												const selected = roleDraft === option.value;
 												return (
-													<TouchableOpacity
-														key={option.value}
-														style={[styles.modalTag, selected && styles.modalTagSelected]}
-														onPress={() => {
-															setRoleDraft(selected ? null : option.value);
-														}}
-													>
-														<Text style={[styles.modalTagText, selected && styles.modalTagTextSelected]}>{option.label}</Text>
-													</TouchableOpacity>
+													<View key={option.value} style={styles.unifiedTagCol}>
+														<RNAnimated.View style={{ transform: [{ scale: roleScales[option.value] }] }}>
+															<TouchableOpacity
+																style={[styles.unifiedTag, selected && styles.unifiedTagSelected]}
+																onPress={() => {
+																	bounce(roleScales[option.value]);
+																	setRoleDraft(selected ? null : option.value);
+																}}
+															>
+																<Text numberOfLines={1} ellipsizeMode="tail" style={[styles.unifiedTagText, selected && styles.unifiedTagTextSelected]}>{option.label}</Text>
+															</TouchableOpacity>
+														</RNAnimated.View>
+													</View>
 												);
 											})}
-										</View>
-									</View>
-
-									<View style={styles.section}>
-										<Text style={styles.tagsHeader}>Interesse</Text>
-										<View style={styles.modalTagsGrid}>
 											{INTEREST_OPTIONS.map((option) => {
 												const selected = interestDraft === option.value;
 												return (
-													<TouchableOpacity
-														key={option.value}
-														style={[styles.modalTag, selected && styles.modalTagServiceSelected]}
-														onPress={() => {
-															setInterestDraft(selected ? null : option.value);
-														}}
-													>
-														<Text style={[styles.modalTagText, selected && styles.modalTagTextServiceSelected]}>
-															{option.label}
-														</Text>
-													</TouchableOpacity>
+													<View key={option.value} style={styles.unifiedTagCol}>
+														<RNAnimated.View style={{ transform: [{ scale: interestScales[option.value] }] }}>
+															<TouchableOpacity
+																style={[styles.unifiedTag, selected && styles.unifiedTagServiceSelected]}
+																onPress={() => {
+																	bounce(interestScales[option.value]);
+																	setInterestDraft(selected ? null : option.value);
+																}}
+															>
+																<Text numberOfLines={1} ellipsizeMode="tail" style={[styles.unifiedTagText, selected && styles.unifiedTagTextServiceSelected]}>
+																	{option.label}
+																</Text>
+															</TouchableOpacity>
+														</RNAnimated.View>
+													</View>
 												);
 											})}
 										</View>
+										<Text style={styles.tagsHelpText}>Selecione 1 cargo e 1 interesse</Text>
 									</View>
 								</>
 							)}
@@ -1746,6 +1768,52 @@ const styles = StyleSheet.create({
 	},
 	modalTagTextServiceSelected: {
 		color: '#111',
+	},
+	unifiedTagsGrid: {
+		flexDirection: 'row',
+		flexWrap: 'wrap',
+		justifyContent: 'space-between',
+		paddingHorizontal: 12,
+	},
+	unifiedTagCol: {
+		width: '33.3333%',
+		alignItems: 'center',
+		paddingHorizontal: 4,
+	},
+	unifiedTag: {
+		backgroundColor: '#4a4a4a',
+		paddingVertical: 10,
+		paddingHorizontal: 12,
+		borderRadius: 20,
+		width: '100%',
+		height: 48,
+		justifyContent: 'center',
+		alignItems: 'center',
+		marginBottom: 14,
+	},
+	unifiedTagSelected: {
+		backgroundColor: '#E76F51',
+	},
+	unifiedTagServiceSelected: {
+		backgroundColor: '#FFFFFF',
+	},
+	unifiedTagText: {
+		color: '#dcdcdc',
+		fontWeight: '600',
+		fontSize: 14,
+		textAlign: 'center',
+	},
+	unifiedTagTextSelected: {
+		color: '#fff',
+	},
+	unifiedTagTextServiceSelected: {
+		color: '#111',
+	},
+	tagsHelpText: {
+		color: 'rgba(245,245,245,0.5)',
+		fontSize: 12,
+		textAlign: 'center',
+		marginTop: 16,
 	},
 	tagsCounterWrapper: {
 		alignItems: 'center',
