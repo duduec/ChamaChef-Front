@@ -2,29 +2,29 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
-  Alert,
-  Easing,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Animated as RNAnimated,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
+    ActivityIndicator,
+    Alert,
+    Easing,
+    KeyboardAvoidingView,
+    Modal,
+    Platform,
+    Animated as RNAnimated,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../../contexts/AuthContext';
 import { api } from '../../services/api';
 import {
-  formatTagLabel,
-  INTEREST_LABELS,
-  parseInterestFromTags,
-  parseRoleFromTags,
-  ROLE_LABELS,
+    formatTagLabel,
+    INTEREST_LABELS,
+    parseInterestFromTags,
+    parseRoleFromTags,
+    ROLE_LABELS,
 } from '../../utils/tagUtils';
 
 type ServerMessage = {
@@ -591,24 +591,29 @@ export default function ConversationScreen() {
               editable={!sending}
             />
           </RNAnimated.View>
+
           <RNAnimated.View
             style={{
-              marginLeft: 8,
-              width: sendBtnAnim.interpolate({ inputRange: [0, 1], outputRange: [40, 44] }),
               opacity: sendBtnAnim,
+              transform: [
+                { scale: sendBtnAnim.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) },
+              ],
+              width: sendBtnAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 32] }),
+              marginLeft: sendBtnAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 8] }),
             }}
+            pointerEvents={message.trim().length > 0 ? 'auto' : 'none'}
           >
             <TouchableOpacity
               style={styles.sendCircle}
               onPress={sendMessage}
-              disabled={sending}
+              disabled={sending || message.trim().length === 0}
               accessibilityRole="button"
               accessibilityLabel="Enviar mensagem"
             >
               {sending ? (
                 <ActivityIndicator size="small" color="#000000" />
               ) : (
-                <Ionicons name="send" size={18} color="#000000" />
+                <Ionicons name="arrow-up" size={18} color="#000000" />
               )}
             </TouchableOpacity>
           </RNAnimated.View>
@@ -844,9 +849,9 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   sendCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
