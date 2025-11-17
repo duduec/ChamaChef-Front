@@ -203,6 +203,7 @@ export default function ConversationScreen() {
   const lastAutoOpenContractId = useRef<string | null>(null);
   const sendBtnAnim = useRef(new RNAnimated.Value(0)).current;
   const inputWidthAnim = useRef(new RNAnimated.Value(1)).current;
+  const scrollViewRef = useRef<ScrollView>(null);
   const [alertModal, setAlertModal] = useState<{ visible: boolean; title: string; message: string; isError?: boolean }>({
     visible: false,
     title: '',
@@ -399,6 +400,14 @@ export default function ConversationScreen() {
       });
   }, [messages, viewerId]);
 
+  useEffect(() => {
+    if (preparedMessages.length > 0) {
+      setTimeout(() => {
+        scrollViewRef.current?.scrollToEnd({ animated: true });
+      }, 100);
+    }
+  }, [preparedMessages.length]);
+
   const sendMessage = async () => {
     const trimmed = message.trim();
     if (!trimmed || !chatId) return;
@@ -555,7 +564,13 @@ export default function ConversationScreen() {
           </TouchableOpacity>
         </View>
 
-        <ScrollView style={styles.messagesArea} contentContainerStyle={{ padding: 16, paddingBottom: 320 }} showsVerticalScrollIndicator={false}>
+        <ScrollView 
+          ref={scrollViewRef}
+          style={styles.messagesArea} 
+          contentContainerStyle={{ padding: 16, paddingBottom: 140 }} 
+          showsVerticalScrollIndicator={false}
+          onContentSizeChange={() => scrollViewRef.current?.scrollToEnd({ animated: true })}
+        >
           {loading ? (
             <View style={styles.stateContainer}>
               <ActivityIndicator color="#FFFFFF" />
