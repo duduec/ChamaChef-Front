@@ -1,20 +1,53 @@
 import Octicons from '@expo/vector-icons/Octicons';
 import { useRouter } from 'expo-router';
-import React from 'react';
-import { SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { ActivityIndicator, Alert, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useAuth } from '../../contexts/AuthContext';
+import { api } from '../../services/api';
 
 export default function DeleteAccountScreen({ onBackPress }: { onBackPress?: () => void }) {
   const router = useRouter();
+  const { user, signOut } = useAuth();
+  const [deleting, setDeleting] = useState(false);
 
   const goBack = () => {
     if (onBackPress) return onBackPress();
     router.replace('/settings');
   };
 
-  const handleDelete = () => {
-    // TODO: integrar com API de exclusão de conta
-    
-  };
+  const performDeletion = useCallback(async () => {
+    if (!user?.id) {
+      Alert.alert('Erro', 'Não foi possível identificar sua conta para exclusão.');
+      return;
+    }
+    setDeleting(true);
+    try {
+      await api.delete(`/users/${user.id}`);
+      await signOut();
+      Alert.alert('Conta excluída', 'Seus dados foram removidos. Esperamos te ver novamente!', [
+        {
+          text: 'OK',
+          onPress: () => router.replace('/login'),
+        },
+      ]);
+    } catch (error) {
+      Alert.alert('Erro', 'Não foi possível excluir sua conta agora. Tente novamente em instantes.');
+    } finally {
+      setDeleting(false);
+    }
+  }, [router, signOut, user?.id]);
+
+  const handleDelete = useCallback(() => {
+    Alert.alert(
+      'Excluir conta',
+      'Esta ação é irreversível. Deseja prosseguir?',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Excluir', style: 'destructive', onPress: performDeletion },
+      ],
+      { cancelable: true }
+    );
+  }, [performDeletion]);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -31,8 +64,18 @@ export default function DeleteAccountScreen({ onBackPress }: { onBackPress?: () 
             Esta ação é irreversível. Ao excluir sua conta, todos os seus dados, publicações e configurações
             serão removidos permanentemente e não poderão ser recuperados. Queime os seus dados somente se você tem certeza.
           </Text>
-          <TouchableOpacity style={styles.deleteBtn} onPress={handleDelete} activeOpacity={0.85} accessibilityLabel="Queimar os meus dados">
-            <Text style={styles.deleteBtnText}>Queimar os meus dados</Text>
+          <TouchableOpacity
+            style={[styles.deleteBtn, deleting && { opacity: 0.7 }]}
+            onPress={handleDelete}
+            activeOpacity={0.85}
+            accessibilityLabel="Queimar os meus dados"
+            disabled={deleting}
+          >
+            {deleting ? (
+              <ActivityIndicator color="#FFFFFF" />
+            ) : (
+              <Text style={styles.deleteBtnText}>Queimar os meus dados</Text>
+            )}
           </TouchableOpacity>
         </View>
       </View>
