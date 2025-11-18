@@ -637,6 +637,10 @@ export default function ProfileScreen() {
 
 
 	const profileTags = getProfileTags(roleTag, interestTag);
+	const normalizedUserType = String(userType || '').toUpperCase();
+	const isEstablishment = normalizedUserType === 'ESTABELECIMENTO' || normalizedUserType === 'ESTABLISHMENT';
+	const isContractor = normalizedUserType === 'CONTRATANTE' || normalizedUserType === 'CONTRACTOR' || normalizedUserType === 'HIRER';
+	const hideTagsForProfile = isEstablishment || isContractor;
 	const tagsChanged = isChefProfile && ((roleDraft ?? null) !== (roleTag ?? null) || (interestDraft ?? null) !== (interestTag ?? null));
 	const isDirty =
 		nameDraft !== displayName ||
@@ -728,15 +732,19 @@ export default function ProfileScreen() {
 	{/* divisor */}
 		<View style={styles.divider} />
 
-				{/* container de tags só aparece quando houver tags */}
-				{profileTags.length > 0 && (
+				{/* container de tags só aparece quando houver tags e não for estabelecimento/contratante */}
+				{!hideTagsForProfile && profileTags.length > 0 && (
 					<View style={styles.tagsContainer}>
 						<View style={styles.tagsList}>
-							{profileTags.map((tagLabel, index) => (
-								<View key={`${tagLabel}-${index}`} style={styles.tag}>
-									<Text style={styles.tagText}>{tagLabel}</Text>
-								</View>
-							))}
+							{profileTags.map((tagLabel, index) => {
+								const interestDisplayLabel = getInterestLabel(interestTag);
+								const isInterest = tagLabel === interestDisplayLabel;
+								return (
+									<View key={`${tagLabel}-${index}`} style={[styles.tag, isInterest && styles.tagService]}>
+										<Text style={[styles.tagText, isInterest && styles.tagServiceText]}>{tagLabel}</Text>
+									</View>
+								);
+							})}
 						</View>
 					</View>
 				)}
@@ -1835,11 +1843,11 @@ const styles = StyleSheet.create({
 	},
 	tagsContainer: {
 		alignSelf: 'stretch',
-		backgroundColor: '#2a2a2a',
-		paddingTop: 8,
-		paddingBottom: 4,
-		paddingHorizontal: 12,
-		borderRadius: 20,
+		backgroundColor: 'transparent', // remove fundo
+		paddingTop: 0,
+		paddingBottom: 0,
+		paddingHorizontal: 0,
+		borderRadius: 0,
 		marginTop: 10,
 		justifyContent: 'center',
 		alignItems: 'center',
@@ -1857,12 +1865,12 @@ const styles = StyleSheet.create({
 	tag: {
 		backgroundColor: '#E76F51',
 		paddingHorizontal: 6,
-		paddingVertical: 6,
-		borderRadius: 16,
-		marginHorizontal: 6,
-		marginVertical: 4,
-		width: 100, // redução adicional
-		flexBasis: 100,
+		paddingVertical: 4,
+		borderRadius: 14,
+		marginHorizontal: 4,
+		marginVertical: 3,
+		width: 92,
+		flexBasis: 92,
 		alignSelf: 'center',
 		alignItems: 'center',
 		justifyContent: 'center',
@@ -1873,10 +1881,11 @@ const styles = StyleSheet.create({
 	tagText: {
 		color: '#fff',
 		fontWeight: '700',
-		fontSize: 12,
+		fontSize: 11,
 	},
 	tagServiceText: {
 		color: '#111',
+		fontSize: 11,
 	},
 	tagsHeader: {
 		color: '#F5F5F5',
@@ -1935,15 +1944,15 @@ const styles = StyleSheet.create({
 	},
 	unifiedTag: {
 		backgroundColor: '#4a4a4a',
-		borderRadius: 18,
-		width: 100, // redução adicional
-		flexBasis: 100,
-		height: 36,
+		borderRadius: 16,
+		width: 92,
+		flexBasis: 92,
+		height: 34,
 		paddingHorizontal: 4,
-		paddingVertical: 4,
+		paddingVertical: 2,
 		justifyContent: 'center',
 		alignItems: 'center',
-		marginBottom: 12,
+		marginBottom: 10,
 		overflow: 'hidden',
 	},
 	unifiedTagSelected: {
@@ -1955,14 +1964,16 @@ const styles = StyleSheet.create({
 	unifiedTagText: {
 		color: '#dcdcdc',
 		fontWeight: '600',
-		fontSize: 14,
+		fontSize: 13,
 		textAlign: 'center',
 	},
 	unifiedTagTextSelected: {
 		color: '#fff',
+		fontSize: 13,
 	},
 	unifiedTagTextServiceSelected: {
 		color: '#111',
+		fontSize: 13,
 	},
 	tagsHelpText: {
 		color: 'rgba(245,245,245,0.5)',

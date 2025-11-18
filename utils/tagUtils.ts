@@ -52,11 +52,103 @@ const normalizeTagValueBase = (
   return trimmed;
 };
 
-export const normalizeRoleTagValue = (value?: string | null) =>
-  normalizeTagValueBase(value, ROLE_LABELS, 'ROLE:');
+export const normalizeRoleTagValue = (value?: string | null) => {
+  const base = normalizeTagValueBase(value, ROLE_LABELS, 'ROLE:');
+  if (!base) return null;
+  // Aliases para valores não padronizados vindos da API / BD
+  const aliasMap: Record<string, string> = {
+    // Cozinheiro
+    COOK: 'COZINHEIRO',
+    LINECOOK: 'COZINHEIRO',
+    LINE_COOK: 'COZINHEIRO',
+    'LINE-COOK': 'COZINHEIRO',
+    KITCHEN: 'COZINHEIRO',
+    KITCHENCOOK: 'COZINHEIRO',
+    KITCHEN_COOK: 'COZINHEIRO',
+    // Auxiliar
+    AUX: 'AUXILIAR',
+    ASSISTANT: 'AUXILIAR',
+    HELP: 'AUXILIAR',
+    HELPER: 'AUXILIAR',
+    SUPPORT: 'AUXILIAR',
+    SUPORTE: 'AUXILIAR',
+    KITCHENHELP: 'AUXILIAR',
+    KITCHEN_HELP: 'AUXILIAR',
+    KITCHEN_HELPER: 'AUXILIAR',
+    // Chef / variações
+    CHEFE: 'CHEF',
+    HEAD_CHEF: 'CHEF',
+    HEADCHEF: 'CHEF',
+    EXECUTIVE_CHEF: 'CHEF',
+    EXECUTIVECHEF: 'CHEF',
+    SOUS_CHEF: 'CHEF',
+    SOUSCHEF: 'CHEF',
+    // Confeiteiro / pastry
+    BAKER: 'CONFEITEIRO',
+    PASTRY: 'CONFEITEIRO',
+    PASTRY_CHEF: 'CONFEITEIRO',
+    PASTRYCHEF: 'CONFEITEIRO',
+    PATISSIER: 'CONFEITEIRO',
+    PATISSIERE: 'CONFEITEIRO',
+    // Garçom
+    GARÇOM: 'GARCOM',
+    WAITER: 'GARCOM',
+    WAITRESS: 'GARCOM',
+    SERVER: 'GARCOM',
+    // Outros
+    OUTRO: 'OUTROS',
+    OUTRA: 'OUTROS',
+    OUTRAS: 'OUTROS',
+    OTHER: 'OUTROS',
+    OTHERS: 'OUTROS',
+    MISC: 'OUTROS',
+    GENERAL: 'OUTROS',
+    DEFAULT: 'OUTROS',
+  };
+  const upper = base.toUpperCase();
+  // Placeholders que não devem gerar exibição de tag
+  if (['UNSPECIFIED', 'NONE', 'N/A', 'NA', 'NULL', 'SEM', 'VAZIO', 'EMPTY'].includes(upper)) {
+    return null;
+  }
+  return aliasMap[upper] ? aliasMap[upper] : upper;
+};
 
-export const normalizeInterestTagValue = (value?: string | null) =>
-  normalizeTagValueBase(value, INTEREST_LABELS, 'INTEREST:');
+export const normalizeInterestTagValue = (value?: string | null) => {
+  const base = normalizeTagValueBase(value, INTEREST_LABELS, 'INTEREST:');
+  if (!base) return null;
+  const aliasMap: Record<string, string> = {
+    // Freelancer
+    FREELA: 'FREELANCE',
+    FREELANCER: 'FREELANCE',
+    PARTTIME: 'FREELANCE',
+    PART_TIME: 'FREELANCE',
+    'PART-TIME': 'FREELANCE',
+    TEMP: 'FREELANCE',
+    TEMPORARY: 'FREELANCE',
+    SEASONAL: 'FREELANCE',
+    EVENTUAL: 'FREELANCE',
+    // Contrato (emprego fixo)
+    FIXO: 'CONTRATO',
+    EMPREGO: 'CONTRATO',
+    TRABALHO_FIXO: 'CONTRATO',
+    FULLTIME: 'CONTRATO',
+    FULL_TIME: 'CONTRATO',
+    'FULL-TIME': 'CONTRATO',
+    PERMANENTE: 'CONTRATO',
+    PERM: 'CONTRATO',
+    EMPLOYMENT: 'CONTRATO',
+    // Ambos
+    BOTH: 'AMBOS',
+    ANY: 'AMBOS',
+    QUALQUER: 'AMBOS',
+    TANTO_FAZ: 'AMBOS',
+  };
+  const upper = base.toUpperCase();
+  if (['UNSPECIFIED', 'NONE', 'N/A', 'NA', 'NULL', 'SEM', 'VAZIO', 'EMPTY'].includes(upper)) {
+    return null;
+  }
+  return aliasMap[upper] ? aliasMap[upper] : upper;
+};
 
 export const formatTagLabel = (value?: string | null, dictionary?: Record<string, string>) => {
   if (!value) return null;

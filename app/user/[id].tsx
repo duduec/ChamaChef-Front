@@ -4,7 +4,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     ActivityIndicator,
-    Animated, Easing,
+    Animated,
+    Easing,
     Image,
     Modal,
     ScrollView,
@@ -75,32 +76,24 @@ type Status = 'idle' | 'loading' | 'success' | 'error';
 const MIN_HEADER_HEIGHT = 180;
 
 const deriveRoleInterestFromSource = (source?: Partial<RemoteProfile> | null) => {
-  let role =
-    normalizeRoleTagValue((source as any)?.role ?? (source as any)?.roleTag) ?? null;
-  let interest =
-    normalizeInterestTagValue((source as any)?.interest ?? (source as any)?.interestTag) ?? null;
+  let role = normalizeRoleTagValue((source as any)?.role ?? (source as any)?.roleTag) ?? null;
+  let interest = normalizeInterestTagValue((source as any)?.interest ?? (source as any)?.interestTag) ?? null;
 
   const considerTag = (raw?: string | null) => {
     if (!raw) return;
     if (!role) {
       const normalizedRole = normalizeRoleTagValue(raw);
-      if (normalizedRole) {
-        role = normalizedRole;
-      }
+      if (normalizedRole) role = normalizedRole;
     }
     if (!interest) {
       const normalizedInterest = normalizeInterestTagValue(raw);
-      if (normalizedInterest) {
-        interest = normalizedInterest;
-      }
+      if (normalizedInterest) interest = normalizedInterest;
     }
   };
 
   const iterateCollection = (collection?: unknown) => {
     if (!Array.isArray(collection)) return;
-    collection.forEach((item) => {
-      considerTag(item as string);
-    });
+    collection.forEach((item) => considerTag(item as string));
   };
 
   iterateCollection((source as any)?.tags);
@@ -113,18 +106,12 @@ const deriveRoleInterestFromPosts = (posts?: unknown) => {
   let role: string | null = null;
   let interest: string | null = null;
   if (!Array.isArray(posts)) return { role, interest };
-
   for (const post of posts as any[]) {
     if (role && interest) break;
     const tags = post?.tags;
-    if (!role) {
-      role = parseRoleFromTags(tags) ?? null;
-    }
-    if (!interest) {
-      interest = parseInterestFromTags(tags) ?? null;
-    }
+    if (!role) role = parseRoleFromTags(tags) ?? null;
+    if (!interest) interest = parseInterestFromTags(tags) ?? null;
   }
-
   return { role, interest };
 };
 
@@ -393,42 +380,6 @@ export default function PublicProfileScreen() {
       useNativeDriver: true,
     }).start();
   }, [chatText, chatSendAnim]);
-
-  const specialties = useMemo(() => {
-    if (!profile) return [];
-    const derived = deriveRoleInterestFromSource(profile);
-    const orderedTags: string[] = [];
-    const seen = new Set<string>();
-
-    const roleLabel = formatTagLabel(derived.role, ROLE_LABELS);
-    if (roleLabel && !seen.has(roleLabel)) {
-      seen.add(roleLabel);
-      orderedTags.push(roleLabel);
-    }
-
-    const interestLabel = formatTagLabel(derived.interest, INTEREST_LABELS);
-    if (interestLabel && !seen.has(interestLabel)) {
-      seen.add(interestLabel);
-      orderedTags.push(interestLabel);
-    }
-
-    const appendCollection = (collection?: unknown) => {
-      if (!Array.isArray(collection)) return;
-      collection.forEach((tag) => {
-        const label = formatTagLabel(tag as string);
-        if (label && !seen.has(label)) {
-          seen.add(label);
-          orderedTags.push(label);
-        }
-      });
-    };
-
-    appendCollection(profile.specialties);
-    appendCollection(profile.tags);
-
-    return orderedTags;
-  }, [profile]);
-
   const stats = useMemo(
     () => [
       {
@@ -600,23 +551,32 @@ export default function PublicProfileScreen() {
             </View>
           )}
           {profile?.bio ? <Text style={styles.profileBio}>{profile.bio}</Text> : null}
-          {specialties.length > 0 && (
-            <View style={styles.chipsRow}>
-              {specialties.map((item, index) => (
-                <View
-                  key={`${item}-${index}`}
-                  style={[
-                    styles.chip,
-                    index < specialties.length - 1 && styles.chipSpacing,
-                  ]}
-                >
-                  <Text style={styles.chipText}>{item}</Text>
-                </View>
-              ))}
-            </View>
-          )}
-          {/* Linha movida para imediatamente após a biografia */}
-          <View style={styles.divider} />
+          {/* Linha acima das tags */}
+          <View style={[styles.divider, { marginBottom: 8, marginTop: 4 }]} />
+          {/* Tags (cargo + interesse) - não exibidas para estabelecimento ou contratante */}
+          {(() => {
+            const normalizedType = String(profile?.userType || '').toUpperCase();
+            const isEstablishment = normalizedType === 'ESTABELECIMENTO' || normalizedType === 'ESTABLISHMENT';
+            const isContractor = normalizedType === 'CONTRATANTE' || normalizedType === 'CONTRACTOR' || normalizedType === 'HIRER';
+            if (isEstablishment || isContractor) return null;
+            const roleLabel = formatTagLabel(profile?.role, ROLE_LABELS);
+            const interestLabel = formatTagLabel(profile?.interest, INTEREST_LABELS);
+            if (!roleLabel && !interestLabel) return null;
+            return (
+              <View style={[styles.visitorTagsRow, { marginTop: 4, marginBottom: 4 }]}>
+                {roleLabel && (
+                  <View style={[styles.visitorTag, styles.visitorTagRole]}>
+                    <Text style={[styles.visitorTagText, styles.visitorTagRoleText]} numberOfLines={1}>{roleLabel}</Text>
+                  </View>
+                )}
+                {interestLabel && (
+                  <View style={[styles.visitorTag, styles.visitorTagInterest]}>
+                    <Text style={[styles.visitorTagText, styles.visitorTagInterestText]} numberOfLines={1}>{interestLabel}</Text>
+                  </View>
+                )}
+              </View>
+            );
+          })()}
         </View>
 
         {/* Card de Recentes */}
@@ -1064,32 +1024,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
   },
-  chipsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#252525',
-    borderRadius: 18,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginTop: 16,
-  },
-  chip: {
-    backgroundColor: '#E76F51',
-    paddingHorizontal: 20,
-    paddingVertical: 6,
-    borderRadius: 999,
-    minWidth: 96,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  chipSpacing: {
-    marginRight: 12,
-  },
-  chipText: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    fontWeight: '600',
-  },
   statsRow: {
     flexDirection: 'row',
     justifyContent: 'space-around',
@@ -1416,5 +1350,41 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     marginHorizontal: -16,
     marginVertical: 4,
+  },
+  visitorTagsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: 4,
+    marginBottom: 8,
+  },
+  visitorTag: {
+    width: 92,
+    flexBasis: 92,
+    borderRadius: 14,
+    paddingHorizontal: 6,
+    paddingVertical: 4,
+    marginHorizontal: 4,
+    marginVertical: 3,
+    alignSelf: 'center',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  visitorTagRole: {
+    backgroundColor: '#E76F51',
+  },
+  visitorTagInterest: {
+    backgroundColor: '#FFFFFF',
+  },
+  visitorTagText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  visitorTagRoleText: {
+    color: '#FFFFFF',
+  },
+  visitorTagInterestText: {
+    color: '#111111',
   },
 });
