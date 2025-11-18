@@ -223,9 +223,9 @@ export default function NewPostScreen() {
     router.replace('/(tabs)/home'); 
   };
 
-  const maxCaptionLength = 50;
+  const maxCaptionLength = 200;
   const captionLength = caption.length;
-  const isCaptionLimit = captionLength >= maxCaptionLength;
+  const isCaptionLimit = captionLength > maxCaptionLength;
   const isPostDisabled = isCaptionLimit || (caption.trim().length === 0 && !image);
   
   useEffect(() => {
