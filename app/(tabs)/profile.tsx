@@ -3,20 +3,20 @@ import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-    ActivityIndicator,
-    Alert,
-    Image,
-    KeyboardAvoidingView,
-    Modal,
-    Platform,
-    Animated as RNAnimated,
-    SafeAreaView,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+	ActivityIndicator,
+	Alert,
+	Image,
+	KeyboardAvoidingView,
+	Modal,
+	Platform,
+	Animated as RNAnimated,
+	SafeAreaView,
+	ScrollView,
+	StyleSheet,
+	Text,
+	TextInput,
+	TouchableOpacity,
+	View,
 } from 'react-native';
 import type { AuthUser } from '../../contexts/AuthContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -831,7 +831,7 @@ export default function ProfileScreen() {
 
 									{/* Legenda somente texto (sem imagem) */}
 									{!!p.caption && !p.imageUrl && (
-										<Text style={[styles.postContent, { marginBottom: 8, marginTop: 0 }]}>
+										<Text style={[styles.postContent, { marginBottom: 12, marginTop: 0 }]}>
 											{p.caption}
 										</Text>
 									)}
@@ -843,7 +843,7 @@ export default function ProfileScreen() {
 
 									{/* Legenda após a imagem (com nome em negrito) */}
 									{!!p.caption && p.imageUrl && (
-										<Text style={[styles.postContent, { marginBottom: 8, marginTop: 0 }]}>
+										<Text style={[styles.postContent, { marginBottom: 12, marginTop: 0 }]}>
 											<Text style={{ fontWeight: 'bold' }}>{nameToShow}</Text>
 											<Text> {p.caption}</Text>
 										</Text>

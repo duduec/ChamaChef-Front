@@ -491,7 +491,7 @@ export default function PublicProfileScreen() {
 
       {/* Legenda somente texto (sem imagem) */}
       {!!post.caption && !post.imageUrl && (
-        <Text style={[styles.postContent, { marginBottom: 8, marginTop: 0 }]}>
+        <Text style={[styles.postContent, { marginBottom: 12, marginTop: 0 }]}>
           {post.caption}
         </Text>
       )}
@@ -507,7 +507,7 @@ export default function PublicProfileScreen() {
 
       {/* Legenda após a imagem (com nome em negrito) */}
       {!!post.caption && post.imageUrl && (
-        <Text style={[styles.postContent, { marginBottom: 8, marginTop: 0 }]}>
+        <Text style={[styles.postContent, { marginBottom: 12, marginTop: 0 }]}>
           <Text style={{ fontWeight: 'bold' }}>{profile?.name ?? 'Usuário ChamaChef'}</Text>
           <Text> {post.caption}</Text>
         </Text>
@@ -863,9 +863,21 @@ function formatFullDate(dateString: string) {
 
 function formatUserType(value?: string | null) {
   if (!value) return '';
-  return value
+  const v = String(value).trim().toLowerCase();
+  const map: Record<string, string> = {
+    'chef': 'Chef',
+    'chef_profissional': 'Chef',
+    'estabelecimento': 'Estabelecimento',
+    'establishment': 'Estabelecimento',
+    'establishment_owner': 'Estabelecimento',
+    'contratante': 'Contratante',
+    'hirer': 'Contratante',
+    'contractor': 'Contratante',
+  };
+  if (map[v]) return map[v];
+  return v
     .split('_')
-    .map(chunk => chunk.charAt(0).toUpperCase() + chunk.slice(1))
+    .map((chunk) => chunk ? (chunk.charAt(0).toUpperCase() + chunk.slice(1).toLowerCase()) : '')
     .join(' ');
 }
 
