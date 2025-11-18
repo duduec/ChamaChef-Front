@@ -64,7 +64,11 @@ export default function SupportScreen({ onBackPress }: { onBackPress?: () => voi
         <View style={styles.rightPlaceholder} />
       </View>
 
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 320 }} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        style={styles.messagesArea}
+        contentContainerStyle={{ padding: 16, paddingBottom: 90 }}
+        showsVerticalScrollIndicator={false}
+      >
         {messages.map((msg) => {
           if (msg.from === 'system') {
             return (
@@ -100,7 +104,7 @@ export default function SupportScreen({ onBackPress }: { onBackPress?: () => voi
             transform: [
               { scale: sendBtnAnim.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) },
             ],
-            width: sendBtnAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 40] }),
+            width: sendBtnAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 32] }),
             marginLeft: sendBtnAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 8] }),
           }}
           pointerEvents={input.trim().length > 0 ? 'auto' : 'none'}
@@ -150,7 +154,7 @@ const styles = StyleSheet.create({
   },
   messageBubbleOther: {
     alignSelf: 'flex-start',
-    backgroundColor: '#2A2A2A',
+    backgroundColor: '#1E1E1E',
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderRadius: 14,
@@ -170,15 +174,20 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 14,
   },
+  messagesArea: {
+    flex: 1,
+    backgroundColor: '#2A2A2A',
+  },
   inputBar: {
     position: 'absolute',
     left: 0,
     right: 0,
-    bottom: 56,
+    bottom: 0,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 8,
     paddingVertical: 10,
+    paddingBottom: 66,
     backgroundColor: '#1E1E1E',
     borderTopWidth: 1,
     borderTopColor: '#2E2E2E',
