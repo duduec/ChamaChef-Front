@@ -950,13 +950,19 @@ useEffect(() => {
     }
   };
 
-  // Comentários: abrir/fechar modal (sem animação de subida)
+  // Comentários: abrir/fechar modal com animação de subida/descida
   const handleOpenCommentsModal = (postId: string) => {
     setCurrentCommentsPostId(postId);
     setShowCommentsModal(true);
     commentsDragY.setValue(0);
     setCommentText('');
-    commentsModalAnim.setValue(1); // Já começa visível
+    commentsModalAnim.setValue(0);
+    RNAnimated.timing(commentsModalAnim, {
+      toValue: 1,
+      duration: 300,
+      useNativeDriver: true,
+      easing: Easing.out(Easing.ease),
+    }).start();
     
     // Reset das animações
     skeletonOpacity.setValue(1);
@@ -1011,9 +1017,16 @@ useEffect(() => {
   };
 
   const handleCloseCommentsModal = () => {
-    setShowCommentsModal(false);
-    setCurrentCommentsPostId(null);
-    setCommentText('');
+    RNAnimated.timing(commentsModalAnim, {
+      toValue: 0,
+      duration: 280,
+      useNativeDriver: true,
+      easing: Easing.in(Easing.ease),
+    }).start(() => {
+      setShowCommentsModal(false);
+      setCurrentCommentsPostId(null);
+      setCommentText('');
+    });
   };
 
   const handleSendComment = async () => {
@@ -1661,8 +1674,8 @@ useEffect(() => {
                   onPress={handleCloseCommentsModal} 
                 />
               )}
-              {/* Bottom Sheet - expande para tela cheia quando teclado abre */}
-              <View
+              {/* Bottom Sheet - expande para tela cheia quando teclado abre (com animação) */}
+              <RNAnimated.View
                 style={{
                   height: kbHeight > 0 ? '100%' : SHEET_HEIGHT,
                   width: '100%',
@@ -1673,6 +1686,14 @@ useEffect(() => {
                   paddingHorizontal: 16,
                   paddingBottom: 0,
                   flexDirection: 'column',
+                  transform: [
+                    {
+                      translateY: commentsModalAnim.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [kbHeight > 0 ? SCREEN_HEIGHT : SHEET_HEIGHT, 0],
+                      }),
+                    },
+                  ],
                 }}
               >
                 {/* Handle - só aparece quando teclado fechado */}
@@ -1867,7 +1888,7 @@ useEffect(() => {
                     </Text>
                   )}
                 </View>
-              </View>
+              </RNAnimated.View>
             </View>
           </KeyboardAvoidingView>
         </Modal>
