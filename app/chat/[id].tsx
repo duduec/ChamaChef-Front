@@ -390,7 +390,7 @@ export default function ConversationScreen() {
         }
       } catch (error) {
         if (__DEV__) {
-          console.log('[CHAT] Falha ao carregar detalhes do post', error);
+          
         }
       }
     };
@@ -464,12 +464,6 @@ export default function ConversationScreen() {
         setMessage('');
       }
     } catch (error) {
-      console.log('[CONTRACT] Erro ao enviar contrato:', (error as any)?.response?.data ?? error);
-      console.log('[CONTRACT] Erro ao enviar contrato:', (error as any)?.response?.data ?? error);
-      console.log('[CONTRACT] Erro ao enviar contrato:', (error as any)?.response?.data ?? error);
-      console.log('[CONTRACT] Erro ao enviar contrato:', (error as any)?.response?.data ?? error);
-      console.log('[CONTRACT] Erro ao enviar contrato:', (error as any)?.response?.data ?? error);
-      console.log('[CONTRACT] Erro ao enviar contrato:', (error as any)?.response?.data ?? error);
       setAlertModal({ visible: true, title: 'Erro', message: 'NÃ£o foi possÃ­vel enviar a mensagem.', isError: true });
     } finally {
       setSending(false);
@@ -542,7 +536,7 @@ export default function ConversationScreen() {
         closeContractModal();
         setAlertModal({ visible: true, title: 'Contrato enviado', message: 'O chef sera notificado para analisar a proposta.' });
       } else {
-        console.log('[CONTRACT] POST /contracts retornou falha:', data);
+        
         setAlertModal({
           visible: true,
           title: 'Contrato',
@@ -551,7 +545,7 @@ export default function ConversationScreen() {
         });
       }
     } catch (error) {
-      console.log('[CONTRACT] Erro ao enviar contrato:', (error as any)?.response?.data ?? error);
+      
       setAlertModal({ visible: true, title: 'Contrato', message: 'NÃ£o foi possÃ­vel enviar o contrato.', isError: true });
     } finally {
       setContractActionLoading(false);
@@ -574,7 +568,7 @@ export default function ConversationScreen() {
         setAlertModal({ visible: true, title: 'Contrato', message: decision === 'accept' ? 'Contrato aceito com sucesso.' : 'Contrato recusado.' });
       }
     } catch (error) {
-      console.log('[CONTRACT] Erro ao enviar contrato:', (error as any)?.response?.data ?? error);
+      
       setAlertModal({ visible: true, title: 'Contrato', message: 'Nao foi possivel registrar sua decisao.', isError: true });
     } finally {
       setContractActionLoading(false);

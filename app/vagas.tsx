@@ -335,19 +335,7 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
         try {
           // Log concentrado para rastrear de onde vem a foto
           const candidateList = rawCandidates.filter((v) => typeof v === 'string' && (v as string).trim().length > 0);
-          console.log('[VAGAS] avatar debug', {
-            negotiationId,
-            viewerId,
-            viewerRole,
-            chef: { id: chefId, name: chef?.name, pic: chef?.profilePicture },
-            publisher: { id: publisherId, name: publisher?.name, pic: publisher?.profilePicture },
-            target: { id: targetUserId, name: targetName, type: targetUserType },
-            pictureChosen: targetPicture,
-            candidates: candidateList,
-          });
-          if (!targetPicture) {
-            console.log('[VAGAS] avatar missing -> usando placeholder 3D conforme tipo');
-          }
+          // debug removido
         } catch {}
       }
       const timestamp = negotiation.updatedAt ?? negotiation.createdAt ?? new Date().toISOString();
@@ -520,14 +508,14 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
           const raw = cands.find((v: any) => typeof v === 'string' && v.trim().length > 0) ?? null;
           const normalized = normalizeAvatarUrl(raw);
           if (__DEV__) {
-            console.log('[VAGAS] fetched user avatar', { uid, raw, normalized });
+            /* debug removido */
           }
           if (normalized) {
             setAvatarsByUser((prev) => ({ ...prev, [uid]: normalized }));
           }
         } catch (e) {
           if (__DEV__) {
-            console.log('[VAGAS] error fetching user avatar', { uid, error: (e as any)?.response?.data || String(e) });
+            /* debug removido */
           }
         } finally {
           avatarFetchInFlight.current[uid] = false;
@@ -566,7 +554,7 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
           const raw = picCands.find((v: any) => typeof v === 'string' && v.trim().length > 0) ?? null;
           const normalized = normalizeAvatarUrl(raw);
           if (__DEV__) {
-            console.log('[VAGAS] fetched post avatar', { pid, ownerId, raw, normalized });
+            /* debug removido */
           }
           if (normalized) {
             setAvatarsByPost((prev) => ({ ...prev, [pid]: normalized }));
@@ -576,7 +564,7 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
           }
         } catch (e) {
           if (__DEV__) {
-            console.log('[VAGAS] error fetching post avatar', { pid, error: (e as any)?.response?.data || String(e) });
+            /* debug removido */
           }
         } finally {
           postFetchInFlight.current[pid] = false;

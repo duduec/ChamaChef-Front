@@ -3,24 +3,24 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-    Animated,
-    DeviceEventEmitter,
-    Dimensions,
-    Easing,
-    Image,
-    Keyboard,
-    KeyboardAvoidingView,
-    Modal,
-    PanResponder,
-    Platform,
-    Animated as RNAnimated,
-    ScrollView,
-    Share,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View
+  Animated,
+  DeviceEventEmitter,
+  Dimensions,
+  Easing,
+  Image,
+  Keyboard,
+  KeyboardAvoidingView,
+  Modal,
+  PanResponder,
+  Platform,
+  Animated as RNAnimated,
+  ScrollView,
+  Share,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View
 } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { ThemedRefreshControl } from '../../components/ThemedRefreshControl';
@@ -106,6 +106,8 @@ export default function HomeScreen() {
   const [plansModalAnim] = useState(new RNAnimated.Value(0));
   const [vagasModalAnim] = useState(new RNAnimated.Value(0));
   const [settingsModalAnim] = useState(new RNAnimated.Value(0));
+  // Modal para exigir tags (cargo e interesse) antes de usar o fogo
+  const [showTagsRequirementModal, setShowTagsRequirementModal] = useState(false);
   // Overlays internos de configurações
   const [showChangePasswordModal, setShowChangePasswordModal] = useState(false);
   const [showSupportModal, setShowSupportModal] = useState(false);
@@ -305,13 +307,12 @@ export default function HomeScreen() {
       const response = await api.get('/posts');
       let postsData = response.data;
       
-      // Debug: verificar estrutura dos dados
-      console.log('📦 POSTS DATA SAMPLE:', JSON.stringify(postsData[0], null, 2));
+      //
       
       // Se os posts não têm userType, buscar dados completos do usuário para cada post
       const postsNeedingUserData = postsData.filter((p: any) => p.user && !p.user.userType);
       if (postsNeedingUserData.length > 0) {
-        console.log('⚠️ Buscando userType para', postsNeedingUserData.length, 'posts');
+        
         const userDataPromises = postsNeedingUserData.map((p: any) => {
           const userId = p.user?.id || p.userId;
           return userId ? api.get(`/users/${userId}`).catch(() => null) : Promise.resolve(null);
@@ -325,7 +326,7 @@ export default function HomeScreen() {
             const userDataIndex = postsNeedingUserData.findIndex((pn: any) => pn.id === p.id);
             const userData = userDataResults[userDataIndex];
             if (userData && userData.data) {
-              console.log('✅ UserType encontrado:', userData.data.userType, 'para', userData.data.name);
+              
               return {
                 ...p,
                 user: {
@@ -494,7 +495,6 @@ useEffect(() => {
 
   // Handlers para abrir modais de telas
   const handleOpenPlansModal = () => {
-    console.log('handleOpenPlansModal chamado');
     handleCloseMenu();
     setTimeout(() => {
       DeviceEventEmitter.emit('overlayActiveChanged', true);
@@ -510,7 +510,6 @@ useEffect(() => {
   };
 
   const handleOpenVagasModal = () => {
-    console.log('handleOpenVagasModal chamado');
     handleCloseMenu();
     setTimeout(() => {
       DeviceEventEmitter.emit('overlayActiveChanged', true);
@@ -526,7 +525,6 @@ useEffect(() => {
   };
 
   const handleOpenSettingsModal = () => {
-    console.log('handleOpenSettingsModal chamado');
     handleCloseMenu();
     setTimeout(() => {
       DeviceEventEmitter.emit('overlayActiveChanged', true);
@@ -1299,8 +1297,24 @@ useEffect(() => {
             // Estabelecimento e Contratante nunca veem ícone de fogo
             // (shouldShowFire já é false por padrão)
           }
+          // Verifica se o Chef possui as 2 tags (aceita roleTag ou role, interestTag ou interest) em formato canônico
+          const normalizeCanonical = (val: any) => {
+            if (typeof val !== 'string') return '';
+            const upper = val.trim().toUpperCase();
+            if (!upper || /^(NULL|UNDEFINED|NONE|FALSE)$/i.test(upper)) return '';
+            return upper.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+          };
+          const rawRoleTag = (user as any)?.roleTag ?? (user as any)?.role ?? '';
+          const rawInterestTag = (user as any)?.interestTag ?? (user as any)?.interest ?? '';
+          const roleCode = normalizeCanonical(rawRoleTag);
+          const interestCode = normalizeCanonical(rawInterestTag);
+          const hasRoleTag = Boolean(roleCode) && Boolean(ROLE_TAG_LABELS[roleCode]);
+          const hasInterestTag = Boolean(interestCode) && Boolean(INTEREST_TAG_LABELS[interestCode]);
+          const hasBothTags = hasRoleTag && hasInterestTag;
           
-          const fireColor = !shouldShowFire ? '#888' : (userFires[post.id] ? '#E76F51' : '#fff');
+          const fireColor = (!shouldShowFire || (isCurrentUserChef && !hasBothTags))
+            ? '#888'
+            : (userFires[post.id] ? '#E76F51' : '#fff');
           const likeCountValue = likeCounts[post.id] ?? 0;
           const likeDisplay = likeCountValue > 99 ? '99+' : String(likeCountValue);
           const likeLen = likeDisplay.length;
@@ -1369,39 +1383,33 @@ useEffect(() => {
                         const postType = String(post.user?.userType || '').toLowerCase().trim();
                         const ownType = String(user?.userType || '').toLowerCase().trim();
                         
-                        // Debug detalhado
-                        console.log('=== AVATAR DEBUG ===');
-                        console.log('Post ID:', post.id);
-                        console.log('Post user name:', post.user?.name);
-                        console.log('Post userType original:', post.user?.userType);
-                        console.log('Post userType normalizado:', postType);
-                        console.log('Own userType:', ownType);
+                        //
                         
                         // Verifica estabelecimento (case insensitive)
                         if (postType.includes('estabelecimento') || postType.includes('establishment') || postType === 'estab') {
-                          console.log('✅ É ESTABELECIMENTO - usando 3DESTABELECIMENTO.png');
+                          
                           return require('../../assets/images/3DESTABELECIMENTO.png');
                         }
                         
                         // Verifica contratante
                         if (postType.includes('contratante') || postType.includes('contractor') || postType.includes('hirer')) {
-                          console.log('✅ É CONTRATANTE - usando 3DMAO.png');
+                          
                           return require('../../assets/images/3DMAO.png');
                         }
                         
                         // Se não tem tipo mas é o próprio usuário
                         if (!postType && (post.userId === user?.id || post.user?.id === user?.id)) {
                           if (ownType.includes('estabelecimento') || ownType.includes('establishment')) {
-                            console.log('✅ É próprio usuário ESTABELECIMENTO - usando 3DESTABELECIMENTO.png');
+                            
                             return require('../../assets/images/3DESTABELECIMENTO.png');
                           }
                           if (ownType.includes('contratante') || ownType.includes('contractor')) {
-                            console.log('✅ É próprio usuário CONTRATANTE - usando 3DMAO.png');
+                            
                             return require('../../assets/images/3DMAO.png');
                           }
                         }
                         
-                        console.log('⚪ Usando imagem padrão - 3DCCHEF.png');
+                        
                         return require('../../assets/images/3DCCHEF.png');
                       })()}
                       style={[
@@ -1569,7 +1577,29 @@ useEffect(() => {
                   {/* Interesse (fogo) - só exibe se shouldShowFire for true */}
                   {shouldShowFire && (
                     <TouchableOpacity
-                      onPress={() => { if (isGuest) return; handleFire(post.id); }}
+                      onPress={() => {
+                        if (isGuest) return;
+                        if (isCurrentUserChef) {
+                          try {
+                            console.log('[FIRE_CLICK] chef attempt', {
+                              postId: post.id,
+                              userType: user?.userType,
+                              roleRaw: rawRoleTag || null,
+                              interestRaw: rawInterestTag || null,
+                              roleCode,
+                              interestCode,
+                              hasRoleTag,
+                              hasInterestTag,
+                              hasBothTags,
+                            });
+                          } catch {}
+                        }
+                        if (isCurrentUserChef && !hasBothTags) {
+                          setShowTagsRequirementModal(true);
+                          return;
+                        }
+                        handleFire(post.id);
+                      }}
                       activeOpacity={isGuest ? 1 : 0.7}
                       style={[styles.actionButton, { marginLeft: 0 }]}
                     >
@@ -1832,6 +1862,46 @@ useEffect(() => {
       )}
       </View>
 
+      {/* Modal: Requisito de Tags para usar o fogo */}
+      <Modal
+        visible={showTagsRequirementModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowTagsRequirementModal(false)}
+      >
+        <View style={styles.tagsReqModalOverlay}>
+          <View style={styles.tagsReqModalCard}>
+            <TouchableOpacity
+              style={styles.tagsReqCloseIcon}
+              onPress={() => setShowTagsRequirementModal(false)}
+              accessibilityRole="button"
+              accessibilityLabel="Fechar"
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Ionicons name="close" size={22} color="#F5F5F5" />
+            </TouchableOpacity>
+            <Text style={styles.tagsReqTitle}>Complete seu perfil</Text>
+            <Text style={styles.tagsReqDesc}>
+              Para usar o fogo de interesse, defina 2 tags no seu perfil: Cargo e Interesse.
+            </Text>
+            <View style={styles.tagsReqButtonsRow}>
+              <TouchableOpacity
+                style={styles.tagsReqPrimaryBtn}
+                onPress={() => {
+                  setShowTagsRequirementModal(false);
+                  router.push('/(tabs)/profile');
+                }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <Ionicons name="person" size={18} color="#0F0F0F" />
+                  <Text style={styles.tagsReqPrimaryText}>Ir para o meu perfil</Text>
+                </View>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
       {/* Modal de Planos */}
       {showPlansModal && (
         <RNAnimated.View style={{
@@ -1922,7 +1992,7 @@ useEffect(() => {
             onOpenChangePassword={() => {
               setShowChangePasswordModal(true);
               changePasswordModalAnim.setValue(0);
-              console.log('Abrindo overlay Trocar Senha');
+              
               // já está escondido pela Configurações, mas manter consistência
               DeviceEventEmitter.emit('overlayActiveChanged', true);
               RNAnimated.timing(changePasswordModalAnim, {
@@ -1935,7 +2005,7 @@ useEffect(() => {
             onOpenSupport={() => {
               setShowSupportModal(true);
               supportModalAnim.setValue(0);
-              console.log('Abrindo overlay Suporte');
+              
               DeviceEventEmitter.emit('overlayActiveChanged', true);
               RNAnimated.timing(supportModalAnim, {
                 toValue: 1,
@@ -1947,7 +2017,7 @@ useEffect(() => {
             onOpenDeleteAccount={() => {
               setShowDeleteAccountModal(true);
               deleteAccountModalAnim.setValue(0);
-              console.log('Abrindo overlay Excluir Conta');
+              
               DeviceEventEmitter.emit('overlayActiveChanged', true);
               RNAnimated.timing(deleteAccountModalAnim, {
                 toValue: 1,
@@ -2389,6 +2459,77 @@ const styles = StyleSheet.create({
     color: '#CCCCCC',
     fontSize: 12,
     fontWeight: '400',
+  },
+  // Modal: requisito de tags para usar o fogo de interesse
+  tagsReqModalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+  },
+  tagsReqModalCard: {
+    width: '86%',
+    maxWidth: 520,
+    backgroundColor: '#1E1E1E',
+    borderRadius: 12,
+    padding: 18,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#2a2a2a',
+  },
+  tagsReqCloseIcon: {
+    position: 'absolute',
+    top: 8,
+    left: 8,
+    padding: 6,
+    borderRadius: 16,
+    backgroundColor: 'transparent',
+  },
+  tagsReqTitle: {
+    color: '#F5F5F5',
+    fontSize: 18,
+    fontWeight: '700',
+    marginBottom: 16,
+    textAlign: 'center',
+  },
+  tagsReqDesc: {
+    color: 'rgba(245,245,245,0.8)',
+    fontSize: 14,
+    textAlign: 'center',
+    marginBottom: 24,
+  },
+  tagsReqButtonsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+  },
+  tagsReqPrimaryBtn: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 999,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    marginHorizontal: 6,
+  },
+  tagsReqPrimaryText: {
+    color: '#0F0F0F',
+    fontWeight: '700',
+    fontSize: 14,
+  },
+  tagsReqSecondaryBtn: {
+    backgroundColor: 'transparent',
+    borderWidth: 1,
+    borderColor: '#3A3A3A',
+    borderRadius: 999,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    marginHorizontal: 6,
+  },
+  tagsReqSecondaryText: {
+    color: '#F5F5F5',
+    fontWeight: '700',
+    fontSize: 14,
   },
 });
 

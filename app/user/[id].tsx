@@ -562,9 +562,7 @@ export default function PublicProfileScreen() {
             ) : (
               <Image
                 source={(() => {
-                  console.log('Profile userType:', profile?.userType, 'Type:', typeof profile?.userType);
                   const normalizedType = String(profile?.userType || '').toUpperCase();
-                  console.log('Normalized type:', normalizedType);
                   if (normalizedType === 'ESTABELECIMENTO' || normalizedType === 'ESTABLISHMENT') return require('../../assets/images/3DESTABELECIMENTO.png');
                   if (normalizedType === 'CONTRATANTE' || normalizedType === 'CONTRACTOR' || normalizedType === 'HIRER') return require('../../assets/images/3DMAO.png');
                   return require('../../assets/images/3DCCHEF.png');

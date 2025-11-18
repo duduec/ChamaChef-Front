@@ -13,7 +13,7 @@ export default function DeleteAccountScreen({ onBackPress }: { onBackPress?: () 
 
   const handleDelete = () => {
     // TODO: integrar com API de exclusão de conta
-    console.log('Solicitação de exclusão de conta acionada');
+    
   };
 
   return (
