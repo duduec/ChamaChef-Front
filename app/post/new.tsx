@@ -138,13 +138,13 @@ export default function NewPostScreen() {
   const handleToggleRole = (value: string) => {
     setSelectedRoleTags(prev => {
       const next = new Set(prev);
+      // Se já está selecionado, desmarca
       if (next.has(value)) {
         next.delete(value);
         return next;
       }
-      if (next.size >= 2) {
-        return prev;
-      }
+      // Limita a 1 cargo: substitui o existente pelo novo
+      next.clear();
       next.add(value);
       return next;
     });
@@ -281,43 +281,52 @@ export default function NewPostScreen() {
                 )}
               </TouchableOpacity>
               <View style={styles.tagsPanel}>
-                <View style={styles.tagRow}>
+                <View style={styles.unifiedTagsGrid}>
                   {ROLE_OPTIONS.map(option => {
                     const selected = selectedRoleTags.has(option.value);
                     return (
-                      <TouchableOpacity
-                        key={option.value}
-                        style={[styles.tagChip, selected && styles.tagChipSelected]}
-                        onPress={() => handleToggleRole(option.value)}
-                      >
-                        <Text style={[styles.tagChipText, selected && styles.tagChipTextSelected]}>
-                          {option.label}
-                        </Text>
-                      </TouchableOpacity>
+                      <View key={option.value} style={styles.unifiedTagCol}>
+                        <TouchableOpacity
+                          style={[styles.unifiedTag, selected && styles.unifiedTagSelected]}
+                          onPress={() => handleToggleRole(option.value)}
+                        >
+                          <Text
+                            numberOfLines={1}
+                            ellipsizeMode="tail"
+                            style={[styles.unifiedTagText, selected && styles.unifiedTagTextSelected]}
+                          >
+                            {option.label}
+                          </Text>
+                        </TouchableOpacity>
+                      </View>
                     );
                   })}
                 </View>
-
-                <View style={styles.tagRow}>
+                <View style={styles.unifiedTagsGrid}>
                   {INTEREST_OPTIONS.map(option => {
                     const selected = selectedInterestTag === option.value;
                     return (
-                      <TouchableOpacity
-                        key={option.value}
-                        style={[styles.tagChip, selected && styles.tagChipSelected]}
-                        onPress={() => handleToggleInterest(option.value)}
-                      >
-                        <Text style={[styles.tagChipText, selected && styles.tagChipTextSelected]}>
-                          {option.label}
-                        </Text>
-                      </TouchableOpacity>
+                      <View key={option.value} style={styles.unifiedTagCol}>
+                        <TouchableOpacity
+                          style={[styles.unifiedTag, selected && styles.unifiedTagServiceSelected]}
+                          onPress={() => handleToggleInterest(option.value)}
+                        >
+                          <Text
+                            numberOfLines={1}
+                            ellipsizeMode="tail"
+                            style={[styles.unifiedTagText, selected && styles.unifiedTagTextServiceSelected]}
+                          >
+                            {option.label}
+                          </Text>
+                        </TouchableOpacity>
+                      </View>
                     );
                   })}
                 </View>
 
                 <View style={styles.tagCounterWrapper}>
                   <Text style={styles.tagCounterText}>
-                    Cargos: {selectedRoleTags.size}/2 · Interesse: {selectedInterestTag ? 1 : 0}/1
+                    Cargo: {selectedRoleTags.size}/1 · Interesse: {selectedInterestTag ? 1 : 0}/1
                   </Text>
                 </View>
               </View>
@@ -463,37 +472,54 @@ const styles = StyleSheet.create({
     paddingVertical: 18,
     paddingHorizontal: 16,
     borderRadius: 16,
-    backgroundColor: '#2A2A2A',
     gap: 12,
   },
-  tagRow: {
+  unifiedTagsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-start',
+    paddingHorizontal: 4,
   },
-  tagChip: {
-    width: '30%',
-    paddingVertical: 10,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: '#FFFFFF',
+  unifiedTagCol: {
+    width: '33.3333%',
+    maxWidth: '33.3333%',
+    flexGrow: 0,
+    flexShrink: 0,
     alignItems: 'center',
+    paddingHorizontal: 4,
+  },
+  unifiedTag: {
+    backgroundColor: '#4a4a4a',
+    borderRadius: 16,
+    width: 92,
+    flexBasis: 92,
+    height: 34,
+    paddingHorizontal: 4,
+    paddingVertical: 2,
     justifyContent: 'center',
-    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
     marginBottom: 10,
+    overflow: 'hidden',
   },
-  tagChipSelected: {
+  unifiedTagSelected: {
     backgroundColor: '#E76F51',
-    borderColor: '#E76F51',
   },
-  tagChipText: {
-    color: '#1E1E1E',
-    fontSize: 13,
+  unifiedTagServiceSelected: {
+    backgroundColor: '#FFFFFF',
+  },
+  unifiedTagText: {
+    color: '#dcdcdc',
     fontWeight: '600',
+    fontSize: 13,
     textAlign: 'center',
   },
-  tagChipTextSelected: {
-    color: '#FFFFFF',
+  unifiedTagTextSelected: {
+    color: '#fff',
+    fontSize: 13,
+  },
+  unifiedTagTextServiceSelected: {
+    color: '#111',
+    fontSize: 13,
   },
   tagCounterWrapper: {
     alignItems: 'flex-end',
