@@ -20,13 +20,12 @@ import { ThemedRefreshControl } from '../../components/ThemedRefreshControl';
 import { useAuth } from '../../contexts/AuthContext';
 import { api, apiBaseUrl } from '../../services/api';
 import {
-    formatTagLabel,
     INTEREST_LABELS,
     normalizeInterestTagValue,
     normalizeRoleTagValue,
     parseInterestFromTags,
     parseRoleFromTags,
-    ROLE_LABELS,
+    ROLE_LABELS
 } from '../../utils/tagUtils';
 
 type RemoteProfile = {
