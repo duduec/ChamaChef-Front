@@ -3,24 +3,24 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  Animated,
-  DeviceEventEmitter,
-  Dimensions,
-  Easing,
-  Image,
-  Keyboard,
-  KeyboardAvoidingView,
-  Modal,
-  PanResponder,
-  Platform,
-  Animated as RNAnimated,
-  ScrollView,
-  Share,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View
+    Animated,
+    DeviceEventEmitter,
+    Dimensions,
+    Easing,
+    Image,
+    Keyboard,
+    KeyboardAvoidingView,
+    Modal,
+    PanResponder,
+    Platform,
+    Animated as RNAnimated,
+    ScrollView,
+    Share,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View
 } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { ThemedRefreshControl } from '../../components/ThemedRefreshControl';
@@ -1325,7 +1325,7 @@ useEffect(() => {
             : (likeLen === 1 || likeLen === 2)
               ? 0
               : 1;
-          const postTagLabels = getPostTagLabels(post.tags);
+          const postTags = getPostTags(post.tags);
           const authorDetails: (PostAuthor & { userId?: string | number | null }) = {
             id: post.user?.id ?? post.userId ?? null,
             userId: post.userId ?? null,
@@ -1612,11 +1612,24 @@ useEffect(() => {
                   )}
                 </View>
 
-                {postTagLabels.length > 0 && (
+                {postTags.length > 0 && (
                   <View style={styles.postTagRow}>
-                    {postTagLabels.map((label, index) => (
-                      <View key={`${post.id}-tag-${label}-${index}`} style={styles.postTagChip}>
-                        <Text style={styles.postTagChipText}>{label}</Text>
+                    {postTags.map((t, index) => (
+                      <View
+                        key={`${post.id}-tag-${t.label}-${index}`}
+                        style={[
+                          styles.postTagChip,
+                          t.type === 'interest' && styles.postTagChipWhite,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.postTagChipText,
+                            t.type === 'interest' && styles.postTagChipTextDark,
+                          ]}
+                        >
+                          {t.label}
+                        </Text>
                       </View>
                     ))}
                   </View>
@@ -2234,8 +2247,16 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 999,
   },
+  postTagChipWhite: {
+    backgroundColor: '#FFFFFF',
+  },
   postTagChipText: {
     color: '#fff',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  postTagChipTextDark: {
+    color: '#111',
     fontSize: 12,
     fontWeight: '600',
   },
@@ -2552,10 +2573,10 @@ function formatUserType(value?: string | null) {
   return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
 }
 
-function getPostTagLabels(tags?: string[] | null) {
+type PostTag = { label: string; type: 'role' | 'interest' };
+function getPostTags(tags?: string[] | null): PostTag[] {
   if (!Array.isArray(tags)) return [];
 
-  const labels: string[] = [];
   let roleLabel: string | null = null;
   let interestLabel: string | null = null;
 
@@ -2598,7 +2619,8 @@ function getPostTagLabels(tags?: string[] | null) {
     }
   });
 
-  if (roleLabel) labels.push(roleLabel);
-  if (interestLabel) labels.push(interestLabel);
-  return labels;
+  const result: PostTag[] = [];
+  if (roleLabel) result.push({ label: roleLabel, type: 'role' });
+  if (interestLabel) result.push({ label: interestLabel, type: 'interest' });
+  return result;
 }
