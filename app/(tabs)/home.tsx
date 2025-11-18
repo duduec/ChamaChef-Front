@@ -3,24 +3,24 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-    Animated,
-    DeviceEventEmitter,
-    Dimensions,
-    Easing,
-    Image,
-    Keyboard,
-    KeyboardAvoidingView,
-    Modal,
-    PanResponder,
-    Platform,
-    Animated as RNAnimated,
-    ScrollView,
-    Share,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View
+  Animated,
+  DeviceEventEmitter,
+  Dimensions,
+  Easing,
+  Image,
+  Keyboard,
+  KeyboardAvoidingView,
+  Modal,
+  PanResponder,
+  Platform,
+  Animated as RNAnimated,
+  ScrollView,
+  Share,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View
 } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { ThemedRefreshControl } from '../../components/ThemedRefreshControl';
@@ -1459,6 +1459,16 @@ useEffect(() => {
                 </Text>
               )}
 
+              {/* Se tiver imagem e texto, agora mostra o texto antes da imagem (sem nome) */}
+              {!!post.caption && post.imageUrl && (
+                <Text style={[
+                  styles.content,
+                  { marginBottom: 12, marginTop: 0 }
+                ]}>
+                  {post.caption}
+                </Text>
+              )}
+
               {post.imageUrl && (
                 <View style={{ marginHorizontal: -16 }}>
                   <Image
@@ -1466,21 +1476,10 @@ useEffect(() => {
                     resizeMode="cover"
                     style={[
                       styles.postImage,
-                      { marginTop: 0, marginBottom: !!post.caption ? 16 : 8 } 
+                      { marginTop: 0, marginBottom: !!post.caption ? 6 : 4 } 
                     ]}
                   />
                 </View>
-              )}
-
-              {/* Se tiver imagem e texto, mostra o texto depois da imagem */}
-              {!!post.caption && post.imageUrl && (
-                <Text style={[
-                  styles.content,
-                  { marginBottom: 8, marginTop: 0 }
-                ]}>
-                  <Text style={{ fontWeight: 'bold' }}>{post.user?.name || 'Anônimo'}</Text>
-                  <Text> {post.caption}</Text>
-                </Text>
               )}
 
               {/* Linha de ações: ícones alinhados e com espaçamento menor no rodapé */}
