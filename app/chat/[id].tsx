@@ -14,8 +14,7 @@ import {
     Text,
     TextInput,
     TouchableOpacity,
-    TouchableWithoutFeedback,
-    View,
+    View
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import SuccessModal from '../../components/SuccessModal';
@@ -726,14 +725,12 @@ export default function ConversationScreen() {
             onRequestClose={closeContractModal}
             onDismiss={closeContractModal}
           >
-            <TouchableWithoutFeedback onPress={closeContractModal}>
-              <View style={styles.contractModalOverlay}>
-                <TouchableWithoutFeedback onPress={() => {}}>
-                  <ScrollView
-                    contentContainerStyle={styles.contractModalContent}
-                    keyboardShouldPersistTaps="handled"
-                  >
-                    <View style={styles.contractCard}>
+            <View style={styles.contractModalOverlay}>
+              <ScrollView
+                contentContainerStyle={styles.contractModalContent}
+                keyboardShouldPersistTaps="handled"
+              >
+                <View style={styles.contractCard}>
                     <View style={styles.contractHeader}>
                       <TouchableOpacity
                         style={styles.closeButton}
@@ -744,7 +741,7 @@ export default function ConversationScreen() {
                       >
                         <Ionicons name="close" size={24} color="#FFFFFF" />
                       </TouchableOpacity>
-                      <Text style={styles.contractTitle}>{hasContract ? 'Proposta enviada' : 'Contrato da vaga'}</Text>
+                      <Text style={styles.contractTitle} numberOfLines={1} ellipsizeMode="clip">{hasContract ? 'Proposta enviada' : 'Contrato da vaga'}</Text>
                       <View style={styles.modalHeaderPlaceholder} />
                     </View>
 
@@ -793,22 +790,7 @@ export default function ConversationScreen() {
                           onChangeText={(text) => setContractForm((prev) => ({ ...prev, description: text }))}
                           multiline
                         />
-
-                        <View style={styles.contractActions}>
-                          <TouchableOpacity
-                            style={styles.contractButton}
-                            onPress={handleSendContract}
-                            disabled={contractActionLoading}
-                          >
-                            {contractActionLoading ? (
-                              <ActivityIndicator color="#000000" />
-                            ) : (
-                              <Text style={styles.contractButtonText}>
-                                {hasContract ? 'Reenviar contrato' : 'Enviar contrato'}
-                              </Text>
-                            )}
-                          </TouchableOpacity>
-                        </View>
+                        {/* Removed the internal button and added footer below */}
                       </>
                     ) : hasContract ? (
                       <>
@@ -871,11 +853,28 @@ export default function ConversationScreen() {
                           </Text>
                         </View>
                       ) : null}
-                    </View>
-                  </ScrollView>
-                </TouchableWithoutFeedback>
-              </View>
-            </TouchableWithoutFeedback>
+                </View>
+              </ScrollView>
+              {canIssueContract ? (
+                <View style={styles.contractFooter}>
+                  <TouchableOpacity
+                    style={[styles.contractButton, styles.contractButtonNarrow]}
+                    onPress={handleSendContract}
+                    disabled={contractActionLoading}
+                    accessibilityRole="button"
+                    accessibilityLabel={hasContract ? 'Reenviar contrato' : 'Enviar contrato'}
+                  >
+                    {contractActionLoading ? (
+                      <ActivityIndicator color="#000000" />
+                    ) : (
+                      <Text style={styles.contractButtonText}>
+                        {hasContract ? 'Reenviar contrato' : 'Enviar contrato'}
+                      </Text>
+                    )}
+                  </TouchableOpacity>
+                </View>
+              ) : null}
+            </View>
           </Modal>
         ) : null}
 
@@ -1010,55 +1009,56 @@ const styles = StyleSheet.create({
   },
   contractModalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.8)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 24,
-    paddingVertical: 32,
+    backgroundColor: '#1E1E1E',
   },
   contractModalContent: {
     flexGrow: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
     width: '100%',
-    paddingVertical: 24,
-    paddingHorizontal: 12,
+    paddingTop: 56,
+    paddingBottom: 160,
+    paddingHorizontal: 20,
   },
   contractCard: {
-    width: '92%',
-    maxWidth: 500,
-    backgroundColor: '#1F1F1F',
-    borderRadius: 20,
-    paddingVertical: 28,
-    paddingHorizontal: 28,
-    borderWidth: 1,
-    borderColor: '#2E2E2E',
+    width: '100%',
+    paddingVertical: 12,
+    paddingHorizontal: 20,
   },
   contractHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 16,
+    justifyContent: 'flex-start',
+    marginBottom: 8,
     paddingTop: 4,
-    paddingHorizontal: 32,
+    paddingHorizontal: 20,
+    position: 'relative',
+    minHeight: 40,
   },
   closeButton: {
     position: 'absolute',
     left: 0,
     top: 0,
-    padding: 8,
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    // Avança mais o ícone para fora do padding esquerdo
+    marginLeft: -24,
   },
   modalHeaderPlaceholder: {
     width: 40,
     height: 40,
   },
   contractTitle: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    height: 40,
+    lineHeight: 40,
     color: '#FFFFFF',
     fontSize: 18,
     fontWeight: '700',
-    flex: 1,
     textAlign: 'center',
-    paddingHorizontal: 40,
   },
   contractSectionLabel: {
     color: '#B0B0B0',
@@ -1103,6 +1103,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 12,
     marginTop: 24,
+  },
+  contractFooter: {
+    position: 'absolute',
+    left: 20,
+    right: 20,
+    bottom: 72,
+    alignItems: 'center',
+  },
+  contractButtonNarrow: {
+    flex: undefined,
+    width: '60%',
+    alignSelf: 'center',
   },
   contractButton: {
     flex: 1,
