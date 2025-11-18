@@ -53,6 +53,9 @@ type ConversationContext = {
   postCaption?: string | null;
 };
 
+type ContractStatus = 'PENDING' | 'ACCEPTED' | 'DECLINED';
+type ContractStatusLabel = 'AGUARDANDO_RESPOSTA' | 'EM_ANDAMENTO' | 'NEGOCIACAO_RECUSADA';
+
 type ApiContract = {
   id: string;
   conversationId: string;
@@ -65,6 +68,7 @@ type ApiContract = {
   workAddress: string;
   description?: string | null;
   status: 'PENDING' | 'ACCEPTED' | 'DECLINED';
+  statusLabel?: ContractStatusLabel | string | null;
   sender?: {
     id: string;
     name?: string | null;
@@ -91,8 +95,6 @@ type ConversationsListResponse = {
 };
 
 type Message = { id: string; text: string; isMine: boolean };
-
-type ContractStatus = 'PENDING' | 'ACCEPTED' | 'DECLINED';
 
 type ContractForm = {
   workDate: string;
@@ -171,6 +173,76 @@ const formatWorkTimeOnly = (value?: string | null) => {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return 'HorÃ¡rio invÃ¡lido';
   return date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+};
+
+const CONTRACT_LABEL_TO_STATUS: Record<ContractStatusLabel, ContractStatus> = {
+  AGUARDANDO_RESPOSTA: 'PENDING',
+  EM_ANDAMENTO: 'ACCEPTED',
+  NEGOCIACAO_RECUSADA: 'DECLINED',
+};
+
+const normalizeContractStatusFromLabel = (value?: string | null): ContractStatus | null => {
+  if (!value) return null;
+  const normalized = value.toString().trim().toUpperCase();
+  if (!normalized) return null;
+  if (normalized in CONTRACT_LABEL_TO_STATUS) {
+    return CONTRACT_LABEL_TO_STATUS[normalized as ContractStatusLabel];
+  }
+  if (normalized.includes('AGUARD') || normalized.includes('RESP') || normalized.includes('PEND')) {
+    return 'PENDING';
+  }
+  if (
+    normalized.includes('ANDAMENTO') ||
+    normalized.includes('ACEIT') ||
+    normalized.includes('ACCEPT') ||
+    normalized.includes('PROGRESS')
+  ) {
+    return 'ACCEPTED';
+  }
+  if (normalized.includes('RECUS') || normalized.includes('DECLIN')) {
+    return 'DECLINED';
+  }
+  return null;
+};
+
+const deriveContractStatusFromContract = (contract?: ApiContract | null): ContractStatus | 'NONE' => {
+  const byLabel = normalizeContractStatusFromLabel(contract?.statusLabel);
+  if (byLabel) return byLabel;
+  const fallback = normalizeContractStatusFromLabel(contract?.status ?? null);
+  if (fallback) return fallback;
+  return contract?.status ?? 'NONE';
+};
+
+const getNegotiationIdFromContract = (contract?: ApiContract | null): string | null => {
+  if (!contract) return null;
+  const ids = [contract.negotiationId, contract.negotiation?.id];
+  for (const raw of ids) {
+    if (raw === undefined || raw === null) continue;
+    const normalized = String(raw).trim();
+    if (normalized.length > 0) {
+      return normalized;
+    }
+  }
+  return null;
+};
+
+const normalizeContractPayload = (
+  contract?: ApiContract | null,
+  fallbackLabel?: ContractStatusLabel
+): ApiContract | null => {
+  if (!contract) return null;
+  const rawLabel = typeof contract.statusLabel === 'string' ? contract.statusLabel.trim() : '';
+  const rawStatus = typeof contract.status === 'string' ? contract.status.trim() : '';
+  const resolvedLabel = rawLabel || fallbackLabel || rawStatus || null;
+  const normalizedStatus =
+    normalizeContractStatusFromLabel(resolvedLabel) ??
+    normalizeContractStatusFromLabel(rawStatus) ??
+    (rawStatus ? (rawStatus as ContractStatus) : null);
+  return {
+    ...contract,
+    ...(resolvedLabel ? { statusLabel: resolvedLabel } : {}),
+    ...(normalizedStatus ? { status: normalizedStatus } : {}),
+  };
 };
 
 const buildWorkDatePayload = (dateValue: string, timeValue: string) => {
@@ -282,6 +354,8 @@ export default function ConversationScreen() {
     message: '',
     isError: false,
   });
+  const contractStatus = useMemo<ContractStatus | 'NONE'>(() => deriveContractStatusFromContract(contractData), [contractData]);
+  const hasContract = Boolean(contractData);
 
   const closeContractModal = useCallback(() => {
     setContractModalVisible(false);
@@ -347,7 +421,8 @@ export default function ConversationScreen() {
       }
       try {
         const { data } = await api.get<{ success: boolean; contracts: ApiContract[] }>(`/contracts/${chatId}`);
-        const latest = Array.isArray(data?.contracts) ? data.contracts[0] ?? null : null;
+        const latestRaw = Array.isArray(data?.contracts) ? data.contracts[0] ?? null : null;
+        const latest = normalizeContractPayload(latestRaw);
         if (latest) {
           setContractData(latest);
           const negotiation = latest.negotiation;
@@ -478,12 +553,12 @@ export default function ConversationScreen() {
   useEffect(() => {
     if (!fromVagas) return; // só auto-abrir contrato quando vier de Vagas
     if (!isChef || !contractData) return;
-    if (contractData.status !== 'PENDING') return;
+    if (contractStatus !== 'PENDING') return;
     if (contractData.senderId === viewerId) return;
     if (lastAutoOpenContractId.current === contractData.id) return;
     lastAutoOpenContractId.current = contractData.id;
     setContractModalVisible(true);
-  }, [contractData, isChef, viewerId, fromVagas]);
+  }, [contractData, contractStatus, isChef, viewerId, fromVagas]);
 
   const preparedMessages = useMemo(() => {
     return [...messages]
@@ -568,24 +643,64 @@ export default function ConversationScreen() {
       });
       return;
     }
+    const normalizeString = (value?: string | null) => {
+      if (typeof value !== 'string') return null;
+      const trimmed = value.trim();
+      return trimmed.length > 0 ? trimmed : null;
+    };
+    const normalizeId = (value?: string | number | null) => {
+      if (value === undefined || value === null) return null;
+      const trimmed = String(value).trim();
+      return trimmed.length > 0 ? trimmed : null;
+    };
+    const resolvedNegotiationId =
+      normalizeId(conversationContext?.negotiationId) ??
+      normalizeId(contractData?.negotiationId) ??
+      normalizeId(contractData?.negotiation?.id);
+    const resolvedPostId =
+      normalizeId(conversationContext?.postId) ??
+      normalizeId(contractData?.postId) ??
+      normalizeId(contractData?.negotiation?.postId);
+    const resolvedRole =
+      normalizeString(conversationContext?.role) ??
+      normalizeString(contractData?.role) ??
+      normalizeString(contractData?.negotiation?.role);
+    const resolvedInterest =
+      normalizeString(conversationContext?.interest) ??
+      normalizeString(contractData?.interest) ??
+      normalizeString(contractData?.negotiation?.interest);
+    const contractPayload: Record<string, any> = {
+      conversationId: chatId,
+      workDate: workDatePayload,
+      workAddress: trimmedAddress,
+      description: trimmedDescription,
+    };
+    if (resolvedNegotiationId) {
+      contractPayload.negotiationId = resolvedNegotiationId;
+    }
+    if (resolvedPostId) {
+      contractPayload.postId = resolvedPostId;
+    }
+    if (resolvedRole) {
+      contractPayload.role = resolvedRole;
+    }
+    if (resolvedInterest) {
+      contractPayload.interest = resolvedInterest;
+    }
     setContractActionLoading(true);
     try {
-      const { data } = await api.post<ContractMutationResponse>('/contracts', {
-        conversationId: chatId,
-        workDate: workDatePayload,
-        workAddress: trimmedAddress,
-        description: trimmedDescription,
-      });
+      const { data } = await api.post<ContractMutationResponse>('/contracts', contractPayload);
       if (data?.success && data.contract) {
-        const contract = data.contract;
-        setContractData(contract);
-        const negotiation = contract.negotiation;
+        const normalizedContract = normalizeContractPayload(data.contract, 'AGUARDANDO_RESPOSTA');
+        setContractData(normalizedContract);
+        const source = normalizedContract ?? data.contract;
+        const negotiation = source?.negotiation;
         setConversationContext((prev) =>
           mergeContext(prev, {
-            negotiationId: negotiation?.id ?? contract.negotiationId ?? null,
-            postId: negotiation?.postId ?? contract.postId ?? null,
-            role: negotiation?.role ?? contract.role ?? null,
-            interest: negotiation?.interest ?? contract.interest ?? null,
+            negotiationId: negotiation?.id ?? source?.negotiationId ?? null,
+            postId: negotiation?.postId ?? source?.postId ?? null,
+            role: negotiation?.role ?? source?.role ?? null,
+            interest: negotiation?.interest ?? source?.interest ?? null,
             postCaption: negotiation?.postCaption ?? negotiation?.post?.caption ?? null,
           })
         );
@@ -619,7 +734,10 @@ export default function ConversationScreen() {
         }
       );
       if (data?.success && data.contract) {
-        setContractData(data.contract);
+        const fallbackLabel: ContractStatusLabel =
+          decision === 'accept' ? 'EM_ANDAMENTO' : 'NEGOCIACAO_RECUSADA';
+        const normalizedContract = normalizeContractPayload(data.contract, fallbackLabel);
+        setContractData(normalizedContract);
         closeContractModal();
         setAlertModal({
           visible: true,
@@ -627,6 +745,20 @@ export default function ConversationScreen() {
           message: '',
           isError: decision === 'decline'
         });
+        const negotiationId =
+          getNegotiationIdFromContract(normalizedContract) ?? getNegotiationIdFromContract(contractData);
+        if (decision === 'accept') {
+          DeviceEventEmitter.emit('negotiations:contractAccepted', {
+            negotiationId: negotiationId ?? undefined,
+            statusLabel:
+              normalizedContract?.statusLabel ??
+              normalizedContract?.status ??
+              fallbackLabel,
+            status: normalizedContract?.status ?? undefined,
+            contractId: normalizedContract?.id ?? data.contract.id,
+          });
+        }
+        DeviceEventEmitter.emit('negotiations:reload');
       }
     } catch (error) {
       
@@ -647,8 +779,6 @@ export default function ConversationScreen() {
     setContractModalVisible(true);
   }, [contractData, fetchLatestContract, isChef, fromVagas]);
 
-  const contractStatus: ContractStatus | 'NONE' = contractData?.status || 'NONE';
-  const hasContract = Boolean(contractData);
   const isContractFormValid = useMemo(() => {
     const rawDate = contractForm.workDate.trim();
     const rawTime = contractForm.workTime.trim();

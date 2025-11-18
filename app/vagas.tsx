@@ -35,6 +35,7 @@ type NegotiationItem = {
   id?: string | number | null;
   postId?: string | number | null;
   status?: string | null;
+  contractStatus?: string | null;
   role?: string | null;
   interest?: string | null;
   caption?: string | null;
@@ -53,6 +54,10 @@ type NegotiationItem = {
     role?: string | null;
     interest?: string | null;
   } | null;
+  contract?: {
+    id?: string | number | null;
+    status?: string | null;
+  } | null;
 };
 
 type NegotiationsResponse = {
@@ -65,6 +70,7 @@ type InterestCard = {
   postId: string;
   conversationId?: string | null;
   contractId?: string | null;
+  contractStatus?: string | null;
   userId: string | number | null | undefined;
   userName: string;
   userType?: string | null;
@@ -214,6 +220,9 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
       normalized.includes('PROGRESS') ||
       normalized.includes('ONGOING') ||
       normalized.includes('ACCEPT') ||
+      normalized.includes('ACEIT') ||
+      normalized.includes('CONTRACT') ||
+      normalized.includes('CONTRAT') ||
       normalized.includes('NEGOTI') ||
       normalized.includes('NEGOCI') ||
       normalized.includes('ANDAMENTO') ||
@@ -247,8 +256,19 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
         }
       };
 
-      const status = typeof negotiation.status === 'string' ? negotiation.status : null;
-      const category = deriveCategoryFromStatus(status);
+      const normalizeStatusValue = (value?: string | null) => {
+        if (typeof value !== 'string') return null;
+        const trimmed = value.trim();
+        return trimmed.length > 0 ? trimmed : null;
+      };
+      const statusFromNegotiation = normalizeStatusValue(negotiation.status);
+      const statusFromContract = normalizeStatusValue(
+        (negotiation as any)?.contractStatus ?? (negotiation as any)?.contract?.status
+      );
+      const mergedStatus = statusFromNegotiation ?? statusFromContract;
+      const category =
+        deriveCategoryFromStatus(mergedStatus ?? undefined) ??
+        deriveCategoryFromStatus(statusFromContract ?? undefined);
       if (!category) {
         return null;
       }
@@ -345,6 +365,7 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
         postId,
         conversationId: negotiation.conversationId ? String(negotiation.conversationId) : null,
         contractId: negotiation.contractId ? String(negotiation.contractId) : null,
+        contractStatus: statusFromContract,
         userId: postOwnerId ?? targetUserId,
         userName: postOwnerName ?? targetName,
         userType: postOwnerType ?? targetUserType,
@@ -354,8 +375,8 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
         timestamp,
         role: negotiation.role ?? negotiation.post?.role ?? null,
         interestTag: negotiation.interest ?? negotiation.post?.interest ?? null,
-        status,
-        statusRaw: status,
+        status: mergedStatus ?? statusFromNegotiation ?? statusFromContract,
+        statusRaw: mergedStatus ?? statusFromNegotiation ?? statusFromContract,
         viewerRole,
         hasReviewed,
         counterpartReviewed,
@@ -451,7 +472,20 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
 
         router.push({
           pathname: '/chat/[id]',
-          params: { id: conversationId, name: targetName, fromVagas: '1' },
+          params: {
+            id: conversationId,
+            name: targetName,
+            fromVagas: '1',
+            context: encodeURIComponent(
+              JSON.stringify({
+                negotiationId: interest.negotiationId ?? null,
+                postId: interest.postId ?? null,
+                role: interest.role ?? null,
+                interest: interest.interestTag ?? null,
+                postCaption: interest.caption ?? null,
+              })
+            ),
+          },
         });
       } catch (error) {
         Alert.alert('Erro', 'Não foi possível abrir o chat. Tente novamente em instantes.');
@@ -590,6 +624,61 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
       sub.remove();
     };
   }, [fetchNegotiations]);
+
+  useEffect(() => {
+    const sub = DeviceEventEmitter.addListener(
+      'negotiations:contractAccepted',
+      (
+        payload?: {
+          negotiationId?: string | number | null;
+          statusLabel?: string | null;
+          status?: string | null;
+          contractId?: string | number | null;
+        }
+      ) => {
+        const negotiationId =
+          payload?.negotiationId !== undefined && payload?.negotiationId !== null
+            ? String(payload.negotiationId)
+            : null;
+        if (!negotiationId) return;
+        const normalizedStatus =
+          (typeof payload?.statusLabel === 'string' && payload.statusLabel.trim().length > 0
+            ? payload.statusLabel.trim()
+            : null) ||
+          (typeof payload?.status === 'string' && payload.status.trim().length > 0
+            ? payload.status.trim()
+            : null) ||
+          'EM_ANDAMENTO';
+        const contractId =
+          payload?.contractId !== undefined && payload?.contractId !== null
+            ? String(payload.contractId)
+            : null;
+        setInterests((prev) => {
+          let changed = false;
+          const updated = prev.map((card) => {
+            if (card.negotiationId !== negotiationId) {
+              return card;
+            }
+            changed = true;
+            const nextCategory: InterestCategory = 'Em andamento';
+            const nextCanReview = nextCategory === 'Em andamento' && !card.hasReviewed && card.viewerRole !== 'guest';
+            return {
+              ...card,
+              category: nextCategory,
+              status: normalizedStatus,
+              statusRaw: normalizedStatus,
+              contractId: contractId ?? card.contractId,
+              canReview: nextCanReview,
+            };
+          });
+          return changed ? updated : prev;
+        });
+      }
+    );
+    return () => {
+      sub.remove();
+    };
+  }, []);
 
   // Atualiza animação quando troca a seleção
   useEffect(() => {
