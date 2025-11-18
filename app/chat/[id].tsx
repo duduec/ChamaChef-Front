@@ -843,14 +843,24 @@ export default function ConversationScreen() {
                         />
 
                         <Text style={styles.contractSectionLabel}>Descricao</Text>
-                        <TextInput
-                          style={[styles.contractInput, { height: 100 }]}
-                          placeholder="Detalhes adicionais"
-                          placeholderTextColor="#8A8A8A"
-                          value={contractForm.description}
-                          onChangeText={(text) => setContractForm((prev) => ({ ...prev, description: text }))}
-                          multiline
-                        />
+                        <View style={styles.contractInputWrapper}>
+                          <TextInput
+                            style={[styles.contractInput, styles.contractInputMultiline]}
+                            placeholder="Detalhes adicionais"
+                            placeholderTextColor="#8A8A8A"
+                            value={contractForm.description}
+                            onChangeText={(text) => {
+                              const limited = text.slice(0, 150);
+                              setContractForm((prev) => ({ ...prev, description: limited }));
+                            }}
+                            maxLength={150}
+                            multiline
+                          />
+                          <Text style={[
+                            styles.contractCharCounterInInput,
+                            contractForm.description.length >= 150 && { color: '#E76F51' }
+                          ]}>{contractForm.description.length}/150</Text>
+                        </View>
                         {/* Removed the internal button and added footer below */}
                       </>
                     ) : hasContract ? (
@@ -1218,6 +1228,28 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     marginTop: 8,
     backgroundColor: '#262626',
+  },
+  contractCharCounter: {
+    color: '#B0B0B0',
+    fontSize: 12,
+    textAlign: 'right',
+    marginTop: 6,
+  },
+  contractInputWrapper: {
+    position: 'relative',
+    width: '100%',
+    marginTop: 8,
+  },
+  contractInputMultiline: {
+    height: 100,
+    paddingBottom: 28,
+  },
+  contractCharCounterInInput: {
+    position: 'absolute',
+    right: 12,
+    bottom: 8,
+    fontSize: 12,
+    color: '#B0B0B0',
   },
 });
 
