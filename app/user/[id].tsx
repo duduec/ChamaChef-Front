@@ -73,6 +73,7 @@ type UserReview = {
 type Status = 'idle' | 'loading' | 'success' | 'error';
 
 const MIN_HEADER_HEIGHT = 180;
+const POSTS_POLL_INTERVAL_MS = 10000; // 10s
 
 const deriveRoleInterestFromSource = (source?: Partial<RemoteProfile> | null) => {
   let role = normalizeRoleTagValue((source as any)?.role ?? (source as any)?.roleTag) ?? null;
@@ -221,6 +222,7 @@ export default function PublicProfileScreen() {
   const [recentModalVisible, setRecentModalVisible] = useState(false);
   const [chatText, setChatText] = useState('');
   const chatSendAnim = useRef(new Animated.Value(0)).current;
+  const pollingInFlightRef = useRef(false);
 
   const formatCityDisplay = (value?: string | null) => {
     if (!value) return '';
@@ -319,7 +321,17 @@ export default function PublicProfileScreen() {
         const normalizedUserId = String(userId);
         const filteredPosts = Array.isArray(remotePosts)
           ? remotePosts.filter((post: any) => {
-              const ownerId = post?.user?.id ?? post?.userId ?? null;
+              // Extrai ownerId de vários formatos possíveis
+              let ownerId: any = null;
+              const u = post?.user;
+              if (u && typeof u === 'object') {
+                ownerId = u.id ?? u._id ?? u.userId ?? u.uid ?? null;
+              } else if (typeof u === 'string' || typeof u === 'number') {
+                ownerId = u;
+              }
+              if (ownerId == null) {
+                ownerId = post?.userId ?? post?.ownerId ?? post?.authorId ?? post?.createdBy ?? null;
+              }
               return ownerId != null && String(ownerId) === normalizedUserId;
             })
           : [];
@@ -363,6 +375,65 @@ export default function PublicProfileScreen() {
     if (!userId) return;
     fetchProfile('initial');
   }, [fetchProfile, userId]);
+
+  // Atualização silenciosa apenas dos posts (polling)
+  const refreshPostsOnly = useCallback(async () => {
+    if (!userId) return;
+    try {
+      const postsConfig = authHeaders
+        ? { headers: authHeaders, params: { limit: 12, userId } }
+        : { params: { limit: 12, userId } };
+
+      const postsResponse = await api.get(`/posts`, postsConfig);
+      const remotePosts =
+        postsResponse.data?.results ??
+        postsResponse.data?.posts ??
+        postsResponse.data ??
+        [];
+      const normalizedUserId = String(userId);
+      const filteredPosts = Array.isArray(remotePosts)
+        ? remotePosts.filter((post: any) => {
+            let ownerId: any = null;
+            const u = post?.user;
+            if (u && typeof u === 'object') {
+              ownerId = u.id ?? u._id ?? u.userId ?? u.uid ?? null;
+            } else if (typeof u === 'string' || typeof u === 'number') {
+              ownerId = u;
+            }
+            if (ownerId == null) {
+              ownerId = post?.userId ?? post?.ownerId ?? post?.authorId ?? post?.createdBy ?? null;
+            }
+            return ownerId != null && String(ownerId) === normalizedUserId;
+          })
+        : [];
+
+      setPosts(filteredPosts);
+    } catch (_err) {
+      // silencioso no polling
+    }
+  }, [authHeaders, userId]);
+
+  // Inicia/limpa o polling de posts
+  useEffect(() => {
+    if (!userId) return;
+    let intervalId: ReturnType<typeof setInterval> | null = null;
+
+    const tick = () => {
+      if (pollingInFlightRef.current) return;
+      pollingInFlightRef.current = true;
+      refreshPostsOnly().finally(() => {
+        pollingInFlightRef.current = false;
+      });
+    };
+
+    intervalId = setInterval(tick, POSTS_POLL_INTERVAL_MS);
+    // dispara uma verificação logo após montar
+    tick();
+
+    return () => {
+      if (intervalId) clearInterval(intervalId);
+    };
+  }, [refreshPostsOnly, userId]);
 
   const handleBack = () => {
     if (router.canGoBack()) {
@@ -449,6 +520,13 @@ export default function PublicProfileScreen() {
         </View>
       </View>
 
+      {/* Legenda acima da imagem quando ambos existem */}
+      {!!post.caption && !!post.imageUrl && (
+        <Text style={[styles.postContent, { marginBottom: 12, marginTop: 0 }]}>
+          {post.caption}
+        </Text>
+      )}
+
       {/* Legenda somente texto (sem imagem) */}
       {!!post.caption && !post.imageUrl && (
         <Text style={[styles.postContent, { marginBottom: 12, marginTop: 0 }]}>
@@ -461,17 +539,9 @@ export default function PublicProfileScreen() {
         <Image
           source={{ uri: resolveMediaUrl(post.imageUrl) }}
           resizeMode="cover"
-          style={[styles.postImage, { marginTop: 0, marginBottom: post.caption ? 12 : 0 }]}
+          style={[styles.postImage, { marginTop: 0, marginBottom: 0 }]}
         />
       ) : null}
-
-      {/* Legenda após a imagem (com nome em negrito) */}
-      {!!post.caption && post.imageUrl && (
-        <Text style={[styles.postContent, { marginBottom: 12, marginTop: 0 }]}>
-          <Text style={{ fontWeight: 'bold' }}>{profile?.name ?? 'Usuário ChamaChef'}</Text>
-          <Text> {post.caption}</Text>
-        </Text>
-      )}
     </View>
   );
 

@@ -1,25 +1,25 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-	ActivityIndicator,
-	ActionSheetIOS,
-	Alert,
-	Easing,
-	Image,
-	InteractionManager,
-	KeyboardAvoidingView,
-	Modal,
-	Platform,
-	Animated as RNAnimated,
-	SafeAreaView,
-	ScrollView,
-	StyleSheet,
-	Text,
-	TextInput,
-	TouchableOpacity,
-	View,
+    ActionSheetIOS,
+    ActivityIndicator,
+    Alert,
+    Easing,
+    Image,
+    InteractionManager,
+    KeyboardAvoidingView,
+    Modal,
+    Platform,
+    Animated as RNAnimated,
+    SafeAreaView,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
 } from 'react-native';
 import type { AuthUser } from '../../contexts/AuthContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -126,6 +126,8 @@ export default function ProfileScreen() {
 	const [reviews, setReviews] = useState<UserReview[]>([]);
 	const [reviewsLoading, setReviewsLoading] = useState(false);
 	const [reviewsError, setReviewsError] = useState<string | null>(null);
+	const myPostsPollingInFlightRef = useRef(false);
+	const MYPOSTS_POLL_INTERVAL_MS = 10000; // 10s
 	const latestReview = !reviewsError && reviews.length > 0 ? reviews[0] : null;
 	const recentHighlightState = useMemo(() => {
 		if (reviewsError) {
@@ -343,7 +345,16 @@ export default function ProfileScreen() {
 			const remotePosts = r.data?.results ?? r.data?.posts ?? r.data ?? [];
 			const filteredPosts = Array.isArray(remotePosts)
 				? remotePosts.filter((post: any) => {
-						const ownerId = post?.user?.id ?? post?.userId ?? null;
+						let ownerId: any = null;
+						const u = post?.user;
+						if (u && typeof u === 'object') {
+							ownerId = u.id ?? u._id ?? u.userId ?? u.uid ?? null;
+						} else if (typeof u === 'string' || typeof u === 'number') {
+							ownerId = u;
+						}
+						if (ownerId == null) {
+							ownerId = post?.userId ?? post?.ownerId ?? post?.authorId ?? post?.createdBy ?? null;
+						}
 						return ownerId != null && String(ownerId) === normalizedUserId;
 				  })
 				: [];
@@ -362,6 +373,29 @@ export default function ProfileScreen() {
 	useEffect(() => {
 		fetchMyPosts();
 	}, [fetchMyPosts]);
+
+	// Polling leve para atualizar minhas publicações automaticamente
+	useEffect(() => {
+		const userId = user?.id;
+		if (!userId) return;
+		let intervalId: ReturnType<typeof setInterval> | null = null;
+
+		const tick = () => {
+			if (myPostsPollingInFlightRef.current) return;
+			myPostsPollingInFlightRef.current = true;
+			fetchMyPosts().finally(() => {
+				myPostsPollingInFlightRef.current = false;
+			});
+		};
+
+		intervalId = setInterval(tick, MYPOSTS_POLL_INTERVAL_MS);
+		// dispara uma verificação imediata
+		tick();
+
+		return () => {
+			if (intervalId) clearInterval(intervalId);
+		};
+	}, [user?.id, fetchMyPosts]);
 
 	if (isGuest) {
 		return (
@@ -945,18 +979,17 @@ export default function ProfileScreen() {
 										</Text>
 									)}
 
-									{/* Imagem (quando existir) */}
-									{p.imageUrl ? (
-										<Image source={{ uri: resolveMediaUrl(p.imageUrl) }} resizeMode="cover" style={[styles.postImage, { marginTop: 0, marginBottom: p.caption ? 12 : 0 }]} />
-									) : null}
-
-									{/* Legenda após a imagem (com nome em negrito) */}
-									{!!p.caption && p.imageUrl && (
-										<Text style={[styles.postContent, { marginBottom: 12, marginTop: 0 }]}>
-											<Text style={{ fontWeight: 'bold' }}>{nameToShow}</Text>
-											<Text> {p.caption}</Text>
+									{/* Legenda acima da imagem quando ambos existem */}
+									{!!p.caption && !!p.imageUrl && (
+										<Text style={[styles.postContent, { marginBottom: 12, marginTop: 0 }]}> 
+											{p.caption}
 										</Text>
 									)}
+
+									{/* Imagem (quando existir) */}
+									{p.imageUrl ? (
+										<Image source={{ uri: resolveMediaUrl(p.imageUrl) }} resizeMode="cover" style={[styles.postImage, { marginTop: 0, marginBottom: 0 }]} />
+									) : null}
 								</View>
 							);
 						})}
