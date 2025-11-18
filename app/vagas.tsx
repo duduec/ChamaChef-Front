@@ -8,7 +8,6 @@ import {
   Animated,
   DeviceEventEmitter,
   Dimensions,
-  Image,
   Modal,
   Pressable,
   RefreshControl,
@@ -17,7 +16,7 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
-  View,
+  View
 } from 'react-native';
 import { useAuth } from '../contexts/AuthContext';
 import { api, apiBaseUrl } from '../services/api';
@@ -113,6 +112,10 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
   const router = useRouter();
   const { user }: any = useAuth();
   const [interests, setInterests] = useState<InterestCard[]>([]);
+  const [avatarsByUser, setAvatarsByUser] = useState<Record<string, string>>({});
+  const avatarFetchInFlight = useRef<Record<string, boolean>>({});
+  const [avatarsByPost, setAvatarsByPost] = useState<Record<string, string>>({});
+  const postFetchInFlight = useRef<Record<string, boolean>>({});
   const [loadingNegotiations, setLoadingNegotiations] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [negotiationsError, setNegotiationsError] = useState<string | null>(null);
@@ -125,6 +128,13 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
   const submitAnim = useRef(new Animated.Value(0)).current;
   const [showSubmit, setShowSubmit] = useState(false);
   const canSubmit = !!(selectedPayment && rating > 0);
+
+  const normalizeAvatarUrl = useCallback((raw?: string | null) => {
+    if (!raw) return null;
+    const s = String(raw).trim();
+    if (!s) return null;
+    return s.startsWith('http') ? s : `${apiBaseUrl}${s[0] === '/' ? '' : '/'}${s}`;
+  }, []);
 
   useEffect(() => {
     if (canSubmit) {
@@ -180,7 +190,7 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
     Object.fromEntries([1, 2, 3, 4, 5].map((i) => [i, new Animated.Value(1)])) as Record<number, Animated.Value>
   );
 
-  const viewerId = user?.id != null ? String(user.id) : null;
+  const viewerId = user?.id != null ? String(user.id).trim() : null;
   const normalizedUserType = (user?.userType || '').toString().trim().toLowerCase();
 
   const deriveCategoryFromStatus = useCallback((status?: string | null): InterestCategory | null => {
@@ -230,7 +240,8 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
       const normalizeId = (value?: string | number | null) => {
         if (value === undefined || value === null) return null;
         try {
-          return String(value);
+          const s = String(value).trim();
+          return s.length > 0 ? s : null;
         } catch {
           return null;
         }
@@ -274,45 +285,71 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
             : !!(negotiation.reviewedByChef && negotiation.reviewedByPublisher);
       const canReview = category === 'Em andamento' && !hasReviewed && viewerRole !== 'guest';
 
-      let counterpart: NegotiationUser | null = null;
-      if (viewerId && chefId && viewerId === chefId) {
-        counterpart = publisher;
-      } else if (viewerId && publisherId && viewerId === publisherId) {
-        counterpart = chef;
-      } else if (normalizedUserType === 'chef') {
-        counterpart = publisher ?? chef;
-      } else if (normalizedUserType === 'contratante' || normalizedUserType === 'estabelecimento') {
-        counterpart = chef ?? publisher;
-      } else {
-        counterpart = chef ?? publisher;
+      // Escolha direta do alvo: se o viewer é chef -> publisher, se viewer é publisher -> chef
+      // Caso não identifique por ID, cai na heurística pelo tipo do usuário
+      const targetUser: NegotiationUser | null = viewerIsChef
+        ? (publisher ?? null)
+        : viewerIsPublisher
+          ? (chef ?? null)
+          : (normalizedUserType === 'chef'
+              ? (publisher ?? chef ?? null)
+              : (normalizedUserType === 'contratante' || normalizedUserType === 'estabelecimento'
+                  ? (chef ?? publisher ?? null)
+                  : (publisher ?? chef ?? null)));
+
+      const targetUserId = normalizeId(targetUser?.id);
+      const targetName = (targetUser?.name || 'Usuário');
+      const targetUserType = targetUser?.userType ?? null;
+      const targetCity = targetUser?.city ?? null;
+      // Escolha mais robusta da foto do alvo: tenta no usuário alvo, depois no post (publisher/user), e variações de nome de campo
+      const rawCandidates: Array<string | null | undefined> = [
+        (targetUser as any)?.profilePicture,
+        (targetUser as any)?.profile_picture,
+        (targetUser as any)?.avatar,
+        (targetUser as any)?.avatarUrl,
+        (negotiation as any)?.post?.publisher?.profilePicture,
+        (negotiation as any)?.post?.publisher?.profile_picture,
+        (negotiation as any)?.post?.publisher?.avatar,
+        (negotiation as any)?.post?.publisher?.avatarUrl,
+        (negotiation as any)?.post?.user?.profilePicture,
+        (negotiation as any)?.post?.user?.profile_picture,
+        (negotiation as any)?.post?.user?.avatar,
+        (negotiation as any)?.post?.user?.avatarUrl,
+      ];
+      const targetPicture = rawCandidates.find((v) => typeof v === 'string' && v.trim().length > 0) ?? null;
+
+      // Preferir SEMPRE o dono do post (quem você clicou no fogo)
+      const postOwner: any = (negotiation as any)?.post?.publisher ?? (negotiation as any)?.post?.user ?? null;
+      const postOwnerId = normalizeId(postOwner?.id);
+      const postOwnerName = (postOwner?.name || null);
+      const postOwnerType = (postOwner?.userType || null);
+      const postOwnerPicCandidates: Array<string | null | undefined> = [
+        postOwner?.profilePicture,
+        postOwner?.profile_picture,
+        postOwner?.avatar,
+        postOwner?.avatarUrl,
+      ];
+      const postOwnerPicture = postOwnerPicCandidates.find((v) => typeof v === 'string' && v.trim().length > 0) ?? null;
+
+      if (__DEV__) {
+        try {
+          // Log concentrado para rastrear de onde vem a foto
+          const candidateList = rawCandidates.filter((v) => typeof v === 'string' && (v as string).trim().length > 0);
+          console.log('[VAGAS] avatar debug', {
+            negotiationId,
+            viewerId,
+            viewerRole,
+            chef: { id: chefId, name: chef?.name, pic: chef?.profilePicture },
+            publisher: { id: publisherId, name: publisher?.name, pic: publisher?.profilePicture },
+            target: { id: targetUserId, name: targetName, type: targetUserType },
+            pictureChosen: targetPicture,
+            candidates: candidateList,
+          });
+          if (!targetPicture) {
+            console.log('[VAGAS] avatar missing -> usando placeholder 3D conforme tipo');
+          }
+        } catch {}
       }
-
-      const fallbackUserId =
-        counterpart?.id ??
-        (viewerId && chefId === viewerId ? publisherId : chefId) ??
-        publisherId ??
-        chefId ??
-        null;
-
-      const nameCandidates = [
-        counterpart?.name,
-        viewerId && chefId === viewerId ? publisher?.name : null,
-        viewerId && publisherId === viewerId ? chef?.name : null,
-        chef?.name,
-        publisher?.name,
-      ].filter(Boolean) as string[];
-      const fallbackName = nameCandidates[0] ?? 'Usuário';
-
-      const fallbackUserType =
-        counterpart?.userType ??
-        (viewerId && chefId === viewerId ? publisher?.userType : null) ??
-        (viewerId && publisherId === viewerId ? chef?.userType : null) ??
-        chef?.userType ??
-        publisher?.userType ??
-        null;
-
-      const fallbackCity = counterpart?.city ?? chef?.city ?? publisher?.city ?? null;
-      const fallbackPicture = counterpart?.profilePicture ?? chef?.profilePicture ?? publisher?.profilePicture ?? null;
       const timestamp = negotiation.updatedAt ?? negotiation.createdAt ?? new Date().toISOString();
 
       return {
@@ -320,11 +357,11 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
         postId,
         conversationId: negotiation.conversationId ? String(negotiation.conversationId) : null,
         contractId: negotiation.contractId ? String(negotiation.contractId) : null,
-        userId: fallbackUserId,
-        userName: fallbackName,
-        userType: fallbackUserType,
-        city: fallbackCity,
-        profilePicture: fallbackPicture,
+        userId: postOwnerId ?? targetUserId,
+        userName: postOwnerName ?? targetName,
+        userType: postOwnerType ?? targetUserType,
+        city: targetCity,
+        profilePicture: postOwnerPicture ?? targetPicture,
         caption: negotiation.postCaption ?? negotiation.caption ?? negotiation.post?.caption ?? null,
         timestamp,
         role: negotiation.role ?? negotiation.post?.role ?? null,
@@ -455,6 +492,98 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
   useEffect(() => {
     fetchNegotiations();
   }, [fetchNegotiations]);
+
+  // Busca avatar do usuário alvo quando o card não trouxe foto
+  useEffect(() => {
+    interests.forEach((i) => {
+      const uid = i?.userId != null ? String(i.userId) : null;
+      if (!uid) return;
+      const already = avatarsByUser[uid];
+      if ((i.profilePicture && String(i.profilePicture).trim() !== '') || already) return;
+      if (avatarFetchInFlight.current[uid]) return;
+      avatarFetchInFlight.current[uid] = true;
+      (async () => {
+        try {
+          const { data } = await api.get(`/users/${uid}`);
+          const cands = [
+            data?.profilePicture,
+            data?.profile_picture,
+            data?.avatar,
+            data?.avatarUrl,
+            data?.picture,
+            data?.pictureUrl,
+            data?.photo,
+            data?.photoUrl,
+            data?.image,
+            data?.imageUrl,
+          ];
+          const raw = cands.find((v: any) => typeof v === 'string' && v.trim().length > 0) ?? null;
+          const normalized = normalizeAvatarUrl(raw);
+          if (__DEV__) {
+            console.log('[VAGAS] fetched user avatar', { uid, raw, normalized });
+          }
+          if (normalized) {
+            setAvatarsByUser((prev) => ({ ...prev, [uid]: normalized }));
+          }
+        } catch (e) {
+          if (__DEV__) {
+            console.log('[VAGAS] error fetching user avatar', { uid, error: (e as any)?.response?.data || String(e) });
+          }
+        } finally {
+          avatarFetchInFlight.current[uid] = false;
+        }
+      })();
+    });
+  }, [interests, avatarsByUser, normalizeAvatarUrl]);
+
+  // Busca avatar via post quando nem o card nem o usuário possuem imagem
+  useEffect(() => {
+    interests.forEach((i) => {
+      const uid = i?.userId != null ? String(i.userId) : null;
+      const pid = i?.postId != null ? String(i.postId) : null;
+      if (!pid) return;
+      const hasUserAvatar = uid && avatarsByUser[uid];
+      const hasPostAvatar = avatarsByPost[pid];
+      if ((i.profilePicture && String(i.profilePicture).trim() !== '') || hasUserAvatar || hasPostAvatar) return;
+      if (postFetchInFlight.current[pid]) return;
+      postFetchInFlight.current[pid] = true;
+      (async () => {
+        try {
+          const { data } = await api.get(`/posts/${pid}`);
+          const post = data?.post ?? data?.data ?? data;
+          const owner = post?.publisher ?? post?.user ?? post?.owner ?? null;
+          const ownerId = owner?.id != null ? String(owner.id) : null;
+          const picCands = [
+            owner?.profilePicture,
+            owner?.profile_picture,
+            owner?.avatar,
+            owner?.avatarUrl,
+            post?.profilePicture,
+            post?.profile_picture,
+            post?.avatar,
+            post?.avatarUrl,
+          ];
+          const raw = picCands.find((v: any) => typeof v === 'string' && v.trim().length > 0) ?? null;
+          const normalized = normalizeAvatarUrl(raw);
+          if (__DEV__) {
+            console.log('[VAGAS] fetched post avatar', { pid, ownerId, raw, normalized });
+          }
+          if (normalized) {
+            setAvatarsByPost((prev) => ({ ...prev, [pid]: normalized }));
+            if (ownerId) {
+              setAvatarsByUser((prev) => ({ ...prev, [ownerId]: normalized }));
+            }
+          }
+        } catch (e) {
+          if (__DEV__) {
+            console.log('[VAGAS] error fetching post avatar', { pid, error: (e as any)?.response?.data || String(e) });
+          }
+        } finally {
+          postFetchInFlight.current[pid] = false;
+        }
+      })();
+    });
+  }, [interests, avatarsByUser, avatarsByPost, normalizeAvatarUrl]);
 
   useEffect(() => {
     const sub = DeviceEventEmitter.addListener('negotiations:reload', () => {
@@ -588,50 +717,7 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
             return (
             <View key={`${interest.negotiationId}-${index}`} style={styles.interestCard}>
               <View style={styles.cardHeader}>
-                {(() => {
-                  const rawUserType = (interest as any)?.userType ?? (interest as any)?.user?.userType ?? (interest as any)?.user?.type ?? '';
-                  const interestUserType = String(rawUserType || '').trim().toUpperCase();
-                  const ownerId = String((interest as any)?.userId ?? (interest as any)?.user?.id ?? '').trim();
-                  const ownerName = String((interest as any)?.userName ?? (interest as any)?.user?.name ?? '').trim();
-                  const currentId = user?.id != null ? String(user.id).trim() : '';
-                  const currentName = (user?.name || '').trim();
-                  const currentType = (user?.userType || '').toString().trim().toUpperCase();
-
-                  const isOwnById = ownerId !== '' && currentId !== '' && ownerId === currentId;
-                  const isOwnByName = ownerName !== '' && currentName !== '' && ownerName.toLowerCase() === currentName.toLowerCase();
-                  const isOwn = isOwnById || isOwnByName;
-
-                  const isEstab = interestUserType === 'ESTABELECIMENTO' || (!interestUserType && isOwn && currentType === 'ESTABELECIMENTO');
-                  const isContractor = interestUserType === 'CONTRATANTE' || (!interestUserType && isOwn && currentType === 'CONTRATANTE');
-
-                  const rawPic = (interest as any)?.profilePicture as string | null | undefined;
-                  const hasProfile = !!rawPic && rawPic.trim() !== '';
-                  if (hasProfile) {
-                    const uri = rawPic!.startsWith('http') ? rawPic! : `${apiBaseUrl}${rawPic}`;
-                    return (
-                      <Image
-                        source={{ uri }}
-                        style={[
-                          styles.avatar,
-                          isEstab && styles.estabAvatarAdjust,
-                          isContractor && styles.contractorAvatarAdjust,
-                        ]}
-                        resizeMode="cover"
-                      />
-                    );
-                  }
-                  return (
-                    <Image
-                      source={isEstab ? require('../assets/images/3DESTABELECIMENTO.png') : (isContractor ? require('../assets/images/3DMAO.png') : require('../assets/images/3DCCHEF.png'))}
-                      style={[
-                        styles.avatar,
-                        isEstab && styles.estabAvatarAdjust,
-                        isContractor && styles.contractorAvatarAdjust,
-                      ]}
-                      resizeMode="cover"
-                    />
-                  );
-                })()}
+                {/* Avatar removido conforme solicitado */}
                 <View style={styles.cardInfo}>
                   <Text style={styles.cardName}>{interest.userName}</Text>
                   <Text style={styles.cardDate}>{formatRelativeDate(interest.timestamp)}</Text>
@@ -887,15 +973,13 @@ const styles = StyleSheet.create({
   },
   placeholder: {
     marginTop: 24,
-    paddingVertical: 40,
-    borderRadius: 12,
-    backgroundColor: '#2A2A2A',
     alignItems: 'center',
     justifyContent: 'center',
   },
   placeholderText: {
     color: '#AFAFAF',
     fontSize: 14,
+    textAlign: 'center',
   },
   interestCard: {
     backgroundColor: '#2A2A2A',
