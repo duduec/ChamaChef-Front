@@ -229,6 +229,7 @@ export default function PublicProfileScreen() {
   const [recentModalVisible, setRecentModalVisible] = useState(false);
   const [chatText, setChatText] = useState('');
   const chatSendAnim = useRef(new Animated.Value(0)).current;
+  const [sendingChat, setSendingChat] = useState(false);
   const pollingInFlightRef = useRef(false);
 
   const formatCityDisplay = (value?: string | null) => {
@@ -552,6 +553,26 @@ export default function PublicProfileScreen() {
     </View>
   );
 
+  const handleSendProfileMessage = useCallback(async () => {
+    const trimmed = chatText.trim();
+    if (!trimmed || !userId || sendingChat) return;
+    try {
+      setSendingChat(true);
+      // 1) garantir conversa
+      const conversationId = await openOrCreateConversation(String(userId));
+      // 2) enviar mensagem
+      await api.post('/messages', { conversationId, content: trimmed });
+      setChatText('');
+      // 3) navegar para a conversa
+      const targetName = profile?.name || 'Conversa';
+      router.push({ pathname: '/chat/[id]', params: { id: conversationId, name: targetName } });
+    } catch (e) {
+      // fallback silencioso; poderia exibir um toast/alerta se preferir
+    } finally {
+      setSendingChat(false);
+    }
+  }, [chatText, profile?.name, router, sendingChat, userId]);
+
   if (!userId) {
     return (
       <SafeAreaView style={[styles.container, styles.centerContent]}>
@@ -735,8 +756,9 @@ export default function PublicProfileScreen() {
             placeholder="Envie uma mensagem..."
             placeholderTextColor="rgba(245,245,245,0.45)"
             returnKeyType="send"
+            editable={!sendingChat}
             onSubmitEditing={() => {
-              /* ação futura */
+              handleSendProfileMessage();
             }}
           />
           <Animated.View
@@ -755,14 +777,16 @@ export default function PublicProfileScreen() {
           >
             <TouchableOpacity
               style={styles.chatSendButton}
-              onPress={() => {
-                /* ação futura */
-              }}
+              onPress={handleSendProfileMessage}
               accessibilityRole="button"
               accessibilityLabel="Enviar mensagem"
               hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
             >
-              <Ionicons name="arrow-up" size={18} color="#fff" />
+              {sendingChat ? (
+                <ActivityIndicator size="small" color="#000" />
+              ) : (
+                <Ionicons name="arrow-up" size={18} color="#000" />
+              )}
             </TouchableOpacity>
           </Animated.View>
         </View>
@@ -844,6 +868,16 @@ export default function PublicProfileScreen() {
     </SafeAreaView>
   );
 }
+
+async function openOrCreateConversation(participantId: string) {
+  const { data } = await api.post('/conversations', { participantId });
+  const conversationId = data?.conversation?.id || data?.id || null;
+  if (!conversationId) {
+    throw new Error('Não foi possível criar a conversa.');
+  }
+  return String(conversationId);
+}
+
 
 function formatRelativeDate(isoDate: string) {
   const target = new Date(isoDate).getTime();
@@ -956,7 +990,10 @@ const styles = StyleSheet.create({
   },
   chatSendButton: {
     marginLeft: 8,
-    padding: 4,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
   },

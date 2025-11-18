@@ -1886,8 +1886,8 @@ useEffect(() => {
                         activeOpacity={isGuest ? 1 : 0.7}
                         disabled={isGuest || commentText.trim().length === 0}
                       >
-                        <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: '#E76F51', alignItems: 'center', justifyContent: 'center' }}>
-                          <Ionicons name="arrow-up" size={18} color="#fff" />
+                        <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
+                          <Ionicons name="arrow-up" size={18} color="#000" />
                         </View>
                       </TouchableOpacity>
                     </RNAnimated.View>

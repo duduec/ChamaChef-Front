@@ -477,6 +477,15 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
     setShowReviewModal(true);
   }, []);
 
+  const handleOpenProfile = useCallback((interest: InterestCard) => {
+    const uid = interest?.userId != null ? String(interest.userId) : null;
+    if (!uid || uid.trim().length === 0) {
+      Alert.alert('Perfil indisponível', 'Não foi possível identificar o usuário desta vaga.');
+      return;
+    }
+    router.push({ pathname: '/user/[id]', params: { id: uid } });
+  }, [router]);
+
   useEffect(() => {
     fetchNegotiations();
   }, [fetchNegotiations]);
@@ -713,7 +722,7 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
                 </View>
 
                 <View style={styles.cardActionsInline}>
-                  <TouchableOpacity style={styles.actionButton}>
+                  <TouchableOpacity style={styles.actionButton} onPress={() => handleOpenProfile(interest)}>
                     <Ionicons name="person-outline" size={20} color="#FFFFFF" />
                   </TouchableOpacity>
                   <TouchableOpacity
