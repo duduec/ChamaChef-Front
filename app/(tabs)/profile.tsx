@@ -661,9 +661,11 @@ export default function ProfileScreen() {
 					onPress={() => {
 						setBioDraft(bio);
 						setCityDraft(city);
-						setRoleDraft(null); // força verificação iniciar em 0/0
-						setInterestDraft(null); // força verificação iniciar em 0/0
-						setHasTagInteraction(false);
+						// Mantém as tags já existentes para edição
+						setRoleDraft(roleTag);
+						setInterestDraft(interestTag);
+						// Se já há alguma tag salva, mostra verificação imediatamente
+						setHasTagInteraction(Boolean(roleTag || interestTag));
 						setModalVisible(true);
 					}}
 					accessibilityLabel="Editar perfil"
