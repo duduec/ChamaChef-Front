@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import Octicons from '@expo/vector-icons/Octicons';
 import { useRouter } from 'expo-router';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -637,9 +637,23 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
                   <Text style={styles.cardDate}>{formatRelativeDate(interest.timestamp)}</Text>
                   <Text style={styles.cardType}>cargo: {interest.role || 'não informado'}</Text>
                 </View>
-              </View>
-              <View style={styles.statusTag}>
-                <Text style={styles.statusTagText}>{interest.category}</Text>
+
+                <View style={styles.cardActionsInline}>
+                  <TouchableOpacity style={styles.actionButton}>
+                    <Ionicons name="person-outline" size={20} color="#FFFFFF" />
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.actionButton, creatingConversationFor === interest.negotiationId && { opacity: 0.6 }]}
+                    disabled={creatingConversationFor === interest.negotiationId}
+                    onPress={() => handleOpenChat(interest)}
+                  >
+                    {creatingConversationFor === interest.negotiationId ? (
+                      <ActivityIndicator size="small" color="#FFFFFF" />
+                    ) : (
+                      <Ionicons name="chatbubble-outline" size={20} color="#FFFFFF" />
+                    )}
+                  </TouchableOpacity>
+                </View>
               </View>
               {showReviewButton ? (
                 <TouchableOpacity
@@ -652,22 +666,7 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
                   </Text>
                 </TouchableOpacity>
               ) : null}
-              <View style={styles.cardActions}>
-                <TouchableOpacity style={styles.actionButton}>
-                  <Ionicons name="person-outline" size={20} color="#FFFFFF" />
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.actionButton, creatingConversationFor === interest.negotiationId && { opacity: 0.6 }]}
-                  disabled={creatingConversationFor === interest.negotiationId}
-                  onPress={() => handleOpenChat(interest)}
-                >
-                  {creatingConversationFor === interest.negotiationId ? (
-                    <ActivityIndicator size="small" color="#FFFFFF" />
-                  ) : (
-                    <Ionicons name="chatbubble-outline" size={20} color="#FFFFFF" />
-                  )}
-                </TouchableOpacity>
-              </View>
+              {/* ações movidas para o cabeçalho */}
             </View>
           );
         })
@@ -902,13 +901,19 @@ const styles = StyleSheet.create({
     backgroundColor: '#2A2A2A',
     borderRadius: 12,
     padding: 20,
+    paddingBottom: 6,
     marginBottom: 12,
-    minHeight: 140,
   },
   cardHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     marginBottom: 8,
+  },
+  cardActionsInline: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginLeft: 8,
   },
   avatar: {
     width: 48,
@@ -969,7 +974,7 @@ const styles = StyleSheet.create({
   },
   cardActions: {
     position: 'absolute',
-    bottom: 13,
+    bottom: 36,
     right: 20,
     flexDirection: 'row',
     gap: 4,
