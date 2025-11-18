@@ -786,10 +786,7 @@ export default function ConversationScreen() {
             onDismiss={closeContractModal}
           >
             <View style={styles.contractModalOverlay}>
-              <ScrollView
-                contentContainerStyle={styles.contractModalContent}
-                keyboardShouldPersistTaps="handled"
-              >
+              <View style={styles.contractModalContent}>
                 <View style={styles.contractCard}>
                     <View style={styles.contractHeader}>
                       <TouchableOpacity
@@ -814,6 +811,23 @@ export default function ConversationScreen() {
                       </View>
                     ) : canIssueContract ? (
                       <>
+                        {contractStatus === 'ACCEPTED' ? (
+                          // Exibição somente leitura quando já aceito pelo chef
+                          <View style={{ marginTop: 16 }}>
+                            <Text style={styles.contractSectionLabel}>Data</Text>
+                            <Text style={styles.contractText}>{formatWorkDateOnly(contractData?.workDate)}</Text>
+
+                            <Text style={styles.contractSectionLabel}>Horario</Text>
+                            <Text style={styles.contractText}>{formatWorkTimeOnly(contractData?.workDate)}</Text>
+
+                            <Text style={styles.contractSectionLabel}>Local do trabalho</Text>
+                            <Text style={styles.contractText}>{contractData?.workAddress || 'Sem local informado'}</Text>
+
+                            <Text style={styles.contractSectionLabel}>Descricao</Text>
+                            <Text style={styles.contractText}>{contractData?.description || 'Sem descricao'}</Text>
+                          </View>
+                        ) : (
+                          <>
                         <Text style={styles.contractSectionLabel}>Data</Text>
                         <TextInput
                           style={styles.contractInput}
@@ -868,6 +882,8 @@ export default function ConversationScreen() {
                             contractForm.description.length >= 150 && { color: '#E76F51' }
                           ]}>{contractForm.description.length}/150</Text>
                         </View>
+                          </>
+                        )}
                         {/* Removed the internal button and added footer below */}
                       </>
                     ) : hasContract ? (
@@ -889,31 +905,25 @@ export default function ConversationScreen() {
                         {contractStatus === 'PENDING' ? (
                           <View style={styles.contractActions}>
                             <TouchableOpacity
-                              style={[styles.contractButton, styles.contractButtonSecondary]}
-                              onPress={() => handleContractAction('decline')}
-                              disabled={contractActionLoading}
-                            >
-                              <Text style={styles.contractButtonSecondaryText}>Recusar</Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity
-                              style={styles.contractButton}
+                              style={[styles.contractButton, styles.contractActionButtonNarrow]}
                               onPress={() => handleContractAction('accept')}
                               disabled={contractActionLoading}
                             >
                               {contractActionLoading ? (
                                 <ActivityIndicator color="#000000" />
                               ) : (
-                                <Text style={styles.contractButtonText}>Aceitar contrato</Text>
+                                <Text style={styles.contractButtonText}>Aceitar o contrato</Text>
                               )}
                             </TouchableOpacity>
+                            <TouchableOpacity
+                              style={[styles.contractButton, styles.contractButtonSecondary, styles.contractActionButtonNarrow]}
+                              onPress={() => handleContractAction('decline')}
+                              disabled={contractActionLoading}
+                            >
+                              <Text style={styles.contractButtonSecondaryText}>Recusar</Text>
+                            </TouchableOpacity>
                           </View>
-                        ) : (
-                          <Text style={styles.contractStatusInfo}>
-                            {fromVagas
-                              ? 'Voce ja respondeu a este contrato. Use os tres pontinhos para consulta-lo novamente.'
-                              : 'Voce ja respondeu a este contrato.'}
-                          </Text>
-                        )}
+                        ) : null}
                       </>
                     ) : (
                       <Text style={styles.contractStatusInfo}>Nenhum contrato foi enviado ainda.</Text>
@@ -924,6 +934,7 @@ export default function ConversationScreen() {
                           style={[
                             styles.contractStatusBadge,
                             contractStatus === 'ACCEPTED' ? styles.contractStatusAccepted : styles.contractStatusDeclined,
+                            contractStatus === 'ACCEPTED' && { alignSelf: 'center', marginTop: 220 },
                           ]}
                         >
                           <Text style={styles.contractStatusText}>
@@ -932,8 +943,8 @@ export default function ConversationScreen() {
                         </View>
                       ) : null}
                 </View>
-              </ScrollView>
-              {canIssueContract ? (
+              </View>
+              {canIssueContract && contractStatus !== 'ACCEPTED' ? (
                 <View style={styles.contractFooter}>
                   <TouchableOpacity
                     style={[
@@ -1161,10 +1172,10 @@ const styles = StyleSheet.create({
   },
   contractStatusBadge: {
     alignSelf: 'flex-start',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingHorizontal: 28,
+    paddingVertical: 12,
     borderRadius: 999,
-    marginTop: 20,
+    marginTop: 96,
   },
   contractStatusAccepted: {
     backgroundColor: 'rgba(78, 201, 135, 0.2)',
@@ -1175,6 +1186,7 @@ const styles = StyleSheet.create({
   contractStatusText: {
     color: '#FFFFFF',
     fontWeight: '700',
+    fontSize: 18,
   },
   contractStatusInfo: {
     color: '#FFFFFF',
@@ -1182,9 +1194,9 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   contractActions: {
-    flexDirection: 'row',
+    flexDirection: 'column',
     gap: 12,
-    marginTop: 24,
+    marginTop: 180,
   },
   contractFooter: {
     position: 'absolute',
@@ -1220,6 +1232,11 @@ const styles = StyleSheet.create({
   contractButtonSecondaryText: {
     color: '#FFFFFF',
     fontWeight: '700',
+  },
+  contractActionButtonNarrow: {
+    flex: undefined,
+    width: '70%',
+    alignSelf: 'center',
   },
   contractLoadingArea: {
     marginTop: 24,
