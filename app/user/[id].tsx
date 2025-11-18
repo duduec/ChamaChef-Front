@@ -130,6 +130,13 @@ const resolveMediaUrl = (path?: string | null) => {
   return path.startsWith('http') ? path : `${apiBaseUrl}${path}`;
 };
 
+function sanitizeRecentComment(text?: string | null) {
+  if (!text) return '';
+  // Remove linhas do tipo "Pagamento: ..." (case-insensitive)
+  const cleaned = String(text).replace(/^\s*Pagamento:\s*.*$/i, '').trim();
+  return cleaned;
+}
+
 export default function PublicProfileScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -665,40 +672,35 @@ export default function PublicProfileScreen() {
           <Text style={styles.recentTitle}>Recentes</Text>
           {recentHighlightState.type === 'review' ? (
             <View style={styles.reviewCard}>
-              <View style={styles.reviewHeader}>
-                {recentHighlightState.review.reviewer?.profilePicture ? (
-                  <Image
-                    source={{ uri: resolveMediaUrl(recentHighlightState.review.reviewer?.profilePicture) }}
-                    style={styles.reviewAvatar}
-                  />
-                ) : (
-                  <View style={[styles.reviewAvatar, styles.reviewAvatarPlaceholder]}>
-                    <Ionicons name="person" size={16} color="#FFFFFF" />
-                  </View>
-                )}
-                <View style={styles.reviewInfo}>
-                  <Text style={styles.reviewName}>
+              <View style={[styles.reviewHeader, { flexDirection: 'column', alignItems: 'center' }]}>
+                <View style={[styles.reviewInfo, { width: '100%', alignItems: 'center' }]}> 
+                  <Text style={[styles.reviewName, { textAlign: 'center' }]}>
                     {recentHighlightState.review.reviewer?.name || 'Usuário do ChamaChef'}
                   </Text>
                   {recentHighlightState.review.createdAt ? (
-                    <Text style={styles.reviewTimestamp}>{formatRelativeDate(recentHighlightState.review.createdAt)}</Text>
+                    <Text style={[styles.reviewTimestamp, { marginTop: 2, textAlign: 'center' }]}>
+                      {formatRelativeDate(recentHighlightState.review.createdAt)}
+                    </Text>
                   ) : null}
-                </View>
-                <View style={styles.reviewRating}>
-                  {[1, 2, 3, 4, 5].map((i) => (
-                    <Ionicons
-                      key={i}
-                      name={i <= (recentHighlightState.review.rating ?? 0) ? 'star' : 'star-outline'}
-                      size={16}
-                      color="#F2C94C"
-                      style={styles.reviewStar}
-                    />
-                  ))}
+                  <View style={[styles.reviewRating, { marginTop: 6 }]}>
+                    {[1, 2, 3, 4, 5].map((i) => (
+                      <Ionicons
+                        key={i}
+                        name={i <= (recentHighlightState.review.rating ?? 0) ? 'star' : 'star-outline'}
+                        size={16}
+                        color="#F2C94C"
+                        style={styles.reviewStar}
+                      />
+                    ))}
+                  </View>
                 </View>
               </View>
-              {recentHighlightState.review.comment ? (
-                <Text style={styles.reviewComment}>{recentHighlightState.review.comment}</Text>
-              ) : null}
+              {(() => {
+                const sanitized = sanitizeRecentComment(recentHighlightState.review.comment);
+                return sanitized ? (
+                  <Text style={styles.reviewComment}>{sanitized}</Text>
+                ) : null;
+              })()}
             </View>
           ) : (
             <View style={styles.recentCenterOverlay} pointerEvents="none">
@@ -802,38 +804,35 @@ export default function PublicProfileScreen() {
             ) : (
               <ScrollView style={styles.recentModalScroll} contentContainerStyle={styles.recentModalScrollContent}>
                 {recentModalState.list.map((review) => {
-                  const avatarUri = resolveMediaUrl(review.reviewer?.profilePicture || undefined);
                   return (
                     <View key={review.id} style={[styles.reviewCard, styles.modalReviewCard]}>
-                      <View style={styles.reviewHeader}>
-                        {avatarUri ? (
-                          <Image source={{ uri: avatarUri }} style={styles.reviewAvatar} />
-                        ) : (
-                          <View style={[styles.reviewAvatar, styles.reviewAvatarPlaceholder]}>
-                            <Ionicons name="person" size={16} color="#FFFFFF" />
-                          </View>
-                        )}
-                        <View style={styles.reviewInfo}>
-                          <Text style={styles.reviewName}>
+                      <View style={[styles.reviewHeader, { flexDirection: 'column', alignItems: 'center' }]}>
+                        <View style={[styles.reviewInfo, { width: '100%', alignItems: 'center' }]}> 
+                          <Text style={[styles.reviewName, { textAlign: 'center' }]}>
                             {review.reviewer?.name || 'Usuário do ChamaChef'}
                           </Text>
                           {review.createdAt ? (
-                            <Text style={styles.reviewTimestamp}>{formatRelativeDate(review.createdAt)}</Text>
+                            <Text style={[styles.reviewTimestamp, { marginTop: 2, textAlign: 'center' }]}>
+                              {formatRelativeDate(review.createdAt)}
+                            </Text>
                           ) : null}
-                        </View>
-                        <View style={styles.reviewRating}>
-                          {[1, 2, 3, 4, 5].map((i) => (
-                            <Ionicons
-                              key={i}
-                              name={i <= review.rating ? 'star' : 'star-outline'}
-                              size={16}
-                              color="#F2C94C"
-                              style={styles.reviewStar}
-                            />
-                          ))}
+                          <View style={[styles.reviewRating, { marginTop: 6 }]}>
+                            {[1, 2, 3, 4, 5].map((i) => (
+                              <Ionicons
+                                key={i}
+                                name={i <= review.rating ? 'star' : 'star-outline'}
+                                size={16}
+                                color="#F2C94C"
+                                style={styles.reviewStar}
+                              />
+                            ))}
+                          </View>
                         </View>
                       </View>
-                      {review.comment ? <Text style={styles.reviewComment}>{review.comment}</Text> : null}
+                      {(() => {
+                        const sanitized = sanitizeRecentComment(review.comment);
+                        return sanitized ? <Text style={styles.reviewComment}>{sanitized}</Text> : null;
+                      })()}
                     </View>
                   );
                 })}
@@ -1259,13 +1258,14 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   reviewCard: {
-    marginTop: 12,
-    marginHorizontal: 16,
-    padding: 16,
-    borderRadius: 16,
+    marginTop: 8,
+    marginHorizontal: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 12,
     backgroundColor: '#262626',
-    borderWidth: 1,
-    borderColor: '#333333',
+    borderWidth: 0,
+    borderColor: 'transparent',
   },
   reviewHeader: {
     flexDirection: 'row',
@@ -1307,6 +1307,11 @@ const styles = StyleSheet.create({
     color: '#E0E0E0',
     fontSize: 14,
     lineHeight: 20,
+  },
+  modalReviewCard: {
+    marginHorizontal: 0,
+    alignSelf: 'stretch',
+    width: '100%',
   },
   primaryButton: {
     marginTop: 8,
@@ -1395,12 +1400,12 @@ const styles = StyleSheet.create({
     padding: 0,
   },
   recentModalCard: {
-    width: '88%',
-    maxWidth: 520,
+    width: '96%',
     height: '36%',
     backgroundColor: '#1E1E1E',
     borderRadius: 12,
-    padding: 18,
+    paddingVertical: 18,
+    paddingHorizontal: 10,
     alignItems: 'center',
   },
   recentModalTitle: {
@@ -1408,6 +1413,14 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '700',
     marginBottom: 8,
+  },
+  recentModalScroll: {
+    width: '100%',
+    alignSelf: 'stretch',
+    marginTop: 12,
+  },
+  recentModalScrollContent: {
+    paddingBottom: 12,
   },
   recentModalMessage: {
     color: 'rgba(245,245,245,0.7)',

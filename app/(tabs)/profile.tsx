@@ -3,23 +3,23 @@ import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-    ActionSheetIOS,
-    ActivityIndicator,
-    Alert,
-    Easing,
-    Image,
-    InteractionManager,
-    KeyboardAvoidingView,
-    Modal,
-    Platform,
-    Animated as RNAnimated,
-    SafeAreaView,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+	ActionSheetIOS,
+	ActivityIndicator,
+	Alert,
+	Easing,
+	Image,
+	InteractionManager,
+	KeyboardAvoidingView,
+	Modal,
+	Platform,
+	Animated as RNAnimated,
+	SafeAreaView,
+	ScrollView,
+	StyleSheet,
+	Text,
+	TextInput,
+	TouchableOpacity,
+	View,
 } from 'react-native';
 import type { AuthUser } from '../../contexts/AuthContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -1758,6 +1758,7 @@ const styles = StyleSheet.create({
 	modalReviewCard: {
 		marginHorizontal: 0,
 		width: '100%',
+		alignSelf: 'stretch',
 	},
 	postCard: {
 		marginTop: 12,
@@ -2146,13 +2147,14 @@ const styles = StyleSheet.create({
 		alignSelf: 'center',
 	},
 	recentModalCard: {
-		width: '88%',
+		width: '94%',
 		maxWidth: 520,
 		height: '36%',
 		backgroundColor: '#1E1E1E',
 		borderRadius: 12,
-		padding: 18,
-		alignItems: 'center',
+		paddingVertical: 18,
+		paddingHorizontal: 10,
+		alignItems: 'stretch',
 	},
 	recentModalTitle: {
 		color: '#F5F5F5',
