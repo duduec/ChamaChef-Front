@@ -648,20 +648,27 @@ export default function ConversationScreen() {
     const rawDate = contractForm.workDate.trim();
     const rawTime = contractForm.workTime.trim();
     const rawAddress = contractForm.workAddress.trim();
-    // Validação de data DD/MM/AAAA
+    const rawDescription = contractForm.description.trim();
+    if (!rawDate || !rawTime || !rawAddress || !rawDescription) return false; // todos os campos precisam estar preenchidos
+
+    // Validação de data DD/MM/AAAA futura
     const dateMatch = rawDate.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-    let dateValid = false;
-    if (dateMatch) {
-      const [_, dd, mm, yyyy] = dateMatch;
-      const iso = `${yyyy}-${mm}-${dd}`;
-      const dObj = new Date(iso);
-      dateValid = !Number.isNaN(dObj.getTime()) && dObj.getFullYear() === Number(yyyy) && (dObj.getMonth() + 1) === Number(mm) && dObj.getDate() === Number(dd);
-    }
-    // Validação de hora HH:MM 24h
+    if (!dateMatch) return false;
+    const [_, dd, mm, yyyy] = dateMatch;
+    const iso = `${yyyy}-${mm}-${dd}`;
+    const dObj = new Date(iso + 'T00:00:00');
+    const today = new Date();
+    const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const dateValidStructure = !Number.isNaN(dObj.getTime()) && dObj.getFullYear() === Number(yyyy) && (dObj.getMonth() + 1) === Number(mm) && dObj.getDate() === Number(dd);
+    const dateIsFuture = dObj.getTime() > todayStart.getTime();
+    if (!dateValidStructure || !dateIsFuture) return false;
+
+    // Validação de hora HH:MM 24h (impede 88:88)
     const timeValid = /^([01]\d|2[0-3]):[0-5]\d$/.test(rawTime);
-    const addressValid = rawAddress.length > 0;
-    return dateValid && timeValid && addressValid;
-  }, [contractForm.workDate, contractForm.workTime, contractForm.workAddress]);
+    if (!timeValid) return false;
+
+    return true;
+  }, [contractForm.workDate, contractForm.workTime, contractForm.workAddress, contractForm.description]);
   return (
     <KeyboardAvoidingView
       style={{ flex: 1 }}
@@ -836,13 +843,13 @@ export default function ConversationScreen() {
                         <Text style={styles.contractSectionLabel}>Local do trabalho</Text>
                         <TextInput
                           style={styles.contractInput}
-                          placeholder="Endereco"
+                          placeholder="Endereço"
                           placeholderTextColor="#8A8A8A"
                           value={contractForm.workAddress}
                           onChangeText={(text) => setContractForm((prev) => ({ ...prev, workAddress: text }))}
                         />
 
-                        <Text style={styles.contractSectionLabel}>Descricao</Text>
+                        <Text style={styles.contractSectionLabel}>DESCRIÇÃO</Text>
                         <View style={styles.contractInputWrapper}>
                           <TextInput
                             style={[styles.contractInput, styles.contractInputMultiline]}
