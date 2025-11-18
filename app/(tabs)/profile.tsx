@@ -78,6 +78,33 @@ function formatRelativeDate(isoDate: string) {
 	return `${years}a atrás`;
 }
 
+// Mesmo formato do feed (agora, 3h, 7 nov etc.)
+function formatFullDate(dateString: string) {
+	const date = new Date(dateString);
+	const now = new Date();
+	const diffMs = now.getTime() - date.getTime();
+	const diffSecs = Math.floor(diffMs / 1000);
+	const diffMins = Math.floor(diffSecs / 60);
+	const diffHours = Math.floor(diffMins / 60);
+	const diffDays = Math.floor(diffHours / 24);
+	if (diffDays < 1) {
+		if (diffSecs < 60) return 'agora';
+		if (diffMins < 60) return `${diffMins}min`;
+		return `${diffHours}h`;
+	}
+	if (diffDays < 7) {
+		return `${diffDays}d`;
+	}
+	const dia = date.getDate();
+	const mes = date.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '');
+	const ano = date.getFullYear();
+	const anoAtual = now.getFullYear();
+	if (ano === anoAtual) {
+		return `${dia} ${mes}`;
+	}
+	return `${dia} ${mes} ${ano}`;
+}
+
 export default function ProfileScreen() {
 	console.log('🔵 [PROFILE] Componente iniciado');
 	
@@ -767,19 +794,63 @@ export default function ProfileScreen() {
 				{/* lista de publicações do usuário */}
 				{myPosts?.length > 0 && (
 					<View style={{ alignSelf: 'stretch', width: '100%' }}>
-						{myPosts.map((p) => (
-							<View key={String(p.id)} style={styles.postCard}>
-								{p.imageUrl ? (
-									<Image source={{ uri: resolveMediaUrl(p.imageUrl) }} resizeMode="cover" style={styles.postImage} />
-								) : null}
-								{p.caption ? (
-									<Text style={styles.postCaption}>{p.caption}</Text>
-								) : null}
-								{p.createdAt ? (
-									<Text style={styles.postTimestamp}>{formatRelativeDate(p.createdAt)}</Text>
-								) : null}
-							</View>
-						))}
+						{myPosts.map((p) => {
+							const nameToShow = (displayName?.trim().length ? displayName : (user?.name || 'Você'));
+							const userTypeUpper = (userType || user?.userType || '').toUpperCase();
+							const avatarUri = profilePicture ? resolveMediaUrl(profilePicture) : null;
+							const isEstab = userTypeUpper.includes('ESTABELECIMENTO') || userTypeUpper.includes('ESTABLISHMENT');
+							const isContractor = userTypeUpper.includes('CONTRATANTE') || userTypeUpper.includes('CONTRACTOR') || userTypeUpper.includes('HIRER');
+							return (
+								<View key={String(p.id)} style={styles.postCard}>
+									{/* Cabeçalho igual feed: avatar, nome, data */}
+									<View style={styles.postHeaderRow}>
+										<View style={styles.postAvatar}>
+											{avatarUri ? (
+												<Image
+													source={{ uri: avatarUri }}
+													style={[styles.postAvatarImage, isEstab && styles.estabAvatarAdjust, isContractor && styles.contractorAvatarAdjust]}
+												/>
+											) : (
+												<Image
+													source={isEstab
+														? require('../../assets/images/3DESTABELECIMENTO.png')
+														: isContractor
+															? require('../../assets/images/3DMAO.png')
+															: require('../../assets/images/3DCCHEF.png')}
+													style={[styles.postAvatarImage, isEstab && styles.estabAvatarAdjust, isContractor && styles.contractorAvatarAdjust]}
+												/>
+											)}
+										</View>
+										<View style={{ flex: 1 }}>
+											<Text style={styles.postName}>{nameToShow}</Text>
+											{p.createdAt ? (
+												<Text style={styles.postTime}>{formatFullDate(p.createdAt)}</Text>
+											) : null}
+										</View>
+									</View>
+
+									{/* Legenda somente texto (sem imagem) */}
+									{!!p.caption && !p.imageUrl && (
+										<Text style={[styles.postContent, { marginBottom: 8, marginTop: 0 }]}>
+											{p.caption}
+										</Text>
+									)}
+
+									{/* Imagem (quando existir) */}
+									{p.imageUrl ? (
+										<Image source={{ uri: resolveMediaUrl(p.imageUrl) }} resizeMode="cover" style={[styles.postImage, { marginTop: 0, marginBottom: p.caption ? 12 : 0 }]} />
+									) : null}
+
+									{/* Legenda após a imagem (com nome em negrito) */}
+									{!!p.caption && p.imageUrl && (
+										<Text style={[styles.postContent, { marginBottom: 8, marginTop: 0 }]}>
+											<Text style={{ fontWeight: 'bold' }}>{nameToShow}</Text>
+											<Text> {p.caption}</Text>
+										</Text>
+									)}
+								</View>
+							);
+						})}
 					</View>
 				)}
 			</View>
@@ -1141,6 +1212,42 @@ const styles = StyleSheet.create({
 	container: {
 		flex: 1,
 		backgroundColor: '#1E1E1E',
+	},
+	// Cabeçalho dos cards de post no perfil (imitando o feed)
+	postHeaderRow: {
+		flexDirection: 'row',
+		alignItems: 'center',
+		paddingHorizontal: 16,
+		paddingTop: 12,
+		marginBottom: 8,
+	},
+	postAvatar: {
+		width: 40,
+		height: 40,
+		borderRadius: 20,
+		overflow: 'hidden',
+		marginRight: 10,
+		backgroundColor: '#2A2A2A',
+	},
+	postAvatarImage: {
+		width: '100%',
+		height: '100%',
+		borderRadius: 20,
+	},
+	postName: {
+		color: '#FFFFFF',
+		fontSize: 14,
+		fontWeight: '600',
+	},
+	postTime: {
+		color: '#9F9F9F',
+		fontSize: 12,
+		marginTop: 2,
+	},
+	postContent: {
+		color: '#EDEDED',
+		fontSize: 14,
+		paddingHorizontal: 16,
 	},
 	estabAvatarShift: {
 		transform: [{ translateX: 2 }],

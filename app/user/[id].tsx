@@ -19,13 +19,13 @@ import { ThemedRefreshControl } from '../../components/ThemedRefreshControl';
 import { useAuth } from '../../contexts/AuthContext';
 import { api, apiBaseUrl } from '../../services/api';
 import {
-  formatTagLabel,
-  INTEREST_LABELS,
-  normalizeInterestTagValue,
-  normalizeRoleTagValue,
-  parseInterestFromTags,
-  parseRoleFromTags,
-  ROLE_LABELS,
+    formatTagLabel,
+    INTEREST_LABELS,
+    normalizeInterestTagValue,
+    normalizeRoleTagValue,
+    parseInterestFromTags,
+    parseRoleFromTags,
+    ROLE_LABELS,
 } from '../../utils/tagUtils';
 
 type RemoteProfile = {
@@ -453,17 +453,65 @@ export default function PublicProfileScreen() {
 
   const renderPost = (post: UserPost) => (
     <View key={String(post.id)} style={styles.postCard}>
+      {/* Cabeçalho igual feed: avatar, nome, data */}
+      <View style={styles.postHeaderRow}>
+        <View style={styles.postAvatar}>
+          {profile?.profilePicture && profile.profilePicture.trim() !== '' ? (
+            <Image
+              source={{ uri: resolveMediaUrl(profile.profilePicture) }}
+              style={[
+                styles.postAvatarImage,
+                (String(profile?.userType || '').toUpperCase() === 'ESTABELECIMENTO' || String(profile?.userType || '').toUpperCase() === 'ESTABLISHMENT') && styles.estabAvatarAdjust,
+                (String(profile?.userType || '').toUpperCase() === 'CONTRATANTE' || String(profile?.userType || '').toUpperCase() === 'CONTRACTOR' || String(profile?.userType || '').toUpperCase() === 'HIRER') && styles.contractorAvatarAdjust,
+              ]}
+            />
+          ) : (
+            <Image
+              source={(() => {
+                const normalized = String(profile?.userType || '').toUpperCase();
+                if (normalized === 'ESTABELECIMENTO' || normalized === 'ESTABLISHMENT') return require('../../assets/images/3DESTABELECIMENTO.png');
+                if (normalized === 'CONTRATANTE' || normalized === 'CONTRACTOR' || normalized === 'HIRER') return require('../../assets/images/3DMAO.png');
+                return require('../../assets/images/3DCCHEF.png');
+              })()}
+              style={[
+                styles.postAvatarImage,
+                (String(profile?.userType || '').toUpperCase() === 'ESTABELECIMENTO' || String(profile?.userType || '').toUpperCase() === 'ESTABLISHMENT') && styles.estabAvatarAdjust,
+                (String(profile?.userType || '').toUpperCase() === 'CONTRATANTE' || String(profile?.userType || '').toUpperCase() === 'CONTRACTOR' || String(profile?.userType || '').toUpperCase() === 'HIRER') && styles.contractorAvatarAdjust,
+              ]}
+            />
+          )}
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.postName}>{profile?.name ?? 'Usuário ChamaChef'}</Text>
+          {post.createdAt ? (
+            <Text style={styles.postTime}>{formatFullDate(post.createdAt)}</Text>
+          ) : null}
+        </View>
+      </View>
+
+      {/* Legenda somente texto (sem imagem) */}
+      {!!post.caption && !post.imageUrl && (
+        <Text style={[styles.postContent, { marginBottom: 8, marginTop: 0 }]}>
+          {post.caption}
+        </Text>
+      )}
+
+      {/* Imagem (quando existir) */}
       {post.imageUrl ? (
         <Image
           source={{ uri: resolveMediaUrl(post.imageUrl) }}
           resizeMode="cover"
-          style={styles.postImage}
+          style={[styles.postImage, { marginTop: 0, marginBottom: post.caption ? 12 : 0 }]}
         />
       ) : null}
-      {post.caption ? <Text style={styles.postCaption}>{post.caption}</Text> : null}
-      {post.createdAt ? (
-        <Text style={styles.postTimestamp}>{formatRelativeDate(post.createdAt)}</Text>
-      ) : null}
+
+      {/* Legenda após a imagem (com nome em negrito) */}
+      {!!post.caption && post.imageUrl && (
+        <Text style={[styles.postContent, { marginBottom: 8, marginTop: 0 }]}>
+          <Text style={{ fontWeight: 'bold' }}>{profile?.name ?? 'Usuário ChamaChef'}</Text>
+          <Text> {post.caption}</Text>
+        </Text>
+      )}
     </View>
   );
 
@@ -786,6 +834,33 @@ function formatRelativeDate(isoDate: string) {
   return `${years}a atrás`;
 }
 
+// Mesmo formato usado no feed (agora, 3h, 7 nov, 7 nov 2024)
+function formatFullDate(dateString: string) {
+  const date = new Date(dateString);
+  const now = new Date();
+  const diffMs = now.getTime() - date.getTime();
+  const diffSecs = Math.floor(diffMs / 1000);
+  const diffMins = Math.floor(diffSecs / 60);
+  const diffHours = Math.floor(diffMins / 60);
+  const diffDays = Math.floor(diffHours / 24);
+  if (diffDays < 1) {
+    if (diffSecs < 60) return 'agora';
+    if (diffMins < 60) return `${diffMins}min`;
+    return `${diffHours}h`;
+  }
+  if (diffDays < 7) {
+    return `${diffDays}d`;
+  }
+  const dia = date.getDate();
+  const mes = date.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '');
+  const ano = date.getFullYear();
+  const anoAtual = now.getFullYear();
+  if (ano === anoAtual) {
+    return `${dia} ${mes}`;
+  }
+  return `${dia} ${mes} ${ano}`;
+}
+
 function formatUserType(value?: string | null) {
   if (!value) return '';
   return value
@@ -1096,6 +1171,42 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#3A3A3A',
     overflow: 'hidden',
+  },
+  // Cabeçalho/corpo de post no perfil (imitando feed)
+  postHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    marginBottom: 8,
+  },
+  postAvatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    overflow: 'hidden',
+    marginRight: 10,
+    backgroundColor: '#2A2A2A',
+  },
+  postAvatarImage: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 20,
+  },
+  postName: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  postTime: {
+    color: '#9F9F9F',
+    fontSize: 12,
+    marginTop: 2,
+  },
+  postContent: {
+    color: '#EDEDED',
+    fontSize: 14,
+    paddingHorizontal: 16,
   },
   postImage: {
     width: '100%',
