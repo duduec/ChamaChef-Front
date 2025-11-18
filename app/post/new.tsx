@@ -1,11 +1,13 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
+  Easing,
   Image,
   Keyboard,
+  Animated as RNAnimated,
   ScrollView,
   StyleSheet,
   Text,
@@ -41,6 +43,10 @@ export default function NewPostScreen() {
   const [selectedInterestTag, setSelectedInterestTag] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [userType, setUserType] = useState<'chef' | 'contratante' | 'estabelecimento'>('chef');
+  // Animação verificação tags
+  const verificationAnim = useRef(new RNAnimated.Value(0)).current;
+  const [showVerification, setShowVerification] = useState(false);
+  const [hasTagInteraction, setHasTagInteraction] = useState(false);
   const router = useRouter();
   const canUseSpecialTags = useMemo(() => userType !== 'chef', [userType]);
 
@@ -138,20 +144,24 @@ export default function NewPostScreen() {
   const handleToggleRole = (value: string) => {
     setSelectedRoleTags(prev => {
       const next = new Set(prev);
-      // Se já está selecionado, desmarca
       if (next.has(value)) {
         next.delete(value);
+        setHasTagInteraction(true);
         return next;
       }
-      // Limita a 1 cargo: substitui o existente pelo novo
       next.clear();
       next.add(value);
+      setHasTagInteraction(true);
       return next;
     });
   };
 
   const handleToggleInterest = (value: string) => {
-    setSelectedInterestTag(current => (current === value ? null : value));
+    setSelectedInterestTag(current => {
+      const next = current === value ? null : value;
+      setHasTagInteraction(true);
+      return next;
+    });
   };
 
   const pickImage = async () => {
@@ -232,6 +242,31 @@ export default function NewPostScreen() {
     Keyboard.dismiss();
   }, []);
 
+  // Efeito animação verificação (similar ao perfil)
+  useEffect(() => {
+    const anySelected = selectedRoleTags.size > 0 || Boolean(selectedInterestTag);
+    const shouldBeVisible = anySelected && hasTagInteraction;
+    if (shouldBeVisible) {
+      if (!showVerification) {
+        setShowVerification(true);
+        verificationAnim.setValue(0);
+      }
+      RNAnimated.timing(verificationAnim, {
+        toValue: 1,
+        duration: 260,
+        useNativeDriver: true,
+        easing: Easing.out(Easing.ease),
+      }).start();
+    } else if (showVerification) {
+      RNAnimated.timing(verificationAnim, {
+        toValue: 0,
+        duration: 200,
+        useNativeDriver: true,
+        easing: Easing.in(Easing.ease),
+      }).start(() => setShowVerification(false));
+    }
+  }, [selectedRoleTags, selectedInterestTag, hasTagInteraction, showVerification, verificationAnim]);
+
   return (
     <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
       <View style={styles.container}>
@@ -301,8 +336,6 @@ export default function NewPostScreen() {
                       </View>
                     );
                   })}
-                </View>
-                <View style={styles.unifiedTagsGrid}>
                   {INTEREST_OPTIONS.map(option => {
                     const selected = selectedInterestTag === option.value;
                     return (
@@ -324,11 +357,21 @@ export default function NewPostScreen() {
                   })}
                 </View>
 
-                <View style={styles.tagCounterWrapper}>
-                  <Text style={styles.tagCounterText}>
-                    Cargo: {selectedRoleTags.size}/1 · Interesse: {selectedInterestTag ? 1 : 0}/1
-                  </Text>
-                </View>
+                {showVerification && hasTagInteraction && (
+                  <RNAnimated.View
+                    style={{
+                      opacity: verificationAnim,
+                      transform: [
+                        { scale: verificationAnim.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) },
+                      ],
+                      marginTop: 0,
+                    }}
+                  >
+                    <Text style={styles.tagsHelpText}>
+                      Cargo: {selectedRoleTags.size > 0 ? '1/1' : '0/0'} {'\u2022'} Interesse: {selectedInterestTag ? '1/1' : '0/0'}
+                    </Text>
+                  </RNAnimated.View>
+                )}
               </View>
             </View>
           </ScrollView>
@@ -448,7 +491,7 @@ const styles = StyleSheet.create({
     minHeight: 200,
     width: '100%',
     overflow: 'hidden',
-    marginBottom: 32, 
+    marginBottom: 12, 
   },
   plus: { 
     fontSize: 80, 
@@ -478,7 +521,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'flex-start',
-    paddingHorizontal: 4,
+    paddingHorizontal: 12,
   },
   unifiedTagCol: {
     width: '33.3333%',
@@ -521,8 +564,16 @@ const styles = StyleSheet.create({
     color: '#111',
     fontSize: 13,
   },
+  tagsHelpText: {
+    color: 'rgba(245,245,245,0.5)',
+    fontSize: 12,
+    textAlign: 'center',
+    marginTop: 4,
+  },
   tagCounterWrapper: {
-    alignItems: 'flex-end',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '100%',
   },
   tagCounterText: {
     color: 'rgba(245,245,245,0.7)',
