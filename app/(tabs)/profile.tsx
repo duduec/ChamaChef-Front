@@ -5,6 +5,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
 	ActivityIndicator,
 	Alert,
+	Easing,
 	Image,
 	KeyboardAvoidingView,
 	Modal,
@@ -394,6 +395,35 @@ export default function ProfileScreen() {
 	const [interestTag, setInterestTag] = useState<string | null>(user?.interest ?? null);
 	const [roleDraft, setRoleDraft] = useState<string | null>(roleTag);
 	const [interestDraft, setInterestDraft] = useState<string | null>(interestTag);
+	// Animação para verificação de seleção (monta só após primeira seleção)
+	const verificationAnim = React.useRef(new RNAnimated.Value(0)).current;
+	const [showVerification, setShowVerification] = useState(false);
+	// Flag para só mostrar verificação após interação do usuário com alguma tag
+	const [hasTagInteraction, setHasTagInteraction] = useState(false);
+
+	useEffect(() => {
+		const anySelected = Boolean(roleDraft || interestDraft);
+		const shouldBeVisible = anySelected && hasTagInteraction;
+		if (shouldBeVisible) {
+			if (!showVerification) {
+				setShowVerification(true);
+				verificationAnim.setValue(0);
+			}
+			RNAnimated.timing(verificationAnim, {
+				toValue: 1,
+				duration: 260,
+				useNativeDriver: true,
+				easing: Easing.out(Easing.ease),
+			}).start();
+		} else if (showVerification) {
+			RNAnimated.timing(verificationAnim, {
+				toValue: 0,
+				duration: 200,
+				useNativeDriver: true,
+				easing: Easing.in(Easing.ease),
+			}).start(() => setShowVerification(false));
+		}
+	}, [roleDraft, interestDraft, hasTagInteraction, showVerification]);
 	// exibe badge de tipo de perfil: usa user.userType se existir; caso contrário tenta derivar da primeira tag selecionada
 	// Usa userType vindo do usuário autenticado ou do fetch; não infere por tags
 	const derivedUserType = userType || user?.userType || null;
@@ -631,8 +661,9 @@ export default function ProfileScreen() {
 					onPress={() => {
 						setBioDraft(bio);
 						setCityDraft(city);
-						setRoleDraft(roleTag);
-						setInterestDraft(interestTag);
+						setRoleDraft(null); // força verificação iniciar em 0/0
+						setInterestDraft(null); // força verificação iniciar em 0/0
+						setHasTagInteraction(false);
 						setModalVisible(true);
 					}}
 					accessibilityLabel="Editar perfil"
@@ -1076,6 +1107,7 @@ export default function ProfileScreen() {
 																onPress={() => {
 																	bounce(roleScales[option.value]);
 																	setRoleDraft(selected ? null : option.value);
+																	setHasTagInteraction(true);
 																}}
 															>
 																<Text numberOfLines={1} ellipsizeMode="tail" style={[styles.unifiedTagText, selected && styles.unifiedTagTextSelected]}>{option.label}</Text>
@@ -1094,6 +1126,7 @@ export default function ProfileScreen() {
 																onPress={() => {
 																	bounce(interestScales[option.value]);
 																	setInterestDraft(selected ? null : option.value);
+																	setHasTagInteraction(true);
 																}}
 															>
 																<Text numberOfLines={1} ellipsizeMode="tail" style={[styles.unifiedTagText, selected && styles.unifiedTagTextServiceSelected]}>
@@ -1105,7 +1138,21 @@ export default function ProfileScreen() {
 												);
 											})}
 										</View>
-										<Text style={styles.tagsHelpText}>Selecione 1 cargo e 1 interesse</Text>
+										{showVerification && hasTagInteraction && (
+											<RNAnimated.View
+												style={{
+													opacity: verificationAnim,
+													transform: [
+														{ scale: verificationAnim.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) },
+													],
+													marginTop: 0,
+												}}
+											>
+												<Text style={styles.tagsHelpText}>
+													Cargo: {roleDraft ? '1/1' : '0/0'} {'\u2022'} Interesse: {interestDraft ? '1/1' : '0/0'}
+												</Text>
+											</RNAnimated.View>
+										)}
 									</View>
 								</>
 							)}
@@ -1802,17 +1849,19 @@ const styles = StyleSheet.create({
 	tagsList: {
 		flexDirection: 'row',
 		flexWrap: 'wrap',
-		justifyContent: 'space-evenly',
+		justifyContent: 'center',
 		width: '100%',
 	},
 	tag: {
 		backgroundColor: '#E76F51',
-		paddingHorizontal: 10,
+		paddingHorizontal: 6,
 		paddingVertical: 6,
 		borderRadius: 16,
-		marginHorizontal: 4,
+		marginHorizontal: 6,
 		marginVertical: 4,
-		minWidth: 90,
+		width: 100, // redução adicional
+		flexBasis: 100,
+		alignSelf: 'center',
 		alignItems: 'center',
 		justifyContent: 'center',
 	},
@@ -1871,24 +1920,29 @@ const styles = StyleSheet.create({
 	unifiedTagsGrid: {
 		flexDirection: 'row',
 		flexWrap: 'wrap',
-		justifyContent: 'space-between',
+		justifyContent: 'flex-start', // evita variação de largura por espaço distribuído
 		paddingHorizontal: 12,
 	},
 	unifiedTagCol: {
 		width: '33.3333%',
+		maxWidth: '33.3333%',
+		flexGrow: 0,
+		flexShrink: 0,
 		alignItems: 'center',
 		paddingHorizontal: 4,
 	},
 	unifiedTag: {
 		backgroundColor: '#4a4a4a',
-		paddingVertical: 10,
-		paddingHorizontal: 12,
-		borderRadius: 20,
-		width: '100%',
-		height: 48,
+		borderRadius: 18,
+		width: 100, // redução adicional
+		flexBasis: 100,
+		height: 36,
+		paddingHorizontal: 4,
+		paddingVertical: 4,
 		justifyContent: 'center',
 		alignItems: 'center',
-		marginBottom: 14,
+		marginBottom: 12,
+		overflow: 'hidden',
 	},
 	unifiedTagSelected: {
 		backgroundColor: '#E76F51',
@@ -1912,7 +1966,7 @@ const styles = StyleSheet.create({
 		color: 'rgba(245,245,245,0.5)',
 		fontSize: 12,
 		textAlign: 'center',
-		marginTop: 16,
+		marginTop: 4,
 	},
 	tagsCounterWrapper: {
 		alignItems: 'center',
