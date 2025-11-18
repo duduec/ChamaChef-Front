@@ -722,7 +722,7 @@ export default function ConversationScreen() {
               </TouchableOpacity>
             </View>
           ) : preparedMessages.length === 0 ? (
-            <View style={styles.stateContainer}>
+            <View style={[styles.stateContainer, fromVagas && styles.stateContainerFromVagas]}>
               <Text style={styles.stateText}>Nenhuma mensagem ainda.</Text>
             </View>
           ) : (
@@ -1081,6 +1081,10 @@ const styles = StyleSheet.create({
     minHeight: 280,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  stateContainerFromVagas: {
+    justifyContent: 'flex-start',
+    paddingTop: 40,
   },
   stateText: {
     color: '#FFFFFF',

@@ -3,20 +3,20 @@ import Octicons from '@expo/vector-icons/Octicons';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
-  Alert,
-  Animated,
-  DeviceEventEmitter,
-  Dimensions,
-  Modal,
-  Pressable,
-  RefreshControl,
-  SafeAreaView,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View
+    ActivityIndicator,
+    Alert,
+    Animated,
+    DeviceEventEmitter,
+    Dimensions,
+    Modal,
+    Pressable,
+    RefreshControl,
+    SafeAreaView,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View
 } from 'react-native';
 import { useAuth } from '../contexts/AuthContext';
 import { api, apiBaseUrl } from '../services/api';
@@ -654,6 +654,13 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
         ? 'Nenhuma negociação em andamento'
         : 'Nenhuma negociação concluída ainda';
 
+  const formatCargo = (cargo?: string | null) => {
+    if (!cargo) return 'não informado';
+    const trimmed = cargo.trim();
+    if (!trimmed) return 'não informado';
+    return trimmed.charAt(0).toUpperCase() + trimmed.slice(1).toLowerCase();
+  };
+
   return (
     <SafeAreaView style={styles.container}>
   <View style={styles.topMask} pointerEvents="none" />
@@ -718,7 +725,7 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
                 <View style={styles.cardInfo}>
                   <Text style={styles.cardName}>{interest.userName}</Text>
                   <Text style={styles.cardDate}>{formatRelativeDate(interest.timestamp)}</Text>
-                  <Text style={styles.cardType}>cargo: {interest.role || 'não informado'}</Text>
+                  <Text style={styles.cardType}>cargo: {formatCargo(interest.role)}</Text>
                 </View>
 
                 <View style={styles.cardActionsInline}>
