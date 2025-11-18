@@ -890,7 +890,7 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: 16,
     paddingBottom: 24,
-    paddingTop: 200, // reserva espaço para título + tags fixas (duas linhas)
+    paddingTop: 160, // reduzido para aproximar os cards das tags
   },
   backButton: {
     position: 'absolute',
@@ -913,7 +913,7 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
-    height: 195, // cobre a área do header fixo até a tag "todas"
+    height: 170, // ajustado para acompanhar a redução do paddingTop
     backgroundColor: '#1E1E1E',
     zIndex: 1,
   },
