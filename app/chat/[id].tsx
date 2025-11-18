@@ -101,6 +101,12 @@ type ContractForm = {
   description: string;
 };
 
+type ContractMutationResponse = {
+  success: boolean;
+  contract?: ApiContract | null;
+  message?: string | null;
+};
+
 function AnimatedMessage({ msg, style }: { msg: Message; style: any }) {
   const fadeAnim = useRef(new RNAnimated.Value(0)).current;
   const slideAnim = useRef(new RNAnimated.Value(20)).current;
@@ -515,21 +521,22 @@ export default function ConversationScreen() {
     }
     setContractActionLoading(true);
     try {
-      const { data } = await api.post<{ success: boolean; contract: ApiContract }>('/contracts', {
+      const { data } = await api.post<ContractMutationResponse>('/contracts', {
         conversationId: chatId,
         workDate: workDatePayload,
         workAddress: trimmedAddress,
         description: trimmedDescription,
       });
       if (data?.success && data.contract) {
-        setContractData(data.contract);
-        const negotiation = data.contract.negotiation;
+        const contract = data.contract;
+        setContractData(contract);
+        const negotiation = contract.negotiation;
         setConversationContext((prev) =>
           mergeContext(prev, {
-            negotiationId: negotiation?.id ?? data.contract.negotiationId ?? null,
-            postId: negotiation?.postId ?? data.contract.postId ?? null,
-            role: negotiation?.role ?? data.contract.role ?? null,
-            interest: negotiation?.interest ?? data.contract.interest ?? null,
+            negotiationId: negotiation?.id ?? contract.negotiationId ?? null,
+            postId: negotiation?.postId ?? contract.postId ?? null,
+            role: negotiation?.role ?? contract.role ?? null,
+            interest: negotiation?.interest ?? contract.interest ?? null,
             postCaption: negotiation?.postCaption ?? negotiation?.post?.caption ?? null,
           })
         );
@@ -556,7 +563,7 @@ export default function ConversationScreen() {
     if (!contractData) return;
     setContractActionLoading(true);
     try {
-      const { data } = await api.patch<{ success: boolean; contract: ApiContract }>(
+      const { data } = await api.patch<ContractMutationResponse>(
         `/contracts/${contractData.id}`,
         {
           status: decision === 'accept' ? 'ACCEPTED' : 'DECLINED',

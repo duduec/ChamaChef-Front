@@ -4,9 +4,11 @@ import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
 	ActivityIndicator,
+	ActionSheetIOS,
 	Alert,
 	Easing,
 	Image,
+	InteractionManager,
 	KeyboardAvoidingView,
 	Modal,
 	Platform,
@@ -454,16 +456,38 @@ export default function ProfileScreen() {
 
 	const handlePhotoPress = (type: 'profile' | 'cover') => {
 		setPhotoModalType(type);
-		setPhotoModalVisible(true);
+		if (Platform.OS === 'ios') {
+			ActionSheetIOS.showActionSheetWithOptions(
+				{
+					options: ['Trocar foto', 'Remover foto atual', 'Cancelar'],
+					cancelButtonIndex: 2,
+					destructiveButtonIndex: 1,
+					userInterfaceStyle: 'dark',
+				},
+				(buttonIndex) => {
+					if (buttonIndex === 0) {
+						pickImage(type);
+					} else if (buttonIndex === 1) {
+						handleRemovePhoto(type);
+					}
+				}
+			);
+		} else {
+			setPhotoModalVisible(true);
+		}
 	};
 
-	const handleRemovePhoto = async () => {
-		setPhotoModalVisible(false);
+	const handleRemovePhoto = async (typeOverride?: 'profile' | 'cover') => {
+		const targetType = typeOverride || photoModalType;
+		if (!targetType) return;
+		if (Platform.OS !== 'ios') {
+			setPhotoModalVisible(false);
+		}
 		
-		if (photoModalType === 'profile') {
+		if (targetType === 'profile') {
 			setSelectedProfileImage(null);
 			setProfilePicture(null);
-		} else if (photoModalType === 'cover') {
+		} else if (targetType === 'cover') {
 			setSelectedCoverImage(null);
 			setCoverPicture(null);
 		}
@@ -494,13 +518,58 @@ export default function ProfileScreen() {
 	};
 
 	const pickImage = async (type: 'profile' | 'cover') => {
-		setPhotoModalVisible(false);
-		let result = await ImagePicker.launchImageLibraryAsync({
-			mediaTypes: ImagePicker.MediaTypeOptions.Images,
-			allowsEditing: true,
-			aspect: type === 'profile' ? [1, 1] : [16, 9],
-			quality: 1,
-		});
+		if (Platform.OS !== 'ios') {
+			setPhotoModalVisible(false);
+		}
+		if (Platform.OS === 'ios') {
+			await new Promise<void>((resolve) => {
+				InteractionManager.runAfterInteractions(() => setTimeout(resolve, 100));
+			});
+		}
+
+		// iOS exige permissão explícita para acessar a galeria; sem ela o seletor não abre.
+		let permission = (await ImagePicker.getMediaLibraryPermissionsAsync()) as ImagePicker.MediaLibraryPermissionResponse;
+		const hasPermission =
+			permission.granted ||
+			permission.status === 'granted' ||
+			permission.accessPrivileges === 'limited';
+		if (!hasPermission) {
+			permission = (await ImagePicker.requestMediaLibraryPermissionsAsync()) as ImagePicker.MediaLibraryPermissionResponse;
+		}
+		const requestGranted =
+			permission.granted ||
+			permission.status === 'granted' ||
+			permission.accessPrivileges === 'limited';
+		if (!requestGranted) {
+			Alert.alert(
+				'Acesso à galeria',
+				'Precisamos da permissão para acessar suas fotos e atualizar o seu perfil. Ajuste nas configurações do sistema e tente novamente.'
+			);
+			return;
+		}
+
+		let result;
+		try {
+			const pickerOptions: ImagePicker.ImagePickerOptions = {
+				mediaTypes: ['images'],
+				allowsEditing: true,
+				aspect: type === 'profile' ? [1, 1] : [16, 9],
+				quality: 1,
+			};
+			if (Platform.OS === 'ios' && ImagePicker.UIImagePickerPresentationStyle) {
+				pickerOptions.presentationStyle = ImagePicker.UIImagePickerPresentationStyle.FULL_SCREEN;
+			}
+			if (Platform.OS === 'ios' && ImagePicker.UIImagePickerPreferredAssetRepresentationMode) {
+				pickerOptions.preferredAssetRepresentationMode =
+					ImagePicker.UIImagePickerPreferredAssetRepresentationMode.Current;
+			}
+			pickerOptions.selectionLimit = 1;
+			result = await ImagePicker.launchImageLibraryAsync(pickerOptions);
+		} catch (error) {
+			console.error('Erro ao abrir a galeria', error);
+			Alert.alert('Não foi possível abrir a galeria', 'Tente novamente ou reinicie o aplicativo.');
+			return;
+		}
 
 		if (!result.canceled) {
 			if (type === 'profile') {
@@ -1201,7 +1270,7 @@ export default function ProfileScreen() {
 								
 								<TouchableOpacity
 									style={styles.photoOptionButton}
-									onPress={handleRemovePhoto}
+								onPress={() => handleRemovePhoto()}
 								>
 									<Text style={styles.photoOptionText}>Remover foto atual</Text>
 								</TouchableOpacity>
@@ -2225,3 +2294,4 @@ const styles = StyleSheet.create({
         transform: [{ translateY: 2 }, { scale: 1.1 }],
     },
 });
+
