@@ -236,7 +236,10 @@ export default function NewPostScreen() {
   const maxCaptionLength = 200;
   const captionLength = caption.length;
   const isCaptionLimit = captionLength > maxCaptionLength;
-  const isPostDisabled = isCaptionLimit || (caption.trim().length === 0 && !image);
+  const hasRole = selectedRoleTags.size > 0;
+  const hasInterest = Boolean(selectedInterestTag);
+  const isPartialTagSelection = canUseSpecialTags && (hasRole !== hasInterest); // exige 2 ou nenhuma
+  const isPostDisabled = isCaptionLimit || (caption.trim().length === 0 && !image) || isPartialTagSelection;
   
   useEffect(() => {
     Keyboard.dismiss();
