@@ -186,6 +186,40 @@ const buildWorkDatePayload = (dateValue: string, timeValue: string) => {
   return `${dateValue}T${normalizedTime}${sign}${hours}:${minutes}`;
 };
 
+// Máscara para campo de data em formato DD/MM/AAAA enquanto digita
+const maskDateInput = (text: string) => {
+  const digits = text.replace(/\D/g, '').slice(0, 8); // Max 8 dígitos (DDMMYYYY)
+  const len = digits.length;
+  if (len <= 2) return digits; // D ou DD
+  if (len <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`; // DD/MM ou DD/M
+  return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`; // DD/MM/YYYY
+};
+
+// Máscara para horário HH:MM enquanto digita
+const maskTimeInput = (text: string) => {
+  const digits = text.replace(/\D/g, '').slice(0, 4); // Max 4 dígitos (HHMM)
+  if (digits.length <= 2) return digits; // H ou HH
+  return `${digits.slice(0, 2)}:${digits.slice(2)}`; // HH:MM
+};
+
+// Converte entrada mascarada DD/MM/AAAA para AAAA-MM-DD para payload
+const normalizeDateInput = (input: string) => {
+  if (/^\d{2}\/\d{2}\/\d{4}$/.test(input)) {
+    const [day, month, year] = input.split('/');
+    return `${year}-${month}-${day}`;
+  }
+  return input; // Caso já esteja AAAA-MM-DD ou inválido, retorna como veio
+};
+
+// Exibe data ISO (AAAA-MM-DD) como mascarada DD/MM/AAAA
+const formatDateToMasked = (iso: string) => {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+    const [year, month, day] = iso.split('-');
+    return `${day}/${month}/${year}`;
+  }
+  return iso;
+};
+
 const mergeContext = (base: ConversationContext | null, next: ConversationContext | null) => {
   if (!next) return base;
   if (!base) return next;
@@ -261,7 +295,7 @@ export default function ConversationScreen() {
     if (contractData) {
       const { date, time } = getWorkDateInputs(contractData.workDate);
       setContractForm({
-        workDate: date,
+        workDate: date ? formatDateToMasked(date) : '',
         workTime: time,
         workAddress: contractData.workAddress ?? '',
         description: contractData.description ?? '',
@@ -523,7 +557,8 @@ export default function ConversationScreen() {
       });
       return;
     }
-    const workDatePayload = buildWorkDatePayload(trimmedDate, trimmedTime);
+    const normalizedDate = normalizeDateInput(trimmedDate);
+    const workDatePayload = buildWorkDatePayload(normalizedDate, trimmedTime);
     if (!workDatePayload) {
       setAlertModal({
         visible: true,
@@ -609,6 +644,24 @@ export default function ConversationScreen() {
 
   const contractStatus: ContractStatus | 'NONE' = contractData?.status || 'NONE';
   const hasContract = Boolean(contractData);
+  const isContractFormValid = useMemo(() => {
+    const rawDate = contractForm.workDate.trim();
+    const rawTime = contractForm.workTime.trim();
+    const rawAddress = contractForm.workAddress.trim();
+    // Validação de data DD/MM/AAAA
+    const dateMatch = rawDate.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    let dateValid = false;
+    if (dateMatch) {
+      const [_, dd, mm, yyyy] = dateMatch;
+      const iso = `${yyyy}-${mm}-${dd}`;
+      const dObj = new Date(iso);
+      dateValid = !Number.isNaN(dObj.getTime()) && dObj.getFullYear() === Number(yyyy) && (dObj.getMonth() + 1) === Number(mm) && dObj.getDate() === Number(dd);
+    }
+    // Validação de hora HH:MM 24h
+    const timeValid = /^([01]\d|2[0-3]):[0-5]\d$/.test(rawTime);
+    const addressValid = rawAddress.length > 0;
+    return dateValid && timeValid && addressValid;
+  }, [contractForm.workDate, contractForm.workTime, contractForm.workAddress]);
   return (
     <KeyboardAvoidingView
       style={{ flex: 1 }}
@@ -757,10 +810,14 @@ export default function ConversationScreen() {
                         <Text style={styles.contractSectionLabel}>Data</Text>
                         <TextInput
                           style={styles.contractInput}
-                          placeholder="AAAA-MM-DD"
+                          placeholder="DD/MM/AAAA"
                           placeholderTextColor="#8A8A8A"
                           value={contractForm.workDate}
-                          onChangeText={(text) => setContractForm((prev) => ({ ...prev, workDate: text }))}
+                          keyboardType="number-pad"
+                          onChangeText={(text) => {
+                            const masked = maskDateInput(text);
+                            setContractForm((prev) => ({ ...prev, workDate: masked }));
+                          }}
                         />
 
                         <Text style={styles.contractSectionLabel}>Hora</Text>
@@ -769,7 +826,11 @@ export default function ConversationScreen() {
                           placeholder="HH:MM"
                           placeholderTextColor="#8A8A8A"
                           value={contractForm.workTime}
-                          onChangeText={(text) => setContractForm((prev) => ({ ...prev, workTime: text }))}
+                          keyboardType="number-pad"
+                          onChangeText={(text) => {
+                            const masked = maskTimeInput(text);
+                            setContractForm((prev) => ({ ...prev, workTime: masked }));
+                          }}
                         />
 
                         <Text style={styles.contractSectionLabel}>Local do trabalho</Text>
@@ -858,9 +919,13 @@ export default function ConversationScreen() {
               {canIssueContract ? (
                 <View style={styles.contractFooter}>
                   <TouchableOpacity
-                    style={[styles.contractButton, styles.contractButtonNarrow]}
+                    style={[
+                      styles.contractButton,
+                      styles.contractButtonNarrow,
+                      (!isContractFormValid || contractActionLoading) && styles.contractButtonDisabled,
+                    ]}
                     onPress={handleSendContract}
-                    disabled={contractActionLoading}
+                    disabled={contractActionLoading || !isContractFormValid}
                     accessibilityRole="button"
                     accessibilityLabel={hasContract ? 'Reenviar contrato' : 'Enviar contrato'}
                   >
@@ -1027,7 +1092,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'flex-start',
-    marginBottom: 8,
+    marginBottom: 24,
     paddingTop: 4,
     paddingHorizontal: 20,
     position: 'relative',
@@ -1062,7 +1127,7 @@ const styles = StyleSheet.create({
   },
   contractSectionLabel: {
     color: '#B0B0B0',
-    marginTop: 16,
+    marginTop: 28,
     fontSize: 13,
     textTransform: 'uppercase',
   },
@@ -1070,7 +1135,7 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 18,
     fontWeight: '700',
-    marginTop: 4,
+    marginTop: 8,
   },
   contractText: {
     color: '#FFFFFF',
@@ -1123,6 +1188,9 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     alignItems: 'center',
   },
+  contractButtonDisabled: {
+    opacity: 0.4,
+  },
   contractButtonText: {
     color: '#111111',
     fontWeight: '700',
@@ -1149,6 +1217,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     color: '#FFFFFF',
     marginTop: 8,
+    backgroundColor: '#262626',
   },
 });
 
