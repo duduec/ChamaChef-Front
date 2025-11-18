@@ -1,3 +1,5 @@
+// Mostra o aviso de redirecionamento para Vagas apenas uma vez por sessão do app
+let hasShownFireRedirectInfoSession = false;
 import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
@@ -102,6 +104,7 @@ export default function HomeScreen() {
   const [showModal, setShowModal] = useState(false);
   const [showPlansModal, setShowPlansModal] = useState(false);
   const [showVagasModal, setShowVagasModal] = useState(false);
+  const [showFireRedirectInfo, setShowFireRedirectInfo] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [plansModalAnim] = useState(new RNAnimated.Value(0));
   const [vagasModalAnim] = useState(new RNAnimated.Value(0));
@@ -1611,6 +1614,13 @@ useEffect(() => {
                           return;
                         }
                         handleFire(post.id);
+                        if (isCurrentUserChef && hasBothTags) {
+                          // Exibe mensagem informativa somente na primeira vez na sessão
+                          if (!hasShownFireRedirectInfoSession) {
+                            setShowFireRedirectInfo(true);
+                            hasShownFireRedirectInfoSession = true;
+                          }
+                        }
                       }}
                       activeOpacity={isGuest ? 1 : 0.7}
                       style={[styles.actionButton, { marginLeft: 0 }]}
@@ -1994,6 +2004,30 @@ useEffect(() => {
         </RNAnimated.View>
       )}
 
+      {/* Modal informativo após usar o fogo e redirecionar para Vagas */}
+      <Modal
+        visible={showFireRedirectInfo}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowFireRedirectInfo(false)}
+      >
+        <View style={styles.fireInfoOverlay}>
+          <View style={styles.fireInfoCard}>
+            <Text style={styles.fireInfoText}>
+              Agora essa oportunidade pode ser encontrada no menu de Vagas
+            </Text>
+            <TouchableOpacity
+              style={styles.fireInfoCloseButton}
+              onPress={() => setShowFireRedirectInfo(false)}
+              accessibilityRole="button"
+              accessibilityLabel="Fechar"
+            >
+              <Text style={styles.fireInfoCloseText}>Fechar</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
       {/* Modal de Configurações */}
       {showSettingsModal && (
         <RNAnimated.View style={{
@@ -2237,6 +2271,43 @@ const styles = StyleSheet.create({
     aspectRatio: 1,
     borderRadius: 0, 
     alignSelf: 'stretch',
+  },
+  fireInfoOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+    zIndex: 30000,
+  },
+  fireInfoCard: {
+    width: '100%',
+    backgroundColor: '#232323',
+    borderRadius: 12,
+    paddingVertical: 18,
+    paddingHorizontal: 16,
+  },
+  fireInfoText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    textAlign: 'center',
+    marginBottom: 14,
+  },
+  fireInfoCloseButton: {
+    alignSelf: 'center',
+    backgroundColor: '#FF6B00',
+    borderRadius: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+  },
+  fireInfoCloseText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '600',
   },
   likeRow: {
     flexDirection: 'row',
