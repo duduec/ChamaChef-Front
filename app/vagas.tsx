@@ -451,7 +451,7 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
 
         router.push({
           pathname: '/chat/[id]',
-          params: { id: conversationId, name: targetName },
+          params: { id: conversationId, name: targetName, fromVagas: '1' },
         });
       } catch (error) {
         Alert.alert('Erro', 'Não foi possível abrir o chat. Tente novamente em instantes.');

@@ -1,18 +1,20 @@
 ﻿import { Ionicons } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
-  Animated,
-  Image,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
+    ActivityIndicator,
+    Animated,
+    DeviceEventEmitter,
+    Image,
+    Pressable,
+    RefreshControl,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../../contexts/AuthContext';
@@ -73,6 +75,9 @@ export default function ChatScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const recentlyOpenedRef = useRef<Set<string>>(new Set());
+  const [lastReadMap, setLastReadMap] = useState<Record<string, string>>({});
+  const LAST_READ_KEY = 'chat:lastRead:v1';
 
   const TAGS: Array<{ key: 'todas' | 'lidas' | 'nao_lidas'; label: string }> = [
     { key: 'todas', label: 'todas' },
@@ -161,9 +166,54 @@ export default function ChatScreen() {
     }
   }, [fetchConversations, isGuest]);
 
+  useEffect(() => {
+    const sub = DeviceEventEmitter.addListener('conversation:opened', (id: string) => {
+      if (id) {
+        recentlyOpenedRef.current.add(id);
+        // Atualiza a lista para refletir o readAt do servidor, se já aplicado
+        fetchConversations(true);
+        // Atualiza leitura local persistida
+        const nowIso = new Date().toISOString();
+        setLastReadMap((prev) => {
+          const next = { ...prev, [id]: nowIso };
+          AsyncStorage.setItem(LAST_READ_KEY, JSON.stringify(next)).catch(() => {});
+          return next;
+        });
+        // Limpa a marcação otimista após alguns segundos
+        setTimeout(() => {
+          recentlyOpenedRef.current.delete(id);
+        }, 8000);
+      }
+    });
+    return () => {
+      sub.remove();
+    };
+  }, [fetchConversations]);
+
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      try {
+        const raw = await AsyncStorage.getItem(LAST_READ_KEY);
+        if (!mounted) return;
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            setLastReadMap(parsed);
+          }
+        }
+      } catch {}
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
   const preparedConversations = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
     return conversations
+      // Mostrar apenas conversas que já possuem ao menos uma mensagem
+      .filter((conversation) => Boolean(conversation.lastMessage))
       .map((conversation) => {
         const participant =
           conversation.participants.find((p) => (viewerId ? String(p.id) !== viewerId : true)) ??
@@ -173,7 +223,18 @@ export default function ChatScreen() {
         const isMine = conversation.lastMessage?.sender?.id
           ? String(conversation.lastMessage.sender.id) === viewerId
           : false;
-        const isUnread = Boolean(conversation.lastMessage && !conversation.lastMessage.readAt && !isMine);
+        const serverUnread = Boolean(conversation.lastMessage && !conversation.lastMessage.readAt && !isMine);
+        // Regra local: se vimos esta conversa após a última mensagem, não mostrar badge
+        const clientReadIso = lastReadMap[conversation.id];
+        let clientHasRead = false;
+        if (clientReadIso && conversation.lastMessage?.createdAt) {
+          const seenAt = new Date(clientReadIso).getTime();
+          const lastAt = new Date(conversation.lastMessage.createdAt).getTime();
+          if (!Number.isNaN(seenAt) && !Number.isNaN(lastAt) && seenAt >= lastAt) {
+            clientHasRead = true;
+          }
+        }
+        const isUnread = recentlyOpenedRef.current.has(conversation.id) ? false : (serverUnread && !clientHasRead);
         const preview = conversation.lastMessage?.content?.trim()
           ? conversation.lastMessage.content.trim()
           : conversation.lastMessage?.attachmentUrl

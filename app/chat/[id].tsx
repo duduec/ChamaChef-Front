@@ -3,6 +3,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     ActivityIndicator,
+    DeviceEventEmitter,
     Easing,
     KeyboardAvoidingView,
     Modal,
@@ -200,10 +201,11 @@ const mergeContext = (base: ConversationContext | null, next: ConversationContex
 
 export default function ConversationScreen() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ id?: string; name?: string; context?: string }>();
+  const params = useLocalSearchParams<{ id?: string; name?: string; context?: string; fromVagas?: string; origin?: string }>();
   const chatId = params?.id?.toString() ?? '';
   const title = (params?.name ?? 'Conversa').toString();
   const rawContextParam = typeof params?.context === 'string' ? params.context : null;
+  const fromVagas = params?.fromVagas === '1' || params?.origin === 'vagas';
   const parsedContext = useMemo<ConversationContext | null>(() => {
     if (!rawContextParam) return null;
     try {
@@ -355,8 +357,10 @@ export default function ConversationScreen() {
 
   useEffect(() => {
     fetchMessages();
-    fetchLatestContract();
-  }, [fetchMessages, fetchLatestContract]);
+    if (fromVagas) {
+      fetchLatestContract();
+    }
+  }, [fetchMessages, fetchLatestContract, fromVagas]);
 
   useEffect(() => {
     fetchConversationContext();
@@ -418,6 +422,16 @@ export default function ConversationScreen() {
     useCallback(() => {
       let interval: ReturnType<typeof setInterval> | null = null;
       fetchMessages();
+      // Notifica a lista para atualizar e faz tentativa de marcar como lidas
+      try {
+        if (chatId) {
+          DeviceEventEmitter.emit('conversation:opened', chatId);
+          // Tenta marcar como lidas (ignora falhas silenciosamente)
+          api
+            .post(`/conversations/${chatId}/read`)
+            .catch(() => {});
+        }
+      } catch {}
       interval = setInterval(() => {
         fetchMessages({ silent: true });
       }, 1000);
@@ -429,13 +443,14 @@ export default function ConversationScreen() {
   );
 
   useEffect(() => {
+    if (!fromVagas) return; // só auto-abrir contrato quando vier de Vagas
     if (!isChef || !contractData) return;
     if (contractData.status !== 'PENDING') return;
     if (contractData.senderId === viewerId) return;
     if (lastAutoOpenContractId.current === contractData.id) return;
     lastAutoOpenContractId.current = contractData.id;
     setContractModalVisible(true);
-  }, [contractData, isChef, viewerId]);
+  }, [contractData, isChef, viewerId, fromVagas]);
 
   const preparedMessages = useMemo(() => {
     return [...messages]
@@ -582,6 +597,7 @@ export default function ConversationScreen() {
     }
   };
   const handleOpenContractModal = useCallback(async () => {
+    if (!fromVagas) return; // bloquear acesso quando não vier de Vagas
     if (!contractData) {
       const latest = await fetchLatestContract({ silent: true });
       if (!latest && isChef) {
@@ -590,7 +606,7 @@ export default function ConversationScreen() {
       }
     }
     setContractModalVisible(true);
-  }, [contractData, fetchLatestContract, isChef]);
+  }, [contractData, fetchLatestContract, isChef, fromVagas]);
 
   const contractStatus: ContractStatus | 'NONE' = contractData?.status || 'NONE';
   const hasContract = Boolean(contractData);
@@ -613,14 +629,18 @@ export default function ConversationScreen() {
           <Text numberOfLines={1} style={styles.title}>
             {title}
           </Text>
-          <TouchableOpacity
-            style={styles.menuButton}
-            onPress={handleOpenContractModal}
-            accessibilityRole="button"
-            accessibilityLabel="Contrato"
-          >
-            <Ionicons name="ellipsis-vertical" size={24} color="#FFFFFF" />
-          </TouchableOpacity>
+          {fromVagas ? (
+            <TouchableOpacity
+              style={styles.menuButton}
+              onPress={handleOpenContractModal}
+              accessibilityRole="button"
+              accessibilityLabel="Contrato"
+            >
+              <Ionicons name="ellipsis-vertical" size={24} color="#FFFFFF" />
+            </TouchableOpacity>
+          ) : (
+            <View style={styles.menuButtonPlaceholder} />
+          )}
         </View>
 
         <ScrollView 
@@ -698,21 +718,22 @@ export default function ConversationScreen() {
           </RNAnimated.View>
         </View>
 
-        <Modal
-          transparent
-          visible={contractModalVisible}
-          animationType="fade"
-          onRequestClose={closeContractModal}
-          onDismiss={closeContractModal}
-        >
-          <TouchableWithoutFeedback onPress={closeContractModal}>
-            <View style={styles.contractModalOverlay}>
-              <TouchableWithoutFeedback onPress={() => {}}>
-                <ScrollView
-                  contentContainerStyle={styles.contractModalContent}
-                  keyboardShouldPersistTaps="handled"
-                >
-                  <View style={styles.contractCard}>
+        {fromVagas ? (
+          <Modal
+            transparent
+            visible={contractModalVisible}
+            animationType="fade"
+            onRequestClose={closeContractModal}
+            onDismiss={closeContractModal}
+          >
+            <TouchableWithoutFeedback onPress={closeContractModal}>
+              <View style={styles.contractModalOverlay}>
+                <TouchableWithoutFeedback onPress={() => {}}>
+                  <ScrollView
+                    contentContainerStyle={styles.contractModalContent}
+                    keyboardShouldPersistTaps="handled"
+                  >
+                    <View style={styles.contractCard}>
                     <View style={styles.contractHeader}>
                       <TouchableOpacity
                         style={styles.closeButton}
@@ -828,7 +849,9 @@ export default function ConversationScreen() {
                           </View>
                         ) : (
                           <Text style={styles.contractStatusInfo}>
-                            Voce ja respondeu a este contrato. Use os tres pontinhos para consulta-lo novamente.
+                            {fromVagas
+                              ? 'Voce ja respondeu a este contrato. Use os tres pontinhos para consulta-lo novamente.'
+                              : 'Voce ja respondeu a este contrato.'}
                           </Text>
                         )}
                       </>
@@ -836,24 +859,25 @@ export default function ConversationScreen() {
                       <Text style={styles.contractStatusInfo}>Nenhum contrato foi enviado ainda.</Text>
                     )}
 
-                    {hasContract && contractStatus !== 'PENDING' ? (
-                      <View
-                        style={[
-                          styles.contractStatusBadge,
-                          contractStatus === 'ACCEPTED' ? styles.contractStatusAccepted : styles.contractStatusDeclined,
-                        ]}
-                      >
-                        <Text style={styles.contractStatusText}>
-                          {contractStatus === 'ACCEPTED' ? 'Contrato aceito' : 'Contrato recusado'}
-                        </Text>
-                      </View>
-                    ) : null}
-                  </View>
-                </ScrollView>
-              </TouchableWithoutFeedback>
-            </View>
-          </TouchableWithoutFeedback>
-        </Modal>
+                      {hasContract && contractStatus !== 'PENDING' ? (
+                        <View
+                          style={[
+                            styles.contractStatusBadge,
+                            contractStatus === 'ACCEPTED' ? styles.contractStatusAccepted : styles.contractStatusDeclined,
+                          ]}
+                        >
+                          <Text style={styles.contractStatusText}>
+                            {contractStatus === 'ACCEPTED' ? 'Contrato aceito' : 'Contrato recusado'}
+                          </Text>
+                        </View>
+                      ) : null}
+                    </View>
+                  </ScrollView>
+                </TouchableWithoutFeedback>
+              </View>
+            </TouchableWithoutFeedback>
+          </Modal>
+        ) : null}
 
         <SuccessModal
           visible={alertModal.visible}
@@ -897,6 +921,11 @@ const styles = StyleSheet.create({
   },
   menuButton: {
     padding: 6,
+    marginLeft: 8,
+  },
+  menuButtonPlaceholder: {
+    width: 36,
+    height: 36,
     marginLeft: 8,
   },
   messageBubbleOther: {
