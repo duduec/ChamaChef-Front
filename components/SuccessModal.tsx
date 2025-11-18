@@ -288,18 +288,20 @@ export default function SuccessModal({
                   </Animated.View>
                 )}
               </View>
-            ) : (!isLoading && !isError && successVariant === 'messageCheckLogo') ? (
+            ) : (successVariant === 'messageCheckLogo') ? (
               <>
                 {title && title.trim() !== '' ? (
                   <Text style={styles.title}>{title}</Text>
                 ) : null}
-                <Text style={[
-                  styles.message,
-                  messageBold && styles.messageBold,
-                  messageLarge && styles.messageLarge,
-                ]}>{message}</Text>
+                {message && message.trim() !== '' && (
+                  <Text style={[
+                    styles.message,
+                    messageBold && styles.messageBold,
+                    messageLarge && styles.messageLarge,
+                  ]}>{message}</Text>
+                )}
                 <View style={[styles.iconContainer, { marginTop: 0, marginBottom: 16 }]}> 
-                  <Octicons name="check" size={60} color="#4CAF50" />
+                  <Octicons name={isError ? 'x' : 'check'} size={60} color={isError ? '#FF4141' : '#4CAF50'} />
                 </View>
                 {successLogoSource ? (
                   <Image source={successLogoSource} style={styles.successLogo} resizeMode="contain" />
@@ -319,6 +321,11 @@ export default function SuccessModal({
                     <Octicons name="check" size={60} color="#4CAF50" />
                   </View>
                 )}
+                {isError && !isLoading && (
+                  <View style={styles.iconContainer}>
+                    <Octicons name="x" size={60} color="#FF4141" />
+                  </View>
+                )}
                 {isLoading && (
                   <View style={styles.iconContainer}>
                     <ActivityIndicator size={60} color="#4CAF50" />
@@ -327,11 +334,13 @@ export default function SuccessModal({
                 {title && title.trim() !== '' ? (
                   <Text style={styles.title}>{title}</Text>
                 ) : null}
-                <Text style={[
-                  styles.message,
-                  messageBold && styles.messageBold,
-                  messageLarge && styles.messageLarge,
-                ]}>{message}</Text>
+                {message && message.trim() !== '' && (
+                  <Text style={[
+                    styles.message,
+                    messageBold && styles.messageBold,
+                    messageLarge && styles.messageLarge,
+                  ]}>{message}</Text>
+                )}
               </>
             )}
             

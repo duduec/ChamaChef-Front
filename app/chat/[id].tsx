@@ -621,7 +621,12 @@ export default function ConversationScreen() {
       if (data?.success && data.contract) {
         setContractData(data.contract);
         closeContractModal();
-        setAlertModal({ visible: true, title: 'Contrato', message: decision === 'accept' ? 'Contrato aceito com sucesso.' : 'Contrato recusado.' });
+        setAlertModal({
+          visible: true,
+          title: decision === 'accept' ? 'Contrato Aceito' : 'Contrato Recusado',
+          message: '',
+          isError: decision === 'decline'
+        });
       }
     } catch (error) {
       
@@ -812,79 +817,82 @@ export default function ConversationScreen() {
                     ) : canIssueContract ? (
                       <>
                         {contractStatus === 'ACCEPTED' ? (
-                          // Exibição somente leitura quando já aceito pelo chef
                           <View style={{ marginTop: 16 }}>
                             <Text style={styles.contractSectionLabel}>Data</Text>
                             <Text style={styles.contractText}>{formatWorkDateOnly(contractData?.workDate)}</Text>
-
                             <Text style={styles.contractSectionLabel}>Horario</Text>
                             <Text style={styles.contractText}>{formatWorkTimeOnly(contractData?.workDate)}</Text>
-
                             <Text style={styles.contractSectionLabel}>Local do trabalho</Text>
                             <Text style={styles.contractText}>{contractData?.workAddress || 'Sem local informado'}</Text>
-
+                            <Text style={styles.contractSectionLabel}>Descricao</Text>
+                            <Text style={styles.contractText}>{contractData?.description || 'Sem descricao'}</Text>
+                          </View>
+                        ) : contractStatus === 'DECLINED' ? (
+                          <View style={{ marginTop: 16 }}>
+                            <Text style={styles.contractSectionLabel}>Data</Text>
+                            <Text style={styles.contractText}>{formatWorkDateOnly(contractData?.workDate)}</Text>
+                            <Text style={styles.contractSectionLabel}>Horario</Text>
+                            <Text style={styles.contractText}>{formatWorkTimeOnly(contractData?.workDate)}</Text>
+                            <Text style={styles.contractSectionLabel}>Local do trabalho</Text>
+                            <Text style={styles.contractText}>{contractData?.workAddress || 'Sem local informado'}</Text>
                             <Text style={styles.contractSectionLabel}>Descricao</Text>
                             <Text style={styles.contractText}>{contractData?.description || 'Sem descricao'}</Text>
                           </View>
                         ) : (
                           <>
-                        <Text style={styles.contractSectionLabel}>Data</Text>
-                        <TextInput
-                          style={styles.contractInput}
-                          placeholder="DD/MM/AAAA"
-                          placeholderTextColor="#8A8A8A"
-                          value={contractForm.workDate}
-                          keyboardType="number-pad"
-                          onChangeText={(text) => {
-                            const masked = maskDateInput(text);
-                            setContractForm((prev) => ({ ...prev, workDate: masked }));
-                          }}
-                        />
-
-                        <Text style={styles.contractSectionLabel}>Hora</Text>
-                        <TextInput
-                          style={styles.contractInput}
-                          placeholder="HH:MM"
-                          placeholderTextColor="#8A8A8A"
-                          value={contractForm.workTime}
-                          keyboardType="number-pad"
-                          onChangeText={(text) => {
-                            const masked = maskTimeInput(text);
-                            setContractForm((prev) => ({ ...prev, workTime: masked }));
-                          }}
-                        />
-
-                        <Text style={styles.contractSectionLabel}>Local do trabalho</Text>
-                        <TextInput
-                          style={styles.contractInput}
-                          placeholder="Endereço"
-                          placeholderTextColor="#8A8A8A"
-                          value={contractForm.workAddress}
-                          onChangeText={(text) => setContractForm((prev) => ({ ...prev, workAddress: text }))}
-                        />
-
-                        <Text style={styles.contractSectionLabel}>DESCRIÇÃO</Text>
-                        <View style={styles.contractInputWrapper}>
-                          <TextInput
-                            style={[styles.contractInput, styles.contractInputMultiline]}
-                            placeholder="Detalhes adicionais"
-                            placeholderTextColor="#8A8A8A"
-                            value={contractForm.description}
-                            onChangeText={(text) => {
-                              const limited = text.slice(0, 150);
-                              setContractForm((prev) => ({ ...prev, description: limited }));
-                            }}
-                            maxLength={150}
-                            multiline
-                          />
-                          <Text style={[
-                            styles.contractCharCounterInInput,
-                            contractForm.description.length >= 150 && { color: '#E76F51' }
-                          ]}>{contractForm.description.length}/150</Text>
-                        </View>
+                            <Text style={styles.contractSectionLabel}>Data</Text>
+                            <TextInput
+                              style={styles.contractInput}
+                              placeholder="DD/MM/AAAA"
+                              placeholderTextColor="#8A8A8A"
+                              value={contractForm.workDate}
+                              keyboardType="number-pad"
+                              onChangeText={(text) => {
+                                const masked = maskDateInput(text);
+                                setContractForm((prev) => ({ ...prev, workDate: masked }));
+                              }}
+                            />
+                            <Text style={styles.contractSectionLabel}>Hora</Text>
+                            <TextInput
+                              style={styles.contractInput}
+                              placeholder="HH:MM"
+                              placeholderTextColor="#8A8A8A"
+                              value={contractForm.workTime}
+                              keyboardType="number-pad"
+                              onChangeText={(text) => {
+                                const masked = maskTimeInput(text);
+                                setContractForm((prev) => ({ ...prev, workTime: masked }));
+                              }}
+                            />
+                            <Text style={styles.contractSectionLabel}>Local do trabalho</Text>
+                            <TextInput
+                              style={styles.contractInput}
+                              placeholder="Endereço"
+                              placeholderTextColor="#8A8A8A"
+                              value={contractForm.workAddress}
+                              onChangeText={(text) => setContractForm((prev) => ({ ...prev, workAddress: text }))}
+                            />
+                            <Text style={styles.contractSectionLabel}>DESCRIÇÃO</Text>
+                            <View style={styles.contractInputWrapper}>
+                              <TextInput
+                                style={[styles.contractInput, styles.contractInputMultiline]}
+                                placeholder="Detalhes adicionais"
+                                placeholderTextColor="#8A8A8A"
+                                value={contractForm.description}
+                                onChangeText={(text) => {
+                                  const limited = text.slice(0, 150);
+                                  setContractForm((prev) => ({ ...prev, description: limited }));
+                                }}
+                                maxLength={150}
+                                multiline
+                              />
+                              <Text style={[
+                                styles.contractCharCounterInInput,
+                                contractForm.description.length >= 150 && { color: '#E76F51' }
+                              ]}>{contractForm.description.length}/150</Text>
+                            </View>
                           </>
                         )}
-                        {/* Removed the internal button and added footer below */}
                       </>
                     ) : hasContract ? (
                       <>
@@ -935,6 +943,7 @@ export default function ConversationScreen() {
                             styles.contractStatusBadge,
                             contractStatus === 'ACCEPTED' ? styles.contractStatusAccepted : styles.contractStatusDeclined,
                             contractStatus === 'ACCEPTED' && { alignSelf: 'center', marginTop: 220 },
+                            contractStatus === 'DECLINED' && { alignSelf: 'center', marginTop: 220 },
                           ]}
                         >
                           <Text style={styles.contractStatusText}>
@@ -944,7 +953,7 @@ export default function ConversationScreen() {
                       ) : null}
                 </View>
               </View>
-              {canIssueContract && contractStatus !== 'ACCEPTED' ? (
+              {canIssueContract && contractStatus !== 'ACCEPTED' && contractStatus !== 'DECLINED' ? (
                 <View style={styles.contractFooter}>
                   <TouchableOpacity
                     style={[
