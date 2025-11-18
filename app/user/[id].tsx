@@ -220,6 +220,13 @@ export default function PublicProfileScreen() {
   const [chatText, setChatText] = useState('');
   const chatSendAnim = useRef(new Animated.Value(0)).current;
 
+  const formatCityDisplay = (value?: string | null) => {
+    if (!value) return '';
+    const trimmed = String(value).trim();
+    if (!trimmed) return '';
+    return trimmed.charAt(0).toUpperCase() + trimmed.slice(1).toLowerCase();
+  };
+
   const fetchReviews = useCallback(
     async (mode: 'initial' | 'refresh' = 'initial') => {
       if (!userId) return;
@@ -547,7 +554,7 @@ export default function PublicProfileScreen() {
                   <Text style={styles.metaSeparator}>•</Text>
                 </>
               )}
-              {profile?.city ? <Text style={styles.metaText}>{profile.city}</Text> : null}
+              {profile?.city ? <Text style={styles.metaText}>{formatCityDisplay(profile.city)}</Text> : null}
             </View>
           )}
           {profile?.bio ? <Text style={styles.profileBio}>{profile.bio}</Text> : null}

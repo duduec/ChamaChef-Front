@@ -641,6 +641,13 @@ export default function ProfileScreen() {
 	const isEstablishment = normalizedUserType === 'ESTABELECIMENTO' || normalizedUserType === 'ESTABLISHMENT';
 	const isContractor = normalizedUserType === 'CONTRATANTE' || normalizedUserType === 'CONTRACTOR' || normalizedUserType === 'HIRER';
 	const hideTagsForProfile = isEstablishment || isContractor;
+
+	const formatCityDisplay = (value?: string | null) => {
+		if (!value) return '';
+		const trimmed = value.trim();
+		if (!trimmed) return '';
+		return trimmed.charAt(0).toUpperCase() + trimmed.slice(1).toLowerCase();
+	};
 	const tagsChanged = isChefProfile && ((roleDraft ?? null) !== (roleTag ?? null) || (interestDraft ?? null) !== (interestTag ?? null));
 	const isDirty =
 		nameDraft !== displayName ||
@@ -721,7 +728,7 @@ export default function ProfileScreen() {
 						<Text style={styles.metaSeparator}>•</Text>
 					</>
 				)}
-				<Text style={styles.metaText}>{city}</Text>
+				<Text style={styles.metaText}>{formatCityDisplay(city)}</Text>
 			</View>
 			
 			{/* biografia (exibida apenas se preenchida) */}
