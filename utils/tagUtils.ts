@@ -191,9 +191,15 @@ const parseTagValueFromArray = (
   const tagArray = coerceTagsToArray(tags);
   for (const tag of tagArray) {
     const normalized = normalizeTagValueBase(tag, dictionary, prefix);
-    if (normalized) {
-      return normalized;
+    if (!normalized) continue;
+    // Se houver dicionário, só aceita se for chave do dicionário ou label correspondente
+    if (dictionary) {
+      if (dictionary[normalized]) return normalized; // chave válida
+      const byLabelKey = Object.entries(dictionary).find(([, lbl]) => trimUpper(lbl) === trimUpper(normalized));
+      if (byLabelKey) return byLabelKey[0];
+      continue; // ignora valores fora do conjunto
     }
+    return normalized;
   }
   return null;
 };

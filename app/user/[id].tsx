@@ -87,7 +87,10 @@ const deriveRoleInterestFromSource = (source?: Partial<RemoteProfile> | null) =>
     }
     if (!interest) {
       const normalizedInterest = normalizeInterestTagValue(raw);
-      if (normalizedInterest) interest = normalizedInterest;
+      // Só aceita interesse se for chave válida das INTEREST_LABELS
+      if (normalizedInterest && INTEREST_LABELS[normalizedInterest]) {
+        interest = normalizedInterest;
+      }
     }
   };
 
@@ -566,8 +569,10 @@ export default function PublicProfileScreen() {
             const isEstablishment = normalizedType === 'ESTABELECIMENTO' || normalizedType === 'ESTABLISHMENT';
             const isContractor = normalizedType === 'CONTRATANTE' || normalizedType === 'CONTRACTOR' || normalizedType === 'HIRER';
             if (isEstablishment || isContractor) return null;
-            const roleLabel = formatTagLabel(profile?.role, ROLE_LABELS);
-            const interestLabel = formatTagLabel(profile?.interest, INTEREST_LABELS);
+            const roleKey = normalizeRoleTagValue(profile?.role);
+            const interestKey = normalizeInterestTagValue(profile?.interest);
+            const roleLabel = roleKey && ROLE_LABELS[roleKey] ? ROLE_LABELS[roleKey] : null;
+            const interestLabel = interestKey && INTEREST_LABELS[interestKey] ? INTEREST_LABELS[interestKey] : null;
             if (!roleLabel && !interestLabel) return null;
             return (
               <View style={[styles.visitorTagsRow, { marginTop: 4, marginBottom: 4 }]}>
