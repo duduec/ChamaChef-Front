@@ -5,24 +5,24 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  Animated,
-  DeviceEventEmitter,
-  Dimensions,
-  Easing,
-  Image,
-  Keyboard,
-  KeyboardAvoidingView,
-  Modal,
-  PanResponder,
-  Platform,
-  Animated as RNAnimated,
-  ScrollView,
-  Share,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View
+    Animated,
+    DeviceEventEmitter,
+    Dimensions,
+    Easing,
+    Image,
+    Keyboard,
+    KeyboardAvoidingView,
+    Modal,
+    PanResponder,
+    Platform,
+    Animated as RNAnimated,
+    ScrollView,
+    Share,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View
 } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { ThemedRefreshControl } from '../../components/ThemedRefreshControl';
@@ -229,6 +229,7 @@ export default function HomeScreen() {
   const [commentsByPost, setCommentsByPost] = useState<{ [postId: string]: Comment[] }>({});
   const [commentCounts, setCommentCounts] = useState<{ [postId: string]: number }>({});
   const [commentsLoadingByPost, setCommentsLoadingByPost] = useState<{ [postId: string]: boolean }>({});
+  const [commentsErrorByPost, setCommentsErrorByPost] = useState<{ [postId: string]: string | null }>({});
   const [commentsOpacity] = useState(new RNAnimated.Value(1));
   const [skeletonOpacity] = useState(new RNAnimated.Value(1));
   const [userId, setUserId] = useState<string | null>(null);
@@ -390,18 +391,34 @@ export default function HomeScreen() {
 
       commentsResults.forEach((r, i) => {
         const id = postsData[i].id;
-        if (r.status === 'fulfilled' && Array.isArray(r.value.data)) {
-          const mapped: Comment[] = r.value.data.map((c: any, idx: number) => ({
-            id: String(c.id ?? idx),
-            userName: c.user?.name ?? 'Usuário',
-            text: c.content ?? c.text ?? c.message ?? '',
-            createdAt: c.createdAt ?? new Date().toISOString(),
-            userProfilePicture: c.user?.profilePicture ?? null,
-            userType: c.user?.userType ?? null,
-          }));
-          _commentsByPost[id] = mapped;
-          _commentCounts[id] = mapped.length;
-        } else {
+        try {
+          if (r.status === 'fulfilled') {
+            const raw = r.value.data;
+            const arr = Array.isArray(raw)
+              ? raw
+              : Array.isArray(raw?.data)
+                ? raw.data
+                : [];
+            if (Array.isArray(arr)) {
+              const mapped: Comment[] = arr.map((c: any, idx: number) => ({
+                id: String(c.id ?? idx),
+                userName: c.user?.name ?? 'Usuário',
+                text: c.content ?? c.text ?? c.comment ?? c.body ?? c.message ?? '',
+                createdAt: c.createdAt ?? new Date().toISOString(),
+                userProfilePicture: c.user?.profilePicture ?? null,
+                userType: c.user?.userType ?? null,
+              }));
+              _commentsByPost[id] = mapped;
+              _commentCounts[id] = mapped.length;
+            } else {
+              _commentsByPost[id] = [];
+              _commentCounts[id] = 0;
+            }
+          } else {
+            _commentsByPost[id] = [];
+            _commentCounts[id] = 0;
+          }
+        } catch (e: any) {
           _commentsByPost[id] = [];
           _commentCounts[id] = 0;
         }
@@ -966,57 +983,60 @@ useEffect(() => {
       useNativeDriver: true,
       easing: Easing.out(Easing.ease),
     }).start();
-    
-    // Reset das animações
+    // Se já temos comentários em cache, mostra imediatamente
+    const cached = commentsByPost[postId];
+    if (cached && cached.length > 0) {
+      skeletonOpacity.setValue(0);
+      commentsOpacity.setValue(1);
+      setCommentsLoadingByPost(prev => ({ ...prev, [postId]: false }));
+      return; // Não refaz fetch imediato (poderíamos optar por refetch em background)
+    }
+
+    // Reset das animações para novo carregamento
     skeletonOpacity.setValue(1);
     commentsOpacity.setValue(0);
-
-    // tenta carregar comentários com loading de 1 segundo mínimo
     setCommentsLoadingByPost(prev => ({ ...prev, [postId]: true }));
-    
-    const minLoadingTime = new Promise(resolve => setTimeout(resolve, 1000));
-    const fetchComments = (async () => {
+
+    (async () => {
       try {
         const res = await api.get(`/posts/${postId}/comments`);
-        if (Array.isArray(res.data)) {
-          const mapped: Comment[] = res.data.map((c: any, idx: number) => ({
+        const raw = res.data;
+        const arr = Array.isArray(raw) ? raw : Array.isArray(raw?.data) ? raw.data : [];
+        let mapped: Comment[] = [];
+        if (Array.isArray(arr)) {
+          mapped = arr.map((c: any, idx: number) => ({
             id: String(c.id ?? idx),
             userName: c.user?.name ?? 'Usuário',
-            text: c.content ?? c.text ?? c.message ?? '', // Tenta múltiplos campos
+            text: c.content ?? c.text ?? c.comment ?? c.body ?? c.message ?? '',
             createdAt: c.createdAt ?? new Date().toISOString(),
             userProfilePicture: c.user?.profilePicture ?? null,
             userType: c.user?.userType ?? null,
           }));
-          return mapped;
+          setCommentsErrorByPost(prev => ({ ...prev, [postId]: null }));
+        } else {
+          setCommentsErrorByPost(prev => ({ ...prev, [postId]: 'Formato inesperado da resposta.' }));
         }
-        return [];
+        setCommentsByPost(prev => ({ ...prev, [postId]: mapped }));
       } catch (error: any) {
-        // Erro silencioso ao carregar comentários
-        return [];
-      }
-    })();
-
-    Promise.all([minLoadingTime, fetchComments]).then(([_, comments]) => {
-      // Fade out do skeleton
-      RNAnimated.timing(skeletonOpacity, {
-        toValue: 0,
-        duration: 250,
-        useNativeDriver: true,
-        easing: Easing.out(Easing.ease),
-      }).start(() => {
-        // Atualiza os comentários
-        setCommentsByPost(prev => ({ ...prev, [postId]: comments }));
+        setCommentsErrorByPost(prev => ({ ...prev, [postId]: error?.message || 'Erro ao carregar comentários.' }));
+      } finally {
         setCommentsLoadingByPost(prev => ({ ...prev, [postId]: false }));
-        
-        // Fade in dos comentários
-        RNAnimated.timing(commentsOpacity, {
-          toValue: 1,
-          duration: 300,
+        // Mostrar conteúdo (mesmo vazio ou com erro)
+        RNAnimated.timing(skeletonOpacity, {
+          toValue: 0,
+          duration: 180,
           useNativeDriver: true,
           easing: Easing.out(Easing.ease),
-        }).start();
-      });
-    });
+        }).start(() => {
+          RNAnimated.timing(commentsOpacity, {
+            toValue: 1,
+            duration: 220,
+            useNativeDriver: true,
+            easing: Easing.out(Easing.ease),
+          }).start();
+        });
+      }
+    })();
   };
 
   const handleCloseCommentsModal = () => {
@@ -1058,8 +1078,9 @@ useEffect(() => {
     }));
     setCommentText('');
     try {
-      await api.post(`/posts/${postId}/comments`, { userId: getUserId(), content: text });
+      await api.post(`/posts/${postId}/comments`, { userId: getUserId(), content: text, text });
     } catch (_e) {
+      setCommentsErrorByPost(prev => ({ ...prev, [postId]: 'Falha ao enviar comentário.' }));
     }
   };
 
@@ -1819,8 +1840,11 @@ useEffect(() => {
                         </View>
                       </View>
                         ))}
-                        {(commentsByPost[currentCommentsPostId ?? ''] ?? []).length === 0 && (
+                        {(commentsByPost[currentCommentsPostId ?? ''] ?? []).length === 0 && !commentsErrorByPost[currentCommentsPostId ?? ''] && (
                           <Text style={{ color: '#bbb', textAlign: 'center', marginTop: 16 }}>Seja o primeiro a comentar</Text>
+                        )}
+                        {(commentsByPost[currentCommentsPostId ?? ''] ?? []).length === 0 && commentsErrorByPost[currentCommentsPostId ?? ''] && (
+                          <Text style={{ color: '#E76F51', textAlign: 'center', marginTop: 16 }}>{commentsErrorByPost[currentCommentsPostId ?? '']}</Text>
                         )}
                       </RNAnimated.View>
                     )}
