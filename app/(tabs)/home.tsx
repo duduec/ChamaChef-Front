@@ -2323,13 +2323,13 @@ const styles = StyleSheet.create({
   },
   fireInfoCloseButton: {
     alignSelf: 'center',
-    backgroundColor: '#FF6B00',
+    backgroundColor: '#FFFFFF',
     borderRadius: 10,
     paddingVertical: 10,
     paddingHorizontal: 18,
   },
   fireInfoCloseText: {
-    color: '#FFFFFF',
+    color: '#000000',
     fontSize: 15,
     fontWeight: '600',
   },
