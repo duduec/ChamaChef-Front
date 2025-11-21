@@ -111,6 +111,7 @@ export default function HomeScreen() {
   const [settingsModalAnim] = useState(new RNAnimated.Value(0));
   // Modal para exigir tags (cargo e interesse) antes de usar o fogo
   const [showTagsRequirementModal, setShowTagsRequirementModal] = useState(false);
+  const [missingTagsHint, setMissingTagsHint] = useState<string | null>(null);
   // Overlays internos de configurações
   const [showChangePasswordModal, setShowChangePasswordModal] = useState(false);
   const [showSupportModal, setShowSupportModal] = useState(false);
@@ -1615,22 +1616,13 @@ useEffect(() => {
                     <TouchableOpacity
                       onPress={() => {
                         if (isGuest) return;
-                        if (isCurrentUserChef) {
-                          try {
-                            console.log('[FIRE_CLICK] chef attempt', {
-                              postId: post.id,
-                              userType: user?.userType,
-                              roleRaw: rawRoleTag || null,
-                              interestRaw: rawInterestTag || null,
-                              roleCode,
-                              interestCode,
-                              hasRoleTag,
-                              hasInterestTag,
-                              hasBothTags,
-                            });
-                          } catch {}
-                        }
                         if (isCurrentUserChef && !hasBothTags) {
+                          const needRole = !hasRoleTag;
+                          const needInterest = !hasInterestTag;
+                          let msg = 'Para usar o fogo de interesse, defina 2 tags no seu perfil: Cargo e Interesse.';
+                          if (needRole && !needInterest) msg = 'Para usar o fogo de interesse, defina a tag de Cargo no seu perfil.';
+                          if (!needRole && needInterest) msg = 'Para usar o fogo de interesse, defina a tag de Interesse no seu perfil.';
+                          setMissingTagsHint(msg);
                           setShowTagsRequirementModal(true);
                           return;
                         }
@@ -1643,8 +1635,12 @@ useEffect(() => {
                           }
                         }
                       }}
-                      activeOpacity={isGuest ? 1 : 0.7}
-                      style={[styles.actionButton, { marginLeft: 0 }]}
+                      activeOpacity={isGuest ? 1 : (isCurrentUserChef && !hasBothTags) ? 1 : 0.7}
+                      style={[
+                        styles.actionButton,
+                        { marginLeft: 0 },
+                        (isCurrentUserChef && !hasBothTags) && { opacity: 0.45 }
+                      ]}
                     >
                       <Animated.View style={{ transform: [{ scale: fireAnimValue }] }}>
                         {userFires[post.id]
@@ -1949,7 +1945,7 @@ useEffect(() => {
             </TouchableOpacity>
             <Text style={styles.tagsReqTitle}>Complete seu perfil</Text>
             <Text style={styles.tagsReqDesc}>
-              Para usar o fogo de interesse, defina 2 tags no seu perfil: Cargo e Interesse.
+              {missingTagsHint || 'Para usar o fogo de interesse, defina 2 tags no seu perfil: Cargo e Interesse.'}
             </Text>
             <View style={styles.tagsReqButtonsRow}>
               <TouchableOpacity

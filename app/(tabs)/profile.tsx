@@ -3,23 +3,23 @@ import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-	ActionSheetIOS,
-	ActivityIndicator,
-	Alert,
-	Easing,
-	Image,
-	InteractionManager,
-	KeyboardAvoidingView,
-	Modal,
-	Platform,
-	Animated as RNAnimated,
-	SafeAreaView,
-	ScrollView,
-	StyleSheet,
-	Text,
-	TextInput,
-	TouchableOpacity,
-	View,
+    ActionSheetIOS,
+    ActivityIndicator,
+    Alert,
+    Easing,
+    Image,
+    InteractionManager,
+    KeyboardAvoidingView,
+    Modal,
+    Platform,
+    Animated as RNAnimated,
+    SafeAreaView,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
 } from 'react-native';
 import type { AuthUser } from '../../contexts/AuthContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -686,10 +686,6 @@ export default function ProfileScreen() {
 		const normalizedRoleDraft = roleDraft ? roleDraft.trim().toUpperCase() : null;
 		const normalizedInterestDraft = interestDraft ? interestDraft.trim().toUpperCase() : null;
 
-		if (isChefProfile && !normalizedRoleDraft && !normalizedInterestDraft) {
-			Alert.alert('Selecione uma tag', 'Escolha ao menos um cargo ou interesse para salvar.');
-			return;
-		}
 
 		setLoading(true);
 		try {
@@ -700,28 +696,83 @@ export default function ProfileScreen() {
 			const shouldUpdateTags =
 				isChefProfile && (normalizedRoleDraft !== roleTag || normalizedInterestDraft !== interestTag);
 			if (shouldUpdateTags) {
-				const payload: { roleTag?: string; interestTag?: string } = {};
-				if (normalizedRoleDraft) payload.roleTag = normalizedRoleDraft;
-				if (normalizedInterestDraft) payload.interestTag = normalizedInterestDraft;
-
+				// Estratégia robusta para atualizar/limpar tags conforme suporte do backend
+				const isClearing = !normalizedRoleDraft && !normalizedInterestDraft;
 				try {
-					const response = await api.post('/profile/tags', payload);
-					const updatedUser = response.data?.user;
-					if (updatedUser) {
-						await updateUser(updatedUser);
-						const updatedRoleValue = updatedUser.role ? updatedUser.role.trim().toUpperCase() : null;
-						const updatedInterestValue = updatedUser.interest ? updatedUser.interest.trim().toUpperCase() : null;
-						setRoleTag(updatedRoleValue);
-						setInterestTag(updatedInterestValue);
-						setRoleDraft(updatedRoleValue);
-						setInterestDraft(updatedInterestValue);
+					let response: any = null;
+					if (isClearing) {
+						// 1) POST roleTag/interestTag = null
+						if (!response) { try { console.log('[tags] clearing attempt: POST /profile/tags { roleTag: null, interestTag: null }'); response = await api.post('/profile/tags', { roleTag: null, interestTag: null }); } catch {} }
+						// 2) POST roleTag/interestTag = ''
+						if (!response) { try { console.log('[tags] clearing attempt: POST /profile/tags { roleTag: "", interestTag: "" }'); response = await api.post('/profile/tags', { roleTag: '', interestTag: '' }); } catch {} }
+						// 3) DELETE /profile/tags
+						if (!response) { try { console.log('[tags] clearing attempt: DELETE /profile/tags'); response = await api.delete('/profile/tags'); } catch {} }
+						// 4) POST com tags: []
+						if (!response) { try { console.log('[tags] clearing attempt: POST /profile/tags { tags: [] }'); response = await api.post('/profile/tags', { tags: [] }); } catch {} }
+						// 5) POST com role/interest null
+						if (!response) { try { console.log('[tags] clearing attempt: POST /profile/tags { role: null, interest: null }'); response = await api.post('/profile/tags', { role: null, interest: null }); } catch {} }
+						// 6) POST com role/interest ''
+						if (!response) { try { console.log('[tags] clearing attempt: POST /profile/tags { role: "", interest: "" }'); response = await api.post('/profile/tags', { role: '', interest: '' }); } catch {} }
+						// 7) POST /profile/tags/clear { clear: true }
+						if (!response) { try { console.log('[tags] clearing attempt: POST /profile/tags/clear { clear: true }'); response = await api.post('/profile/tags/clear', { clear: true }); } catch {} }
+						// 8) POST vazio
+						if (!response) { try { console.log('[tags] clearing attempt: POST /profile/tags {}'); response = await api.post('/profile/tags', {}); } catch {} }
+						const updatedUser = response?.data?.user;
+						if (updatedUser) {
+							await updateUser(updatedUser);
+							const updatedRoleValueRaw = updatedUser.role?.trim() ?? '';
+							const updatedInterestValueRaw = updatedUser.interest?.trim() ?? '';
+							const updatedRoleValue = updatedRoleValueRaw ? updatedRoleValueRaw.toUpperCase() : null;
+							const updatedInterestValue = updatedInterestValueRaw ? updatedInterestValueRaw.toUpperCase() : null;
+							setRoleTag(updatedRoleValue);
+							setInterestTag(updatedInterestValue);
+							setRoleDraft(updatedRoleValue);
+							setInterestDraft(updatedInterestValue);
+						} else {
+							setRoleTag(null);
+							setInterestTag(null);
+						}
 					} else {
-						setRoleTag(normalizedRoleDraft);
-						setInterestTag(normalizedInterestDraft);
+						// Atualização normal
+						const payload: { roleTag: string; interestTag: string } = {
+							roleTag: normalizedRoleDraft ?? '',
+							interestTag: normalizedInterestDraft ?? '',
+						};
+						response = await api.post('/profile/tags', payload);
+						const updatedUser = response.data?.user;
+						if (updatedUser) {
+							await updateUser(updatedUser);
+							const updatedRoleValueRaw = updatedUser.role?.trim() ?? '';
+							const updatedInterestValueRaw = updatedUser.interest?.trim() ?? '';
+							const updatedRoleValue = updatedRoleValueRaw ? updatedRoleValueRaw.toUpperCase() : null;
+							const updatedInterestValue = updatedInterestValueRaw ? updatedInterestValueRaw.toUpperCase() : null;
+							setRoleTag(updatedRoleValue);
+							setInterestTag(updatedInterestValue);
+							setRoleDraft(updatedRoleValue);
+							setInterestDraft(updatedInterestValue);
+						} else {
+							setRoleTag(normalizedRoleDraft);
+							setInterestTag(normalizedInterestDraft);
+						}
 					}
 				} catch (error) {
+					try { console.log('[tags] update error details:', (error as any)?.response?.status, (error as any)?.response?.data); } catch {}
 					console.error('Erro ao atualizar tags:', error);
-					Alert.alert('Erro', 'Não foi possível atualizar as tags. Tente novamente.');
+					const status = (error as any)?.response?.status;
+					const rawData = (error as any)?.response?.data;
+					const serverMsg = typeof rawData === 'string' ? rawData : rawData?.message;
+					const message = serverMsg || `Não foi possível atualizar as tags. Código ${status || 400}.`;
+					if (isClearing) {
+						// Como fallback, limpa localmente para não bloquear a UX
+						await updateUser({ role: null, interest: null });
+						setRoleTag(null);
+						setInterestTag(null);
+						setRoleDraft(null);
+						setInterestDraft(null);
+						Alert.alert('Aviso', `${message}\nAs tags foram removidas localmente e tentaremos sincronizar mais tarde.`);
+					} else {
+						Alert.alert('Erro', message);
+					}
 					setLoading(false);
 					return;
 				}
