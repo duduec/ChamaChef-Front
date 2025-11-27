@@ -4,17 +4,15 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import {
-    Alert,
-    Animated,
-    Easing,
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View
+  Alert,
+  Animated,
+  Easing,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View
 } from 'react-native';
 import { TextInputMask } from 'react-native-masked-text';
 import CustomSelect from '../../components/CustomSelect';
@@ -391,19 +389,13 @@ export default function RegisterSecondStepScreen() {
       {/* Header fixo abaixo do título */}
       <View style={styles.headerContainer} />
 
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={{ flex: 1 }}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}
+      <ScrollView
+        ref={scrollRef}
+        contentContainerStyle={styles.formContainer}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        style={styles.scroll}
       >
-        <ScrollView
-          ref={scrollRef}
-          contentContainerStyle={styles.formContainer}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          contentInsetAdjustmentBehavior={Platform.OS === 'ios' ? 'always' : undefined}
-          style={styles.scroll}
-        >
         {/* Data de nascimento */}
         <View style={styles.inputWrapper}>
           <View style={styles.inputInfoContainer}>
@@ -588,9 +580,7 @@ export default function RegisterSecondStepScreen() {
             </View>
           </Animated.View>
         )}
-        {/* Sem espaçadores artificiais; teclado evitará sobreposição via KeyboardAvoidingView */}
         </ScrollView>
-      </KeyboardAvoidingView>
 
       {/* Botão criar conta */}
       <View style={styles.bottomContainer}>
@@ -693,7 +683,7 @@ const styles = StyleSheet.create({
   },
   formContainer: {
     // Deixe o conteúdo rolar por baixo do header
-    paddingTop: 70,
+    paddingTop: 100,
     paddingBottom: 120,
     alignItems: 'stretch',
   },
