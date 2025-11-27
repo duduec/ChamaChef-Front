@@ -2,12 +2,14 @@ import Octicons from '@expo/vector-icons/Octicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useRef, useState } from 'react';
 import {
-    Animated,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View
+  Animated,
+  Keyboard,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  TouchableWithoutFeedback,
+  View,
 } from 'react-native';
 import SuccessModal from '../../components/SuccessModal';
 import { api } from '../../services/api';
@@ -177,6 +179,8 @@ export default function RedefinirSenhaScreen() {
       </View>
       <View style={styles.headerContainer} />
 
+      <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+      <View style={{ flex: 1, width: '100%' }}>
       <View style={styles.formContainer}>
         <View style={styles.inputWrapper}>
           <View style={styles.passwordContainer}>
@@ -280,6 +284,8 @@ export default function RedefinirSenhaScreen() {
           <Text style={styles.buttonText}>Trocar senha</Text>
         </TouchableOpacity>
       </View>
+      </View>
+      </TouchableWithoutFeedback>
 
       {/* Modal com Chef Loader */}
       <SuccessModal
@@ -337,38 +343,38 @@ const styles = StyleSheet.create({
     top: 80,
     left: 20,
     zIndex: 15,
-    titleBackground: {
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      height: 134,
-      backgroundColor: '#1E1E1E',
-      zIndex: 5,
-    },
-    titleContainer: {
-      position: 'absolute',
-      top: 77,
-      left: 24,
-      right: 24,
-      zIndex: 10,
-    },
+  },
+  titleBackground: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 134,
+    backgroundColor: '#1E1E1E',
+    zIndex: 5,
+  },
+  titleContainer: {
+    position: 'absolute',
+    top: 77,
+    left: 24,
+    right: 24,
+    zIndex: 10,
   },
   title: {
     fontSize: 32,
     lineHeight: 36,
     fontWeight: 'bold',
     color: '#F5F5F5',
-    textAlign: 'left',
-    headerContainer: {
-      position: 'absolute',
-      top: 133,
-      left: 24,
-      right: 24,
-      height: 1,
     textAlign: 'center',
-      zIndex: 10,
-    },
+  },
+  headerContainer: {
+    position: 'absolute',
+    top: 133,
+    left: 24,
+    right: 24,
+    height: 1,
+    backgroundColor: 'rgba(245, 245, 245, 0.12)',
+    zIndex: 10,
   },
   formContainer: {
     width: '100%',
