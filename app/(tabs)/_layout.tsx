@@ -1,8 +1,8 @@
 import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 // Tipos detalhados removidos para evitar conflitos de resolução de módulos; usaremos tipagem flexível
 import { Tabs } from 'expo-router';
-import React, { useEffect, useState } from 'react';
-import { Alert, DeviceEventEmitter, Dimensions, StyleSheet, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Alert, Animated, DeviceEventEmitter, Dimensions, Easing, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useAuth } from '../../contexts/AuthContext';
 
 const TAB_ICONS = [
@@ -22,7 +22,9 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
   const { isGuest } = useAuth();
   const width = Dimensions.get('window').width;
   const tabWidth = width / TAB_ICONS.length;
-  const [indicatorX, setIndicatorX] = useState(state.index * tabWidth);
+  // Animated values para posição e escala do quadrado cinza
+  const translateX = useRef(new Animated.Value(state.index * tabWidth)).current;
+  const scale = useRef(new Animated.Value(1)).current;
   const [overlayActive, setOverlayActive] = useState(false);
 
   // Listener simples sem animação
@@ -34,21 +36,53 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
   }, []);
 
   useEffect(() => {
-    // Movimento instantâneo do indicador
-    setIndicatorX(state.index * tabWidth);
-  }, [state.index, tabWidth]);
+    // Sequência de animação: encolhe levemente, move, expande
+    Animated.sequence([
+      Animated.timing(scale, {
+        toValue: 0.93,
+        duration: 50,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }),
+      Animated.parallel([
+        Animated.timing(translateX, {
+          toValue: state.index * tabWidth,
+          duration: 160,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.timing(scale, {
+          toValue: 1,
+          duration: 120,
+          easing: Easing.out(Easing.quad),
+          useNativeDriver: true,
+        }),
+      ]),
+    ]).start();
+  }, [state.index, tabWidth, translateX, scale]);
 
   return (
     <View style={[styles.tabBar, { height: TAB_BAR_HEIGHT, display: overlayActive ? 'none' : 'flex' }]}>
-      {/* Indicador animado ocupa toda a faixa da tab */}
-      <View
+      {/* Indicador animado quadrado centrado atrás do ícone ativo */}
+      <Animated.View
+        pointerEvents="none"
         style={{
           position: 'absolute',
-          top: 0,
-          left: indicatorX,
-          width: tabWidth,
-          height: TAB_BAR_HEIGHT,
+          top: (TAB_BAR_HEIGHT - INDICATOR_SIZE) / 2,
+          left: 0,
+          width: INDICATOR_SIZE,
+          height: INDICATOR_SIZE,
+          borderRadius: INDICATOR_RADIUS,
           backgroundColor: INDICATOR_COLOR,
+          transform: [
+            {
+              translateX: Animated.add(
+                translateX,
+                new Animated.Value((tabWidth - INDICATOR_SIZE) / 2)
+              ),
+            },
+            { scale },
+          ],
           zIndex: 0,
         }}
       />
