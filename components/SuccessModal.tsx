@@ -226,7 +226,7 @@ export default function SuccessModal({
         >
           <Animated.View
             style={[
-              styles.modalContainer,
+              loaderVariant === 'chefLoader' ? styles.transparentContainer : styles.modalContainer,
               {
                 transform: [{ scale: scaleAnim }],
                 opacity: fadeAnim,
@@ -397,6 +397,12 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.25,
     shadowRadius: 20,
     elevation: 10,
+    position: 'relative',
+  },
+  transparentContainer: {
+    backgroundColor: 'transparent',
+    padding: 0,
+    alignItems: 'center',
     position: 'relative',
   },
   closeButton: {
