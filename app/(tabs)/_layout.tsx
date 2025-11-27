@@ -26,11 +26,21 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
   const translateX = useRef(new Animated.Value(state.index * tabWidth)).current;
   const scale = useRef(new Animated.Value(1)).current;
   const [overlayActive, setOverlayActive] = useState(false);
+  const [homeIconScale, setHomeIconScale] = useState(1);
 
   // Listener simples sem animação
   useEffect(() => {
     const sub = DeviceEventEmitter.addListener('overlayActiveChanged', (value: boolean) => {
       setOverlayActive(!!value);
+    });
+    return () => sub.remove();
+  }, []);
+
+  // Listener para animação do ícone home
+  useEffect(() => {
+    const sub = DeviceEventEmitter.addListener('homeIconPulse', () => {
+      setHomeIconScale(0.85);
+      setTimeout(() => setHomeIconScale(1), 230);
     });
     return () => sub.remove();
   }, []);
@@ -106,11 +116,9 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
               }
               // Se já está focado e é a home, emite evento para scroll ao topo
               if (focused && route.name === 'home') {
-                navigation.emit({
-                  type: 'tabPress',
-                  target: route.key,
-                  canPreventDefault: true,
-                });
+                // Apenas rolar para o topo sem disparar refresh
+                DeviceEventEmitter.emit('homeScrollToTop');
+                DeviceEventEmitter.emit('homeIconPulse');
               } else if (!focused) {
                 navigation.navigate(route.name);
               }
@@ -118,7 +126,12 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
             style={[styles.tab, { width: tabWidth, height: TAB_BAR_HEIGHT }]}
             activeOpacity={isDisabled ? 1 : 0.7}
           >
-            <View style={{ alignItems: 'center', justifyContent: 'center', height: INDICATOR_SIZE }}>
+            <Animated.View style={{ 
+              alignItems: 'center', 
+              justifyContent: 'center', 
+              height: INDICATOR_SIZE,
+              transform: route.name === 'home' ? [{ scale: homeIconScale }] : undefined
+            }}>
               {iconLib === 'Ionicons' ? (
                 <Ionicons name={iconName} size={28} color={color} />
               ) : iconLib === 'MaterialCommunityIcons' ? (
@@ -126,7 +139,7 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
               ) : (
                 <Feather name={iconName} size={28} color={color} />
               )}
-            </View>
+            </Animated.View>
           </TouchableOpacity>
         );
       })}

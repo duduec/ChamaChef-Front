@@ -90,6 +90,7 @@ export default function HomeScreen() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [menuAnim] = useState(new RNAnimated.Value(0)); 
+  const iconProgress = React.useRef(new RNAnimated.Value(0)).current; // controla estado do ícone (hamburger -> bolinhas)
   const [modalAnim] = useState(new RNAnimated.Value(0)); 
   const [notifModalAnim] = useState(new RNAnimated.Value(0)); 
   const [notificationModalAnim] = useState(new RNAnimated.Value(0)); 
@@ -119,6 +120,35 @@ export default function HomeScreen() {
   const [changePasswordModalAnim] = useState(new RNAnimated.Value(0));
   const [supportModalAnim] = useState(new RNAnimated.Value(0));
   const [deleteAccountModalAnim] = useState(new RNAnimated.Value(0));
+  const lastHomeTapTime = React.useRef(0);
+  const homeIconScale = React.useRef(new RNAnimated.Value(1)).current;
+
+  // Listener para scroll ao topo quando clicar no ícone da casa já focado
+  useEffect(() => {
+    const sub = DeviceEventEmitter.addListener('homeScrollToTop', () => {
+      const now = Date.now();
+      const isDoubleTap = now - lastHomeTapTime.current < 400;
+      lastHomeTapTime.current = now;
+
+      // Feedback visual: pulso no ícone
+      RNAnimated.sequence([
+        RNAnimated.timing(homeIconScale, {
+          toValue: 0.85,
+          duration: 80,
+          useNativeDriver: true,
+        }),
+        RNAnimated.timing(homeIconScale, {
+          toValue: 1,
+          duration: 150,
+          useNativeDriver: true,
+        }),
+      ]).start();
+
+      // Scroll: rápido se duplo toque, suave se único
+      scrollRef.current?.scrollTo({ y: 0, animated: !isDoubleTap });
+    });
+    return () => sub.remove();
+  }, []);
 
   // Gesto: swipe da esquerda para fechar apenas o overlay visível (sem voltar ao login)
   const closeTopOverlay = useCallback(() => {
@@ -248,10 +278,15 @@ export default function HomeScreen() {
 
   const getUserId = (): string => (userId || '') as string;
 
+  const isNavigating = React.useRef(false);
+
   const goToUserProfile = useCallback(
     (author?: (PostAuthor & { userId?: string | number | null }) | null) => {
+      if (isNavigating.current) return;
       const authorId = author?.id ?? author?.userId ?? null;
       if (!authorId) return;
+      
+      isNavigating.current = true;
       const params: { id: string; name?: string; profilePicture?: string; coverPicture?: string; city?: string; userType?: string; role?: string; interest?: string } = { 
         id: String(authorId) 
       };
@@ -263,6 +298,11 @@ export default function HomeScreen() {
       if (author?.role) params.role = author.role;
       if (author?.interest) params.interest = author.interest;
       router.push({ pathname: '/user/[id]', params });
+      
+      // Reset após navegação (delay para garantir que a transição iniciou)
+      setTimeout(() => {
+        isNavigating.current = false;
+      }, 500);
     },
     [router]
   );
@@ -563,21 +603,15 @@ useEffect(() => {
   // Ao abrir o menu: anima modal, depois anima menu
   const handleMenuPress = () => {
     setShowModal(true);
+    setMenuActive(true);
+    // Entrada: somente animação do modal entrando da direita para a esquerda
     modalAnim.setValue(0);
     RNAnimated.timing(modalAnim, {
       toValue: 1,
-      duration: 350,
+      duration: 120,
       useNativeDriver: true,
-      easing: Easing.out(Easing.ease),
-    }).start(() => {
-      setMenuActive(true);
-      RNAnimated.timing(menuAnim, {
-        toValue: 1,
-        duration: 300,
-        useNativeDriver: false,
-        easing: Easing.out(Easing.ease),
-      }).start();
-    });
+      easing: Easing.out(Easing.cubic),
+    }).start();
   };
 
   // Ao fechar: anima menu, depois anima modal
@@ -589,6 +623,7 @@ useEffect(() => {
       easing: Easing.out(Easing.ease),
     }).start(() => {
       setTimeout(() => setMenuActive(false), 0);
+      // Ícone permanece em bolinhas para evitar transformação ao abrir novamente
       RNAnimated.timing(modalAnim, {
         toValue: 0,
         duration: 350,
@@ -599,6 +634,8 @@ useEffect(() => {
       });
     });
   };
+
+  // Não alterar o ícone do menu ao abrir/fechar; apenas animar a entrada do menu
 
   const handleOpenNotif = () => {
     setShowNotifModal(true);
@@ -1127,17 +1164,16 @@ useEffect(() => {
           onPress={handleMenuPress}
           style={[{ zIndex: 10 }, styles.menuIconMargin]}
         >
-          <AnimatedMenuIcon progress={menuAnim} color="#fff" size={24} highlight={menuActive} />
+          <AnimatedMenuIcon progress={iconProgress} color="#fff" size={24} highlight={menuActive} />
         </TouchableOpacity>
-        {/* Só mostra o ícone de notificações quando o menu não está aberto */}
+        {/* Ícone de notificações desativado e apagado */}
         {!menuActive && (
           <TouchableOpacity
             style={styles.notificationIconMargin}
-            onPress={() => { if (isGuest) return; handleOpenNotificationModal(); }}
-            activeOpacity={isGuest ? 1 : 0.7}
-            disabled={isGuest}
+            activeOpacity={1}
+            disabled
           >
-            <Feather name="bell" size={24} color={isGuest ? "#888" : "#fff"} />
+            <Feather name="bell" size={24} color="#888" />
           </TouchableOpacity>
         )}
         </View>
@@ -1159,21 +1195,23 @@ useEffect(() => {
             }}
           >
             <View style={styles.menuFullScreen}>
-              {/* Header do menu dentro do Modal */}
-              <View style={styles.headerAbsolute}>
-                <TouchableOpacity
-                  onPress={handleCloseMenu}
-                  style={[{ zIndex: 10 }, styles.menuIconMargin]}
-                >
-                  <AnimatedMenuIcon progress={menuAnim} color="#fff" size={28} highlight={menuActive} />
-                </TouchableOpacity>
-              </View>
-              {/* Título logo abaixo do headerAbsolute, com espaçamento absoluto */}
-              <View style={{ width: '100%', alignItems: 'center', position: 'absolute', top: 96 + 12, left: 0, right: 0, zIndex: 1 }}>
-                <Text style={styles.menuTitle}>Menu</Text>
+              {/* Header do menu dentro do Modal com título alinhado ao X e linha inferior */}
+              <View style={[styles.headerAbsolute, { paddingTop: 68, paddingBottom: 12 }] }>
+                <View style={{ flexDirection: 'row', alignItems: 'center', width: '100%', position: 'relative' }}>
+                  <TouchableOpacity
+                    onPress={handleCloseMenu}
+                    style={{ zIndex: 10, paddingLeft: 28, paddingRight: 12 }}
+                  >
+                    <Ionicons name="close" size={28} color="#fff" />
+                  </TouchableOpacity>
+                  {/* Título centralizado absoluto para garantir centro perfeito */}
+                  <View style={{ position: 'absolute', left: 0, right: 0, alignItems: 'center' }} pointerEvents="none">
+                    <Text style={[styles.menuTitle, { marginBottom: 0 }]}>Menu</Text>
+                  </View>
+                </View>
               </View>
               {/* Itens do menu */}
-              <View style={[styles.menuBoxFull, { paddingTop: 96 + 56 }]}>
+              <View style={[styles.menuBoxFull, { paddingTop: 68 + 56 }]}>
                 {isGuest ? (
                   <View style={[styles.menuItem, { opacity: 0.4 }]}>
                     <View style={styles.menuItemRow}>
@@ -1233,48 +1271,7 @@ useEffect(() => {
           </RNAnimated.View>
         </Modal>
       )}
-      {/* Modal de Notificações animado, deslizando da direita para a esquerda */}
-      {showNotificationModal && (
-        <Modal visible={true} transparent animationType="none" onRequestClose={handleCloseNotificationModal}>
-          <RNAnimated.View
-            style={{
-              flex: 1,
-              backgroundColor: '#1E1E1E',
-              transform: [
-                {
-                  translateX: notificationModalAnim.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [400, 0],
-                  }),
-                },
-              ],
-              zIndex: 9999,
-            }}
-          >
-            {/* Header do modal de notificações, com ícone bell customizado animado maior */}
-            <View style={styles.headerAbsolute}>
-              <View style={{ flex: 1 }} />
-              <TouchableOpacity
-                onPress={handleCloseNotificationModal}
-                style={styles.notificationIconMargin}
-              >
-                <BellAnimated
-                  size={28}
-                  color={bellColor}
-                  badaloTranslateX={notifBadaloAnim.interpolate({ inputRange: [-1, 0, 1], outputRange: [-3, 0, 3] })}
-                />
-              </TouchableOpacity>
-            </View>
-            {/* Conteúdo do modal de notificações */}
-            <View style={{ width: '100%', alignItems: 'center', position: 'absolute', top: 96 + 12, left: 0, right: 0, zIndex: 1 }}>
-              <Text style={styles.menuTitle}>Notificações</Text>
-            </View>
-            <View style={[styles.menuBoxFull, { paddingTop: 96 + 56, alignItems: 'center', justifyContent: 'center' }]}> 
-              <Text style={{ color: '#fff', fontSize: 18, opacity: 0.7 }}>notificações adicionadas futuramente...</Text>
-            </View>
-          </RNAnimated.View>
-        </Modal>
-      )}
+      {/* Notificações desativadas */}
       <TouchableOpacity style={styles.closeButton} onPress={() => router.replace('/')}>
         <Text style={styles.closeButtonText}>×</Text>
       </TouchableOpacity>
