@@ -98,8 +98,6 @@ export default function ForgotPasswordScreen() {
           setChefExit(true);
         }
       } else {
-        setIsEmailInvalid(true);
-        setEmailError('E-mail não cadastrado.');
         setCheckOutcome('error');
         checkOutcomeRef.current = 'error';
         if (chefMinTimerDoneRef.current) {
@@ -108,8 +106,6 @@ export default function ForgotPasswordScreen() {
       }
     } catch (err: any) {
       if (err.response) {
-        setIsEmailInvalid(true);
-        setEmailError('E-mail não cadastrado.');
         setCheckOutcome('error');
         checkOutcomeRef.current = 'error';
         if (chefMinTimerDoneRef.current) {
@@ -223,7 +219,7 @@ export default function ForgotPasswordScreen() {
     <View style={styles.container}>
       {!modalVisible && (
         <>
-          <TouchableOpacity style={styles.backButton} onPress={() => router.replace('/login')}>
+          <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
             <Octicons name="chevron-left" size={30} color="#fff" />
           </TouchableOpacity>
 
@@ -303,6 +299,9 @@ export default function ForgotPasswordScreen() {
             setModalVisible(true);
             setShowResend(true);
             setEmailSent(true);
+          } else if (checkOutcome === 'error') {
+            setIsEmailInvalid(true);
+            setEmailError('E-mail não cadastrado.');
           }
           setCheckOutcome('pending');
           checkOutcomeRef.current = 'pending';
