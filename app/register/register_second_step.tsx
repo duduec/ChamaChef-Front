@@ -7,6 +7,7 @@ import {
   Alert,
   Animated,
   Easing,
+  Keyboard,
   ScrollView,
   StyleSheet,
   Text,
@@ -35,6 +36,8 @@ export default function RegisterSecondStepScreen() {
   const [establishmentName, setEstablishmentName] = useState('');
   const [establishmentNameFocused, setEstablishmentNameFocused] = useState(false);
   const scrollRef = useRef<ScrollView | null>(null);
+  const establishmentInputRef = useRef<View | null>(null);
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
   
   // Estados para o modal de sucesso e registro
   const [showSuccessModal, setShowSuccessModal] = useState(false);
@@ -99,8 +102,29 @@ export default function RegisterSecondStepScreen() {
     }
   }, [selectedRole, roleSelectOpen, hasShownEstablishmentInput, establishmentAppear]);
 
-  // Quando o teclado aparecer, rolar para o fim se o campo de estabelecimento estiver focado
-  // Removidos listeners e rolagens manuais; deixamos o KeyboardAvoidingView empurrar o conteúdo
+  // Scroll automático quando o teclado aparecer e o input de estabelecimento estiver focado
+  useEffect(() => {
+    const keyboardDidShowListener = Keyboard.addListener('keyboardDidShow', () => {
+      setKeyboardVisible(true);
+      if (establishmentNameFocused && establishmentInputRef.current) {
+        establishmentInputRef.current.measureLayout(
+          scrollRef.current as any,
+          (x, y) => {
+            scrollRef.current?.scrollTo({ y: y - 100, animated: true });
+          },
+          () => {}
+        );
+      }
+    });
+    const keyboardDidHideListener = Keyboard.addListener('keyboardDidHide', () => {
+      setKeyboardVisible(false);
+    });
+
+    return () => {
+      keyboardDidShowListener.remove();
+      keyboardDidHideListener.remove();
+    };
+  }, [establishmentNameFocused]);
 
   // Funções de validação
   function isValidBirthDate(dateStr: string): string | null {
@@ -559,7 +583,7 @@ export default function RegisterSecondStepScreen() {
               ],
             }}
           >
-            <View style={styles.inputWrapper}>
+            <View style={styles.inputWrapper} ref={establishmentInputRef}>
               <View style={styles.inputInfoContainer}>
                 <TextInput
                   style={[
@@ -571,6 +595,20 @@ export default function RegisterSecondStepScreen() {
                   onChangeText={text => setEstablishmentName(text)}
                   onFocus={() => {
                     setEstablishmentNameFocused(true);
+                    setTimeout(() => {
+                      if (establishmentInputRef.current) {
+                        establishmentInputRef.current.measureLayout(
+                          scrollRef.current as any,
+                          (x, y) => {
+                            scrollRef.current?.scrollTo({ y: Math.max(0, y - 220), animated: true });
+                          },
+                          () => {
+                            // Fallback: rola para o fim se measureLayout falhar
+                            scrollRef.current?.scrollToEnd({ animated: true });
+                          }
+                        );
+                      }
+                    }, 100);
                   }}
                   onBlur={() => setEstablishmentNameFocused(false)}
                   placeholderTextColor="rgba(245, 245, 245, 0.5)"
@@ -581,6 +619,8 @@ export default function RegisterSecondStepScreen() {
           </Animated.View>
         )}
         </ScrollView>
+        {/* Espaço extra para permitir mais scroll manual acima do teclado (só quando teclado visível) */}
+        {keyboardVisible ? <View style={{ height: 240 }} /> : null}
 
       {/* Botão criar conta */}
       <View style={styles.bottomContainer}>
@@ -684,7 +724,7 @@ const styles = StyleSheet.create({
   formContainer: {
     // Deixe o conteúdo rolar por baixo do header
     paddingTop: 100,
-    paddingBottom: 120,
+    paddingBottom: 300,
     alignItems: 'stretch',
   },
   inputWrapper: {
