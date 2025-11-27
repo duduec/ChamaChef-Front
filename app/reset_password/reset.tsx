@@ -167,7 +167,7 @@ export default function RedefinirSenhaScreen() {
     <View style={styles.container}>
       <TouchableOpacity 
         style={styles.backButton} 
-        onPress={() => router.replace(from === 'settings' ? '/settings' : '/login')} 
+        onPress={() => from === 'settings' ? router.replace('/settings') : router.back()} 
         hitSlop={{ top: 16, bottom: 16, left: 16, right: 16 }}
       >
         <Octicons name="chevron-left" size={30} color="#fff" />
