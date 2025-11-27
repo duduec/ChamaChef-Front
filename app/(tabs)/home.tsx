@@ -1934,16 +1934,22 @@ useEffect(() => {
       >
         <View style={styles.tagsReqModalOverlay}>
           <View style={styles.tagsReqModalCard}>
-            <TouchableOpacity
-              style={styles.tagsReqCloseIcon}
-              onPress={() => setShowTagsRequirementModal(false)}
-              accessibilityRole="button"
-              accessibilityLabel="Fechar"
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            >
-              <Ionicons name="close" size={22} color="#F5F5F5" />
-            </TouchableOpacity>
-            <Text style={styles.tagsReqTitle}>Complete seu perfil</Text>
+            <View style={styles.tagsReqHeader}>
+              <TouchableOpacity
+                style={styles.tagsReqCloseIcon}
+                onPress={() => setShowTagsRequirementModal(false)}
+                accessibilityRole="button"
+                accessibilityLabel="Fechar"
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              >
+                <Ionicons name="close" size={22} color="#F5F5F5" />
+              </TouchableOpacity>
+              <View style={{ flex: 1, alignItems: 'center' }}>
+                <Text style={styles.tagsReqTitle}>Complete seu perfil</Text>
+              </View>
+              {/* Placeholder para balancear o centro (mesma largura do ícone) */}
+              <View style={{ width: 34 }} />
+            </View>
             <Text style={styles.tagsReqDesc}>
               {missingTagsHint || 'Para usar o fogo de interesse, defina 2 tags no seu perfil: Cargo e Interesse.'}
             </Text>
@@ -2610,10 +2616,16 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#2a2a2a',
   },
+  tagsReqHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    width: '100%',
+    marginBottom: 12,
+    paddingBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#2a2a2a',
+  },
   tagsReqCloseIcon: {
-    position: 'absolute',
-    top: 8,
-    left: 8,
     padding: 6,
     borderRadius: 16,
     backgroundColor: 'transparent',
@@ -2622,7 +2634,6 @@ const styles = StyleSheet.create({
     color: '#F5F5F5',
     fontSize: 18,
     fontWeight: '700',
-    marginBottom: 16,
     textAlign: 'center',
   },
   tagsReqDesc: {
