@@ -7,6 +7,8 @@ import {
     Alert,
     Animated,
     Easing,
+    KeyboardAvoidingView,
+    Platform,
     ScrollView,
     StyleSheet,
     Text,
@@ -34,6 +36,7 @@ export default function RegisterSecondStepScreen() {
   const [selectedRole, setSelectedRole] = useState<string | null>(null);
   const [establishmentName, setEstablishmentName] = useState('');
   const [establishmentNameFocused, setEstablishmentNameFocused] = useState(false);
+  const scrollRef = useRef<ScrollView | null>(null);
   
   // Estados para o modal de sucesso e registro
   const [showSuccessModal, setShowSuccessModal] = useState(false);
@@ -97,6 +100,9 @@ export default function RegisterSecondStepScreen() {
       establishmentAppear.setValue(0);
     }
   }, [selectedRole, roleSelectOpen, hasShownEstablishmentInput, establishmentAppear]);
+
+  // Quando o teclado aparecer, rolar para o fim se o campo de estabelecimento estiver focado
+  // Removidos listeners e rolagens manuais; deixamos o KeyboardAvoidingView empurrar o conteúdo
 
   // Funções de validação
   function isValidBirthDate(dateStr: string): string | null {
@@ -375,9 +381,29 @@ export default function RegisterSecondStepScreen() {
         <Octicons name="chevron-left" size={30} color="#fff" />
       </TouchableOpacity>
 
-      <Text style={styles.title}>Crie a sua conta</Text>
+      <View style={styles.titleContainer}>
+        <Text style={styles.title}>Crie a sua conta</Text>
+      </View>
 
-      <ScrollView contentContainerStyle={styles.formContainer} showsVerticalScrollIndicator={false}>
+      {/* Fundo do título para evitar conteúdo passando por baixo */}
+      <View style={styles.titleBackground} />
+
+      {/* Header fixo abaixo do título */}
+      <View style={styles.headerContainer} />
+
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={{ flex: 1 }}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}
+      >
+        <ScrollView
+          ref={scrollRef}
+          contentContainerStyle={styles.formContainer}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          contentInsetAdjustmentBehavior={Platform.OS === 'ios' ? 'always' : undefined}
+          style={styles.scroll}
+        >
         {/* Data de nascimento */}
         <View style={styles.inputWrapper}>
           <View style={styles.inputInfoContainer}>
@@ -551,7 +577,9 @@ export default function RegisterSecondStepScreen() {
                   placeholder="nome do estabelecimento:"
                   value={establishmentName}
                   onChangeText={text => setEstablishmentName(text)}
-                  onFocus={() => setEstablishmentNameFocused(true)}
+                  onFocus={() => {
+                    setEstablishmentNameFocused(true);
+                  }}
                   onBlur={() => setEstablishmentNameFocused(false)}
                   placeholderTextColor="rgba(245, 245, 245, 0.5)"
                   autoCorrect={false}
@@ -560,7 +588,9 @@ export default function RegisterSecondStepScreen() {
             </View>
           </Animated.View>
         )}
-      </ScrollView>
+        {/* Sem espaçadores artificiais; teclado evitará sobreposição via KeyboardAvoidingView */}
+        </ScrollView>
+      </KeyboardAvoidingView>
 
       {/* Botão criar conta */}
       <View style={styles.bottomContainer}>
@@ -614,22 +644,56 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingTop: 80,
   },
+  scroll: {
+    marginTop: -65,
+    paddingTop: 65,
+  },
   backButton: {
     position: 'absolute',
     top: 80,
     left: 20,
-    zIndex: 1,
+    zIndex: 15,
   },
-
+  titleContainer: {
+    position: 'absolute',
+    top: 77,
+    left: 0,
+    right: 0,
+    zIndex: 10,
+  },
   title: {
     fontSize: 32,
     fontWeight: 'bold',
     color: '#F5F5F5',
     textAlign: 'center',
-    marginTop: 48, 
-    marginBottom: 65,
+    lineHeight: 36,
+  },
+  titleBackground: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 134,
+    backgroundColor: '#1E1E1E',
+    zIndex: 5,
+  },
+  headerContainer: {
+    position: 'absolute',
+    top: 133, // margem após o título
+    left: 24,
+    right: 24,
+    height: 1,
+    backgroundColor: 'rgba(245,245,245,0.12)',
+    zIndex: 10,
+  },
+  headerText: {
+    color: 'rgba(245,245,245,0.8)',
+    fontSize: 14,
+    fontWeight: '500',
   },
   formContainer: {
+    // Deixe o conteúdo rolar por baixo do header
+    paddingTop: 70,
     paddingBottom: 120,
     alignItems: 'stretch',
   },

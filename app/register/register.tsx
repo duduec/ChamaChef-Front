@@ -302,7 +302,15 @@ export default function RegisterStartScreen() {
         <Octicons name="chevron-left" size={30} color="#fff" />
       </TouchableOpacity>
 
-      <Text style={styles.title}>Crie a sua conta</Text>
+      <View style={styles.titleContainer}>
+        <Text style={styles.title}>Crie a sua conta</Text>
+      </View>
+
+      {/* Fundo do título para evitar conteúdo passando por baixo */}
+      <View style={styles.titleBackground} />
+
+      {/* Header fixo abaixo do título */}
+      <View style={styles.headerContainer} />
 
       <ScrollView contentContainerStyle={styles.formContainer} showsVerticalScrollIndicator={false}>
         {/* Nome */}
@@ -502,18 +510,48 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 80,
     left: 20,
-    zIndex: 1,
+    zIndex: 10,
   },
-
+  titleContainer: {
+    position: 'absolute',
+    top: 77,
+    left: 0,
+    right: 0,
+    zIndex: 7,
+  },
   title: {
     fontSize: 32,
     fontWeight: 'bold',
     color: '#F5F5F5',
     textAlign: 'center',
-    marginTop: 48,
-    marginBottom: 65,
+    lineHeight: 36,
+  },
+  titleBackground: {
+    position: 'absolute',
+    top: 80,
+    left: 0,
+    right: 0,
+    height: 54, // cobre título + margem até a linha
+    backgroundColor: '#1E1E1E',
+    zIndex: 5,
+  },
+  headerContainer: {
+    position: 'absolute',
+    top: 133, // margem após o título
+    left: 24,
+    right: 24,
+    height: 1,
+    backgroundColor: 'rgba(245,245,245,0.12)',
+    zIndex: 6,
+  },
+  headerText: {
+    color: 'rgba(245,245,245,0.8)',
+    fontSize: 14,
+    fontWeight: '500',
   },
   formContainer: {
+    // Deixe o conteúdo rolar por baixo do header
+    paddingTop: 100,
     paddingBottom: 120,
     alignItems: 'stretch',
   },
