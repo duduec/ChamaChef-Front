@@ -1,17 +1,17 @@
 import Octicons from '@expo/vector-icons/Octicons';
 import React, { useEffect, useRef } from 'react';
 import {
-    ActivityIndicator,
-    Animated,
-    Dimensions,
-    Easing,
-    Image,
-    ImageSourcePropType,
-    Modal,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Animated,
+  Dimensions,
+  Easing,
+  Image,
+  ImageSourcePropType,
+  Modal,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 
 interface SuccessModalProps {
@@ -80,12 +80,12 @@ export default function SuccessModal({
     if (visible) {
       // Definir valores iniciais imediatamente
       fadeAnim.setValue(1);
-      scaleAnim.setValue(0.8);
+      scaleAnim.setValue(loaderVariant === 'chefLoader' ? 1 : 0.8);
 
       Animated.parallel([
         Animated.timing(fadeAnim, {
           toValue: 1,
-          duration: 300,
+          duration: loaderVariant === 'chefLoader' ? 0 : 300,
           useNativeDriver: true,
         }),
         Animated.spring(scaleAnim, {

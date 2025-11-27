@@ -1,7 +1,7 @@
 import AntDesign from '@expo/vector-icons/AntDesign';
 import Octicons from '@expo/vector-icons/Octicons';
 import { useRouter } from 'expo-router';
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -50,6 +50,21 @@ export default function ForgotPasswordScreen() {
   // Estado de bloqueio/indicador, como no login, para manter consistência com SuccessModal
   const [isLoading, setIsLoading] = useState(false);
 
+  useEffect(() => {
+    if (modalVisible) {
+      setTimer(60);
+    }
+  }, [modalVisible]);
+
+  useEffect(() => {
+    if (modalVisible && timer > 0) {
+      timerRef.current = setTimeout(() => setTimer(timer - 1), 1000);
+    }
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, [timer, modalVisible]);
+
   // Envia o código para o email
   const handleAdvance = async () => {
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -60,6 +75,8 @@ export default function ForgotPasswordScreen() {
     setIsEmailInvalid(false);
     setEmailError('');
 
+    // Mostra o modal imediatamente
+    setShowLoadingModal(true);
     setIsLoading(true);
     setShowSuccessState(false);
     setLoadingStep('verifying');
@@ -82,10 +99,6 @@ export default function ForgotPasswordScreen() {
         setChefExit(true);
       }
     }, 1000);
-
-    setTimeout(() => {
-      setShowLoadingModal(true);
-    }, 50);
 
     try {
       const response = await api.post('/forgot-password', { email });
