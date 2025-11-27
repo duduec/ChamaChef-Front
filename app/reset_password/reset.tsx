@@ -2,12 +2,12 @@ import Octicons from '@expo/vector-icons/Octicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useRef, useState } from 'react';
 import {
-  Animated,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View
+    Animated,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View
 } from 'react-native';
 import SuccessModal from '../../components/SuccessModal';
 import { api } from '../../services/api';
@@ -170,7 +170,13 @@ export default function RedefinirSenhaScreen() {
       >
         <Octicons name="chevron-left" size={30} color="#fff" />
       </TouchableOpacity>
-      <Text style={styles.title}>Nova senha</Text>
+      
+      <View style={styles.titleBackground} />
+      <View style={styles.titleContainer}>
+        <Text style={styles.title}>Nova senha</Text>
+      </View>
+      <View style={styles.headerContainer} />
+
       <View style={styles.formContainer}>
         <View style={styles.inputWrapper}>
           <View style={styles.passwordContainer}>
@@ -330,19 +336,43 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 80,
     left: 20,
-    zIndex: 1,
+    zIndex: 15,
+    titleBackground: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      height: 134,
+      backgroundColor: '#1E1E1E',
+      zIndex: 5,
+    },
+    titleContainer: {
+      position: 'absolute',
+      top: 77,
+      left: 24,
+      right: 24,
+      zIndex: 10,
+    },
   },
   title: {
     fontSize: 32,
+    lineHeight: 36,
     fontWeight: 'bold',
     color: '#F5F5F5',
+    textAlign: 'left',
+    headerContainer: {
+      position: 'absolute',
+      top: 133,
+      left: 24,
+      right: 24,
+      height: 1,
     textAlign: 'center',
-    marginTop: 60,
-    marginBottom: 20,
+      zIndex: 10,
+    },
   },
   formContainer: {
     width: '100%',
-    marginTop: 100,
+    paddingTop: 160,
     alignItems: 'center',
   },
   inputWrapper: {

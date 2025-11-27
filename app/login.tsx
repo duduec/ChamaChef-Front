@@ -265,15 +265,25 @@ export default function LoginScreen() {
 
   return (
     <View style={styles.container}>
+      <TouchableOpacity style={styles.backButton} onPress={() => router.replace('/')}> 
+        <Octicons name="chevron-left" size={30} color="#fff" />
+      </TouchableOpacity>
+
+      <View style={styles.titleContainer}>
+        <Text style={styles.title}>Olá, Chef!</Text>
+      </View>
+
+      {/* Fundo do título para evitar conteúdo passando por baixo */}
+      <View style={styles.titleBackground} />
+
+      {/* Header fixo abaixo do título */}
+      <View style={styles.headerContainer} />
+
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
         scrollEnabled={false}
       >
-        <TouchableOpacity style={styles.backButton} onPress={() => router.replace('/')}> 
-          <Octicons name="chevron-left" size={30} color="#fff" />
-        </TouchableOpacity>
-        <Text style={styles.title}>Olá, Chef!</Text>
         <View style={styles.formContainer}>
         {/* Campo Email */}
         <View style={styles.inputWrapper}>
@@ -430,7 +440,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: 24,
-    paddingTop: 80,
+    paddingTop: 0,
     alignItems: 'center',
     minHeight: '100%',
   },
@@ -438,20 +448,44 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 80,
     left: 20,
-    zIndex: 1,
+    zIndex: 15,
   },
-
+  titleContainer: {
+    position: 'absolute',
+    top: 77,
+    left: 0,
+    right: 0,
+    zIndex: 10,
+  },
   title: {
     fontSize: 32,
     fontWeight: 'bold',
     color: '#F5F5F5',
     textAlign: 'center',
-    marginTop: 48,
-    marginBottom: 20,
+    lineHeight: 36,
+  },
+  titleBackground: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 134,
+    backgroundColor: '#1E1E1E',
+    zIndex: 5,
+  },
+  headerContainer: {
+    position: 'absolute',
+    top: 133,
+    left: 24,
+    right: 24,
+    height: 1,
+    backgroundColor: 'rgba(245,245,245,0.12)',
+    zIndex: 10,
   },
   formContainer: {
     width: '100%',
-    marginTop: 120,
+    marginTop: 0,
+    paddingTop: 200,
     alignItems: 'stretch', 
   },
   inputWrapper: {

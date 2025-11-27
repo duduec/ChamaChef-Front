@@ -1,8 +1,9 @@
 import AntDesign from '@expo/vector-icons/AntDesign';
 import Octicons from '@expo/vector-icons/Octicons';
 import { useRouter } from 'expo-router';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -11,7 +12,8 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
-  View
+  TouchableWithoutFeedback,
+  View,
 } from 'react-native';
 import SuccessModal from '../../components/SuccessModal';
 import { api } from '../../services/api';
@@ -48,21 +50,6 @@ export default function ForgotPasswordScreen() {
   // Estado de bloqueio/indicador, como no login, para manter consistência com SuccessModal
   const [isLoading, setIsLoading] = useState(false);
 
-  useEffect(() => {
-    if (modalVisible) {
-      setTimer(60);
-    }
-  }, [modalVisible]);
-
-  useEffect(() => {
-    if (modalVisible && timer > 0) {
-      timerRef.current = setTimeout(() => setTimer(timer - 1), 1000);
-    }
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
-  }, [timer, modalVisible]);
-
   // Envia o código para o email
   const handleAdvance = async () => {
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -70,10 +57,9 @@ export default function ForgotPasswordScreen() {
       setEmailError('Digite um e-mail válido.');
       return;
     }
-    setIsEmailInvalid(false); // Limpa o erro se o email for válido
+    setIsEmailInvalid(false);
     setEmailError('');
-    
-    // Configura todos os estados do loader ANTES de mostrar o modal
+
     setIsLoading(true);
     setShowSuccessState(false);
     setLoadingStep('verifying');
@@ -81,16 +67,14 @@ export default function ForgotPasswordScreen() {
     setChefExit(false);
     setCheckOutcome('pending');
     checkOutcomeRef.current = 'pending';
-    
-    // Limpa timer anterior se existir
+
     if (chefTimerRef.current) {
       clearTimeout(chefTimerRef.current);
       chefTimerRef.current = null;
     }
     setChefMinTimerDone(false);
     chefMinTimerDoneRef.current = false;
-    
-    // Timer de duração mínima
+
     chefTimerRef.current = setTimeout(() => {
       setChefMinTimerDone(true);
       chefMinTimerDoneRef.current = true;
@@ -98,26 +82,22 @@ export default function ForgotPasswordScreen() {
         setChefExit(true);
       }
     }, 1000);
-    
-    // Mostra o modal por último, com um pequeno delay para garantir que todos os estados foram atualizados
+
     setTimeout(() => {
       setShowLoadingModal(true);
     }, 50);
-    
+
     try {
       const response = await api.post('/forgot-password', { email });
       const data = response.data;
-      
-      // Verificar se foi sucesso
+
       if (data.success === true) {
-        // Sinaliza sucesso e inicia saída do loader
         setCheckOutcome('success');
         checkOutcomeRef.current = 'success';
         if (chefMinTimerDoneRef.current) {
           setChefExit(true);
         }
       } else {
-        // Mostra erro inline e sai do loading sem exibir modal
         setIsEmailInvalid(true);
         setEmailError('E-mail não cadastrado.');
         setCheckOutcome('error');
@@ -128,7 +108,6 @@ export default function ForgotPasswordScreen() {
       }
     } catch (err: any) {
       if (err.response) {
-        // Mostra erro inline e aciona saída do loader
         setIsEmailInvalid(true);
         setEmailError('E-mail não cadastrado.');
         setCheckOutcome('error');
@@ -248,45 +227,53 @@ export default function ForgotPasswordScreen() {
             <Octicons name="chevron-left" size={30} color="#fff" />
           </TouchableOpacity>
 
-          <Text style={styles.title}>Redefinir senha</Text>
+          <View style={styles.titleBackground} />
+          <View style={styles.titleContainer}>
+            <Text style={styles.title}>Redefinir senha</Text>
+          </View>
+          <View style={styles.headerContainer} />
 
-          <View style={styles.formContainer}>
-            <View style={styles.inputWrapper}>
-              <TextInput
-                placeholder="e-mail:"
-                placeholderTextColor="rgba(245, 245, 245, 0.5)"
-                style={[
-                  styles.input,
-                  isEmailInvalid && styles.errorBorder,
-                  emailFocused && !isEmailInvalid && styles.focusedBorder
-                ]}
-                value={email}
-                onChangeText={text => {
-                  setEmail(text);
-                  setIsEmailInvalid(false);
-                  if (emailError) setEmailError('');
-                }}
-                onFocus={() => setEmailFocused(true)}
-                onBlur={() => setEmailFocused(false)}
-                autoCapitalize="none"
-                keyboardType="email-address"
-              />
-              {!!emailError && (
-                <Text style={styles.inlineErrorText}>{emailError}</Text>
-              )}
+          <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+            <View style={{ flex: 1, width: '100%' }}>
+              <View style={styles.formContainer}>
+                <View style={styles.inputWrapper}>
+                  <TextInput
+                    placeholder="e-mail:"
+                    placeholderTextColor="rgba(245, 245, 245, 0.5)"
+                    style={[
+                      styles.input,
+                      isEmailInvalid && styles.errorBorder,
+                      emailFocused && !isEmailInvalid && styles.focusedBorder
+                    ]}
+                    value={email}
+                    onChangeText={text => {
+                      setEmail(text);
+                      setIsEmailInvalid(false);
+                      if (emailError) setEmailError('');
+                    }}
+                    onFocus={() => setEmailFocused(true)}
+                    onBlur={() => setEmailFocused(false)}
+                    autoCapitalize="none"
+                    keyboardType="email-address"
+                  />
+                  {!!emailError && (
+                    <Text style={styles.inlineErrorText}>{emailError}</Text>
+                  )}
+                </View>
+              </View>
+
+              <View style={styles.bottomContainer}>
+                <TouchableOpacity 
+                  style={styles.button} 
+                  onPress={handleAdvance}
+                >
+                  <Text style={styles.buttonText}>
+                    Avançar
+                  </Text>
+                </TouchableOpacity>
+              </View>
             </View>
-          </View>
-
-          <View style={styles.bottomContainer}>
-            <TouchableOpacity 
-              style={styles.button} 
-              onPress={handleAdvance}
-            >
-              <Text style={styles.buttonText}>
-                Avançar
-              </Text>
-            </TouchableOpacity>
-          </View>
+          </TouchableWithoutFeedback>
         </>
       )}
 
@@ -390,19 +377,43 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 80,
     left: 20,
-    zIndex: 1,
+    zIndex: 15,
   },
-
+  titleBackground: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 134,
+    backgroundColor: '#1E1E1E',
+    zIndex: 5,
+  },
+  titleContainer: {
+    position: 'absolute',
+    top: 77,
+    left: 24,
+    right: 24,
+    zIndex: 10,
+  },
   title: {
     fontSize: 32,
+    lineHeight: 36,
     fontWeight: 'bold',
     color: '#F5F5F5',
     textAlign: 'center',
-    marginTop: 72,
+  },
+  headerContainer: {
+    position: 'absolute',
+    top: 133,
+    left: 24,
+    right: 24,
+    height: 1,
+    backgroundColor: 'rgba(245, 245, 245, 0.12)',
+    zIndex: 10,
   },
   formContainer: {
     width: '100%',
-    marginTop: 140,
+    paddingTop: 160,
     alignItems: 'center',
   },
   inputWrapper: {
