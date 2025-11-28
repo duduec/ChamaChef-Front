@@ -439,6 +439,8 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
     alignItems: 'center',
     marginTop: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: '#2E2E2E',
   },
   pageTitle: {
     color: '#FFFFFF',

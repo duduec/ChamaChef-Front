@@ -3,20 +3,20 @@ import Octicons from '@expo/vector-icons/Octicons';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-    ActivityIndicator,
-    Alert,
-    Animated,
-    DeviceEventEmitter,
-    Dimensions,
-    Modal,
-    Pressable,
-    RefreshControl,
-    SafeAreaView,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View
+  ActivityIndicator,
+  Alert,
+  Animated,
+  DeviceEventEmitter,
+  Dimensions,
+  Modal,
+  Pressable,
+  RefreshControl,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View
 } from 'react-native';
 import { useAuth } from '../contexts/AuthContext';
 import { api, apiBaseUrl } from '../services/api';
@@ -754,19 +754,20 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
     <SafeAreaView style={styles.container}>
   <View style={styles.topMask} pointerEvents="none" />
 
-      {/* Botão de voltar igual ao da tela de planos */}
-      <TouchableOpacity
-        style={styles.backButton}
-        onPress={() => onBackPress ? onBackPress() : router.replace('/(tabs)/home')}
-        accessibilityRole="button"
-        accessibilityLabel="Voltar para a Home"
-      >
-        <Octicons name="x" size={30} color="#fff" />
-      </TouchableOpacity>
-
       {/* Header fixo com título e tags */}
       <View style={styles.headerOverlay}>
-        <Text style={styles.screenTitle}>Vagas</Text>
+        <View style={styles.headerTitleRow}>
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={() => onBackPress ? onBackPress() : router.replace('/(tabs)/home')}
+            accessibilityRole="button"
+            accessibilityLabel="Voltar para a Home"
+          >
+            <Octicons name="x" size={30} color="#fff" />
+          </TouchableOpacity>
+          <Text style={styles.screenTitle}>Vagas</Text>
+          <View style={styles.backButtonPlaceholder} />
+        </View>
         <View style={styles.tagsRow}>
           {TOP_TAGS.map((tag) => {
             const active = activeTag === tag;
@@ -986,20 +987,27 @@ const styles = StyleSheet.create({
     paddingTop: 160, // reduzido para aproximar os cards das tags
   },
   backButton: {
-    position: 'absolute',
-    top: 80,
-    left: 20,
-    zIndex: 2,
+    padding: 6,
+  },
+  backButtonPlaceholder: {
+    width: 42,
   },
   headerOverlay: {
     position: 'absolute',
-    top: 108,
+    top: 80,
     left: 0,
     right: 0,
     alignItems: 'center',
     zIndex: 2,
     backgroundColor: '#1E1E1E',
-    paddingBottom: 8,
+    paddingBottom: 24,
+    paddingHorizontal: 20,
+  },
+  headerTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    width: '100%',
   },
   topMask: {
     position: 'absolute',

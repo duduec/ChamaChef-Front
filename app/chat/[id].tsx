@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -830,7 +830,7 @@ export default function ConversationScreen() {
               accessibilityRole="button"
               accessibilityLabel="Contrato"
             >
-              <Ionicons name="ellipsis-vertical" size={24} color="#FFFFFF" />
+              <MaterialCommunityIcons name="file-document-edit-outline" size={24} color="#FFFFFF" />
             </TouchableOpacity>
           ) : (
             <View style={styles.menuButtonPlaceholder} />
@@ -1130,7 +1130,7 @@ const styles = StyleSheet.create({
   },
   messagesArea: {
     flex: 1,
-    backgroundColor: '#2A2A2A',
+    backgroundColor: '#1E1E1E',
   },
   header: {
     flexDirection: 'row',
@@ -1138,6 +1138,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 16,
     backgroundColor: '#1E1E1E',
+    borderBottomWidth: 1,
+    borderBottomColor: '#2E2E2E',
   },
   backButton: {
     padding: 6,
@@ -1161,7 +1163,7 @@ const styles = StyleSheet.create({
   },
   messageBubbleOther: {
     alignSelf: 'flex-start',
-    backgroundColor: '#1E1E1E',
+    backgroundColor: '#2A2A2A',
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderRadius: 14,
@@ -1197,20 +1199,20 @@ const styles = StyleSheet.create({
   },
   input: {
     width: '100%',
-    backgroundColor: '#000000',
+    backgroundColor: '#2A2A2A',
     color: '#FFFFFF',
     paddingHorizontal: 12,
     paddingVertical: 10,
     height: 44,
-    borderRadius: 12,
+    borderRadius: 22,
     borderWidth: 1,
     borderColor: '#2E2E2E',
     fontSize: 14,
   },
   sendCircle: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 40,
+    height: 40,
+    borderRadius: 22,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',

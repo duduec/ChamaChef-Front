@@ -412,19 +412,24 @@ export default function LoginScreen() {
             } else {
               setErrorMessage(loginErrorText || 'Erro no login. Verifique seus dados.');
               setShowErrorModal(true);
+              // Fecha automaticamente após 2 segundos
+              setTimeout(() => {
+                setShowErrorModal(false);
+                setErrorMessage('');
+              }, 2000);
             }
           }}
         />
       )}
       
-      {/* Modal de erro */}
+      {/* Modal de erro - apenas X vermelho sem fundo */}
       {showErrorModal && !showLoadingModal && (
         <SuccessModal
           visible={showErrorModal}
           onClose={handleCloseErrorModal}
-          title="Atenção"
-          message={errorMessage}
-          buttonText="Fechar"
+          title=""
+          message=""
+          buttonText=""
           isError={true}
         />
       )}

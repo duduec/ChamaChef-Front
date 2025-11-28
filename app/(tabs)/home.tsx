@@ -11,7 +11,6 @@ import {
   Easing,
   Image,
   Keyboard,
-  KeyboardAvoidingView,
   Modal,
   PanResponder,
   Platform,
@@ -253,9 +252,11 @@ export default function HomeScreen() {
   const [currentCommentsPostId, setCurrentCommentsPostId] = useState<string | null>(null);
   const commentsDragY = React.useRef(new RNAnimated.Value(0)).current;
   const sendBtnAnim = React.useRef(new RNAnimated.Value(0)).current;
+  const kbHeightAnim = React.useRef(new RNAnimated.Value(0)).current;
+  const inputMarginAnim = React.useRef(new RNAnimated.Value(20)).current;
   const [kbHeight, setKbHeight] = useState(0);
   const { height: SCREEN_HEIGHT } = Dimensions.get('window');
-  const SHEET_HEIGHT = Math.round(SCREEN_HEIGHT * 0.5);
+  const SHEET_HEIGHT = Math.round(SCREEN_HEIGHT * 0.7);
   const [commentText, setCommentText] = useState('');
   const [commentsByPost, setCommentsByPost] = useState<{ [postId: string]: Comment[] }>({});
   const [commentCounts, setCommentCounts] = useState<{ [postId: string]: number }>({});
@@ -329,12 +330,21 @@ export default function HomeScreen() {
     }).start();
   }, [commentText]);
 
-  // Offset fino quando o teclado aparece (evita ficar muito colado)
+  // Teclado: atualiza height diretamente (sem animação manual para sincronizar perfeitamente)
   useEffect(() => {
-    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
-    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
-    const onShow = (e: any) => setKbHeight(e?.endCoordinates?.height ?? 0);
-    const onHide = () => setKbHeight(0);
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardWillShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardWillHide';
+    const onShow = (e: any) => {
+      const height = e?.endCoordinates?.height ?? 0;
+      kbHeightAnim.setValue(height);
+      setKbHeight(height);
+      inputMarginAnim.setValue(0);
+    };
+    const onHide = () => {
+      kbHeightAnim.setValue(0);
+      setKbHeight(0);
+      inputMarginAnim.setValue(20);
+    };
     const subShow = Keyboard.addListener(showEvent as any, onShow);
     const subHide = Keyboard.addListener(hideEvent as any, onHide);
     return () => {
@@ -1014,12 +1024,13 @@ useEffect(() => {
     setShowCommentsModal(true);
     commentsDragY.setValue(0);
     setCommentText('');
+    // Inicia a animação de subida imediatamente ao clicar
     commentsModalAnim.setValue(0);
     RNAnimated.timing(commentsModalAnim, {
       toValue: 1,
-      duration: 300,
+      duration: 240,
       useNativeDriver: true,
-      easing: Easing.out(Easing.ease),
+      easing: Easing.out(Easing.cubic),
     }).start();
     // Se já temos comentários em cache, mostra imediatamente
     const cached = commentsByPost[postId];
@@ -1035,7 +1046,8 @@ useEffect(() => {
     commentsOpacity.setValue(0);
     setCommentsLoadingByPost(prev => ({ ...prev, [postId]: true }));
 
-    (async () => {
+    // Deferir o carregamento para após o modal estar visível
+    setTimeout(async () => {
       try {
         const res = await api.get(`/posts/${postId}/comments`);
         const raw = res.data;
@@ -1074,7 +1086,7 @@ useEffect(() => {
           }).start();
         });
       }
-    })();
+    }, 0);
   };
 
   const handleCloseCommentsModal = () => {
@@ -1684,58 +1696,46 @@ useEffect(() => {
       {/* Modal de Comentários: estilo Instagram (tela cheia com teclado) */}
       {showCommentsModal && (
         <Modal visible={true} transparent animationType="none" onRequestClose={handleCloseCommentsModal}>
-          <KeyboardAvoidingView 
-            behavior={Platform.OS === 'ios' ? 'padding' : 'height'} 
-            style={{ flex: 1 }}
-            keyboardVerticalOffset={0}
-          >
+          <View style={{ flex: 1 }}>
             <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' }}>
-              {/* Backdrop para fechar ao tocar fora (apenas quando teclado fechado) */}
-              {kbHeight === 0 && (
-                <TouchableOpacity 
-                  style={{ flex: 1 }} 
-                  activeOpacity={1} 
-                  onPress={handleCloseCommentsModal} 
-                />
-              )}
+              {/* Backdrop para fechar ao tocar fora (sempre, inclusive com teclado aberto) */}
+              <TouchableOpacity 
+                style={{ flex: 1 }} 
+                activeOpacity={1} 
+                onPress={handleCloseCommentsModal} 
+              />
               {/* Bottom Sheet - expande para tela cheia quando teclado abre (com animação) */}
               <RNAnimated.View
                 style={{
-                  height: kbHeight > 0 ? '100%' : SHEET_HEIGHT,
+                  height: SHEET_HEIGHT,
                   width: '100%',
                   backgroundColor: '#242424',
-                  borderTopLeftRadius: kbHeight > 0 ? 0 : 16,
-                  borderTopRightRadius: kbHeight > 0 ? 0 : 16,
-                  paddingTop: kbHeight > 0 ? 50 : 12,
+                  borderTopLeftRadius: 16,
+                  borderTopRightRadius: 16,
+                  paddingTop: 12,
                   paddingHorizontal: 16,
                   paddingBottom: 0,
                   flexDirection: 'column',
+                  position: 'absolute',
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
                   transform: [
                     {
                       translateY: commentsModalAnim.interpolate({
                         inputRange: [0, 1],
-                        outputRange: [kbHeight > 0 ? SCREEN_HEIGHT : SHEET_HEIGHT, 0],
+                        outputRange: [SHEET_HEIGHT, 0],
                       }),
                     },
                   ],
                 }}
               >
-                {/* Handle - só aparece quando teclado fechado */}
-                {kbHeight === 0 && (
-                  <View style={{ alignItems: 'center', marginBottom: 8 }}>
-                    <View style={{ width: 36, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.2)' }} />
-                  </View>
-                )}
+                {/* Handle - sempre visível */}
+                <View style={{ alignItems: 'center', marginBottom: 8 }}>
+                  <View style={{ width: 36, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.2)' }} />
+                </View>
                 {/* Header */}
                 <View style={styles.commentsHeader}>
-                  {kbHeight > 0 && (
-                    <TouchableOpacity 
-                      onPress={handleCloseCommentsModal}
-                      style={{ position: 'absolute', left: 0, padding: 8 }}
-                    >
-                      <Ionicons name="close" size={28} color="#fff" />
-                    </TouchableOpacity>
-                  )}
                   <Text style={styles.commentsTitle}>Comentários</Text>
                 </View>
                 {/* Linha separadora abaixo do título, marcando o início da lista */}
@@ -1743,7 +1743,7 @@ useEffect(() => {
                 {/* Lista de comentários - ocupa espaço disponível */}
                 <View style={{ flex: 1 }}>
                   <ScrollView
-                    contentContainerStyle={{ paddingBottom: kbHeight > 0 ? kbHeight + 80 : 12, paddingTop: 4 }}
+                    contentContainerStyle={{ paddingBottom: kbHeight > 0 ? SCREEN_HEIGHT : 80, paddingTop: 4 }}
                     keyboardShouldPersistTaps="handled"
                     showsVerticalScrollIndicator={true}
                   >
@@ -1843,17 +1843,23 @@ useEffect(() => {
                     )}
                   </ScrollView>
                 </View>
-                {/* Seção inferior (cinza mais escuro) para a área de digitar - fixada no fundo */}
-                <View style={[
+                {/* Input removido daqui para virar overlay absoluto fora do sheet */}
+              </RNAnimated.View>
+              {/* Overlay absoluto do input de comentário, fora do sheet para não empurrar nada */}
+              <RNAnimated.View
+                style={{ position: 'absolute', left: 0, right: 0, bottom: kbHeightAnim, zIndex: 2000 }}
+              >
+                {/* Extensão do fundo cinza para baixo */}
+                <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: -1000, backgroundColor: '#1E1E1E', zIndex: -1 }} />
+                <RNAnimated.View style={[
                   styles.commentInputSection,
-                  { 
-                    paddingBottom: Platform.OS === 'ios' ? (kbHeight > 0 ? 8 : 40) : 40,
+                  {
+                    paddingBottom: Platform.OS === 'ios' ? 8 : 40,
                     paddingTop: 12,
-                    position: 'relative',
+                    marginBottom: inputMarginAnim,
                   }
                 ]}>
                   <View style={styles.commentInputRow}>
-                    {/* Avatar do usuário ao lado do input */}
                     {user?.profilePicture ? (
                       <Image 
                         source={{ 
@@ -1914,10 +1920,10 @@ useEffect(() => {
                       Faça login ou crie uma conta para comentar.
                     </Text>
                   )}
-                </View>
+                </RNAnimated.View>
               </RNAnimated.View>
             </View>
-          </KeyboardAvoidingView>
+          </View>
         </Modal>
       )}
       </View>
@@ -2533,11 +2539,9 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   commentInputSection: {
-    backgroundColor: '#1E1E1E', 
-    marginHorizontal: -16,    
+    backgroundColor: '#1E1E1E',
     paddingHorizontal: 16,
     paddingBottom: 24,
-    marginBottom: -12,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: 'rgba(255,255,255,0.06)',
   },

@@ -1,0 +1,11 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Format chat file",
+			"type": "shell",
+			"command": "echo 'format placeholder'",
+			"group": "build"
+		}
+	]
+}

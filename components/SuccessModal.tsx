@@ -207,6 +207,16 @@ export default function SuccessModal({
     }
   }, [visible, loaderVariant, loaderShouldExit, loaderInnerOpacity, loaderInnerScale, showResultIcon, resultIconScale, resultIconOpacity, onLoaderExitComplete]);
 
+  // Auto-close quando isError=true após 2 segundos
+  useEffect(() => {
+    if (visible && isError && !isLoading) {
+      const timer = setTimeout(() => {
+        onClose();
+      }, 2000);
+      return () => clearTimeout(timer);
+    }
+  }, [visible, isError, isLoading, onClose]);
+
   return visible ? (
     <Modal
       transparent={true}
@@ -226,7 +236,7 @@ export default function SuccessModal({
         >
           <Animated.View
             style={[
-              loaderVariant === 'chefLoader' ? styles.transparentContainer : styles.modalContainer,
+              loaderVariant === 'chefLoader' ? styles.transparentContainer : (isError ? styles.transparentContainer : styles.modalContainer),
               {
                 transform: [{ scale: scaleAnim }],
                 opacity: fadeAnim,
@@ -309,21 +319,23 @@ export default function SuccessModal({
               </>
             ) : (
               <>
-                <TouchableOpacity
-                  style={styles.closeButton}
-                  onPress={onClose}
-                  activeOpacity={0.7}
-                >
-                  <Octicons name="x" size={24} color="#FFFFFF" />
-                </TouchableOpacity>
+                {!isError && (
+                  <TouchableOpacity
+                    style={styles.closeButton}
+                    onPress={onClose}
+                    activeOpacity={0.7}
+                  >
+                    <Octicons name="x" size={24} color="#FFFFFF" />
+                  </TouchableOpacity>
+                )}
                 {!isError && !isLoading && (
                   <View style={styles.iconContainer}>
                     <Octicons name="check" size={60} color="#4CAF50" />
                   </View>
                 )}
                 {isError && !isLoading && (
-                  <View style={styles.iconContainer}>
-                    <Octicons name="x" size={60} color="#FF4141" />
+                  <View style={styles.iconContainerError}>
+                    <Octicons name="x" size={80} color="#FF4141" />
                   </View>
                 )}
                 {isLoading && (
@@ -331,10 +343,10 @@ export default function SuccessModal({
                     <ActivityIndicator size={60} color="#4CAF50" />
                   </View>
                 )}
-                {title && title.trim() !== '' ? (
+                {!isError && title && title.trim() !== '' ? (
                   <Text style={styles.title}>{title}</Text>
                 ) : null}
-                {message && message.trim() !== '' && (
+                {!isError && message && message.trim() !== '' && (
                   <Text style={[
                     styles.message,
                     messageBold && styles.messageBold,
@@ -414,6 +426,9 @@ const styles = StyleSheet.create({
   },
   iconContainer: {
     marginBottom: 20,
+  },
+  iconContainerError: {
+    marginBottom: 0,
   },
   successLogo: {
     width: 120,
