@@ -5,7 +5,7 @@ import {
     ActivityIndicator,
     DeviceEventEmitter,
     Easing,
-    KeyboardAvoidingView,
+    Keyboard,
     Modal,
     Platform,
     Animated as RNAnimated,
@@ -16,7 +16,7 @@ import {
     TouchableOpacity,
     View
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import SuccessModal from '../../components/SuccessModal';
 import { useAuth } from '../../contexts/AuthContext';
 import { api } from '../../services/api';
@@ -305,6 +305,8 @@ const mergeContext = (base: ConversationContext | null, next: ConversationContex
 };
 
 export default function ConversationScreen() {
+  const insets = useSafeAreaInsets();
+  const KEYBOARD_EXTRA_OFFSET = 46; // ajuste fino: sobe mais um pouco
   const router = useRouter();
   const params = useLocalSearchParams<{ id?: string; name?: string; context?: string; fromVagas?: string; origin?: string }>();
   const chatId = params?.id?.toString() ?? '';
@@ -348,6 +350,11 @@ export default function ConversationScreen() {
   const sendBtnAnim = useRef(new RNAnimated.Value(0)).current;
   const inputWidthAnim = useRef(new RNAnimated.Value(1)).current;
   const scrollViewRef = useRef<ScrollView>(null);
+  
+  // Keyboard handling para resposta imediata
+  const kbHeightAnim = useRef(new RNAnimated.Value(40)).current;
+  const [kbHeight, setKbHeight] = useState(40);
+  const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
   const [alertModal, setAlertModal] = useState<{ visible: boolean; title: string; message: string; isError?: boolean }>({
     visible: false,
     title: '',
@@ -360,6 +367,33 @@ export default function ConversationScreen() {
   const closeContractModal = useCallback(() => {
     setContractModalVisible(false);
   }, []);
+
+  // Keyboard listeners para atualização imediata sem animação
+  useEffect(() => {
+    const showListener = Keyboard.addListener(
+      Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow',
+      (e) => {
+        const rawHeight = e.endCoordinates?.height ?? 0;
+        const offset = Math.max(rawHeight - (insets?.bottom ?? 0), 0);
+        const adjusted = Math.max(offset + KEYBOARD_EXTRA_OFFSET, 0);
+        kbHeightAnim.setValue(adjusted);
+        setKbHeight(adjusted);
+        setIsKeyboardOpen(true);
+      }
+    );
+    const hideListener = Keyboard.addListener(
+      Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide',
+      () => {
+        kbHeightAnim.setValue(40);
+        setKbHeight(40);
+        setIsKeyboardOpen(false);
+      }
+    );
+    return () => {
+      showListener.remove();
+      hideListener.remove();
+    };
+  }, [kbHeightAnim, insets?.bottom]);
 
   useEffect(() => {
     setConversationContext((prev) => mergeContext(prev, parsedContext));
@@ -805,12 +839,7 @@ export default function ConversationScreen() {
     return true;
   }, [contractForm.workDate, contractForm.workTime, contractForm.workAddress, contractForm.description]);
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 20 : 0}
-    >
-      <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container}>
         <View style={styles.header}>
           <TouchableOpacity
             style={styles.backButton}
@@ -840,8 +869,12 @@ export default function ConversationScreen() {
         <ScrollView 
           ref={scrollViewRef}
           style={styles.messagesArea} 
-          contentContainerStyle={{ padding: 16, paddingBottom: 90 }} 
+          contentContainerStyle={{ padding: 16, paddingBottom: isKeyboardOpen ? 200 : 56 }} 
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+          scrollIndicatorInsets={{ bottom: isKeyboardOpen ? 200 : 56 }}
+          contentInset={{ bottom: isKeyboardOpen ? 200 : 56 }}
           onContentSizeChange={() => scrollViewRef.current?.scrollToEnd({ animated: true })}
         >
           {loading ? (
@@ -870,11 +903,23 @@ export default function ConversationScreen() {
             ))
           )}
         </ScrollView>
+        {/* Overlay de fundo para cobrir área abaixo do input quando teclado abre */}
+        <RNAnimated.View
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: kbHeightAnim,
+            backgroundColor: '#1E1E1E',
+          }}
+          pointerEvents="none"
+        />
 
-        <View style={styles.inputBar}>
-          <RNAnimated.View style={{ flex: inputWidthAnim }}>
+        <RNAnimated.View style={[styles.inputBar, { bottom: kbHeightAnim, paddingBottom: 0 }]}>        
+          <RNAnimated.View style={[styles.inputWrapper, { flex: 1 }]}>
             <TextInput
-              style={styles.input}
+              style={[styles.input, { paddingRight: 72 }]}
               placeholder="Mensagem"
               placeholderTextColor="#8A8A8A"
               value={message}
@@ -883,34 +928,38 @@ export default function ConversationScreen() {
               onSubmitEditing={sendMessage}
               editable={!sending}
             />
-          </RNAnimated.View>
 
-          <RNAnimated.View
-            style={{
-              opacity: sendBtnAnim,
-              transform: [
-                { scale: sendBtnAnim.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) },
-              ],
-              width: sendBtnAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 32] }),
-              marginLeft: sendBtnAnim.interpolate({ inputRange: [0, 1], outputRange: [0, 8] }),
-            }}
-            pointerEvents={message.trim().length > 0 ? 'auto' : 'none'}
-          >
-            <TouchableOpacity
-              style={styles.sendCircle}
-              onPress={sendMessage}
-              disabled={sending || message.trim().length === 0}
-              accessibilityRole="button"
-              accessibilityLabel="Enviar mensagem"
+            <RNAnimated.View
+              style={{
+                position: 'absolute',
+                right: 8,
+                top: '50%',
+                transform: [
+                  { translateY: -18 },
+                  { scale: sendBtnAnim.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) },
+                ],
+                opacity: sendBtnAnim,
+                width: 56,
+                height: 36,
+              }}
+              pointerEvents={message.trim().length > 0 ? 'auto' : 'none'}
             >
-              {sending ? (
-                <ActivityIndicator size="small" color="#000000" />
-              ) : (
-                <Ionicons name="arrow-up" size={18} color="#000000" />
-              )}
-            </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.sendCircle}
+                onPress={sendMessage}
+                disabled={sending || message.trim().length === 0}
+                accessibilityRole="button"
+                accessibilityLabel="Enviar mensagem"
+              >
+                {sending ? (
+                  <ActivityIndicator size="small" color="#000000" />
+                ) : (
+                  <Ionicons name="arrow-up" size={18} color="#000000" />
+                )}
+              </TouchableOpacity>
+            </RNAnimated.View>
           </RNAnimated.View>
-        </View>
+        </RNAnimated.View>
 
         {fromVagas ? (
           <Modal
@@ -1119,7 +1168,6 @@ export default function ConversationScreen() {
           buttonText="OK"
         />
       </SafeAreaView>
-    </KeyboardAvoidingView>
   );
 }
 
@@ -1166,7 +1214,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#2A2A2A',
     paddingHorizontal: 12,
     paddingVertical: 10,
-    borderRadius: 14,
+    borderRadius: 22,
     marginBottom: 10,
     maxWidth: '80%',
   },
@@ -1175,7 +1223,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#E76F51',
     paddingHorizontal: 12,
     paddingVertical: 10,
-    borderRadius: 14,
+    borderRadius: 22,
     marginBottom: 10,
     maxWidth: '80%',
   },
@@ -1209,10 +1257,13 @@ const styles = StyleSheet.create({
     borderColor: '#2E2E2E',
     fontSize: 14,
   },
+  inputWrapper: {
+    position: 'relative',
+  },
   sendCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 22,
+    width: 56,
+    height: 36,
+    borderRadius: 18,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
