@@ -343,7 +343,7 @@ export default function SuccessModal({
                     <ActivityIndicator size={60} color="#4CAF50" />
                   </View>
                 )}
-                {!isError && title && title.trim() !== '' ? (
+                {title && title.trim() !== '' ? (
                   <Text style={styles.title}>{title}</Text>
                 ) : null}
                 {!isError && message && message.trim() !== '' && (

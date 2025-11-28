@@ -818,10 +818,30 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
                   <Text style={styles.cardType}>cargo: {formatCargo(interest.role)}</Text>
                 </View>
 
-                <View style={[styles.cardActionsInline, showReviewButton && { marginTop: 52 }]}>
-                  <TouchableOpacity style={styles.actionButton} onPress={() => handleOpenProfile(interest)}>
-                    <Ionicons name="person-outline" size={20} color="#FFFFFF" />
-                  </TouchableOpacity>
+                <View style={styles.cardActionsInline}>
+                  <View style={{ position: 'relative', flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                    {interest.category === 'Concluídas' && (
+                      <TouchableOpacity 
+                        style={styles.actionButton}
+                        onPress={() => handleOpenReviewModal(interest)}
+                        disabled={reviewButtonDisabled}
+                      >
+                        <Ionicons name="checkmark-circle" size={20} color="#4CAF50" />
+                      </TouchableOpacity>
+                    )}
+                    {showReviewButton && (
+                      <TouchableOpacity 
+                        style={[styles.actionButton, reviewButtonDisabled && { opacity: 0.6 }]}
+                        onPress={() => handleOpenReviewModal(interest)}
+                        disabled={reviewButtonDisabled}
+                      >
+                        <Ionicons name="remove-circle" size={20} color="#FFC107" />
+                      </TouchableOpacity>
+                    )}
+                    <TouchableOpacity style={styles.actionButton} onPress={() => handleOpenProfile(interest)}>
+                      <Ionicons name="person-outline" size={20} color="#FFFFFF" />
+                    </TouchableOpacity>
+                  </View>
                   <TouchableOpacity
                     style={[styles.actionButton, creatingConversationFor === interest.negotiationId && { opacity: 0.6 }]}
                     disabled={creatingConversationFor === interest.negotiationId}
@@ -835,17 +855,6 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
                   </TouchableOpacity>
                 </View>
               </View>
-              {showReviewButton ? (
-                <TouchableOpacity
-                  style={[styles.completeButton, reviewButtonDisabled && styles.completeButtonDisabled]}
-                  onPress={() => handleOpenReviewModal(interest)}
-                  disabled={reviewButtonDisabled}
-                >
-                  <Text style={styles.completeButtonText}>
-                    {interest.hasReviewed ? 'aguarde' : 'concluir'}
-                  </Text>
-                </TouchableOpacity>
-              ) : null}
               {/* ações movidas para o cabeçalho */}
             </View>
           );
@@ -874,27 +883,30 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
         onRequestClose={handleCloseModal}
       >
         <SafeAreaView style={styles.modalContainer}>
-          <TouchableOpacity
-            style={styles.modalCloseButton}
-            onPress={handleCloseModal}
-          >
-            <Octicons name="x" size={28} color="#fff" />
-          </TouchableOpacity>
           <View style={styles.modalContent}>
             <View style={styles.modalHeaderBg} pointerEvents="none" />
-            <Text style={styles.modalTitle}>Avalie para concluirmos o contrato</Text>
+            <TouchableOpacity
+              style={styles.modalCloseButton}
+              onPress={handleCloseModal}
+            >
+              <Octicons name="x" size={28} color="#fff" />
+            </TouchableOpacity>
+            <View style={styles.modalTitleRow}>
+              <View style={{ width: 28 }} />
+              <Text style={styles.modalTitle}>Avalie</Text>
+              <View style={{ width: 28 }} />
+            </View>
 
             <ScrollView style={styles.modalScroll} contentContainerStyle={styles.modalScrollContent} showsVerticalScrollIndicator={false}>
               <View style={styles.detailsCard}>
                 <Text style={styles.detailsTitle}>Detalhes</Text>
                 <Text style={styles.detailsText}>
-                  Parceiro: {reviewTarget?.userName || 'Não informado'}
+                  <Text style={{ fontWeight: '700' }}>Parceiro: </Text>
+                  <Text style={{ fontWeight: '400' }}>{reviewTarget?.userName || 'Não informado'}</Text>
                 </Text>
                 <Text style={styles.detailsText}>
-                  Cargo oferecido: {reviewTarget?.role || 'Não informado'}
-                </Text>
-                <Text style={styles.detailsText}>
-                  Status atual: {reviewTarget?.category || 'Em andamento'}
+                  <Text style={{ fontWeight: '700' }}>Cargo Oferecido: </Text>
+                  <Text style={{ fontWeight: '400' }}>{formatCargo(reviewTarget?.role)}</Text>
                 </Text>
               </View>
 
@@ -1098,7 +1110,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    marginLeft: 8,
+    marginLeft: -8,
   },
   avatar: {
     width: 48,
@@ -1145,8 +1157,8 @@ const styles = StyleSheet.create({
     top: 20,
     right: 20,
     backgroundColor: '#FFFFFF',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingHorizontal: 20,
+    paddingVertical: 8,
     borderRadius: 999,
   },
   completeButtonDisabled: {
@@ -1197,19 +1209,26 @@ const styles = StyleSheet.create({
   },
   modalCloseButton: {
     position: 'absolute',
-    top: 60,
+    top: 0,
     left: 20,
-    zIndex: 10,
+    padding: 0,
+    zIndex: 12,
+  },
+  modalTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    marginTop: 0,
+    position: 'relative',
+    zIndex: 11,
   },
   modalTitle: {
     color: '#FFFFFF',
     fontSize: 20,
     fontWeight: 'bold',
     textAlign: 'center',
-    marginTop: 32,
-    paddingHorizontal: 20,
-    position: 'relative',
-    zIndex: 11,
+    flex: 1,
   },
   modalContent: {
     marginTop: 20,
@@ -1220,7 +1239,7 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
-    height: 100,
+    height: 60,
     backgroundColor: '#1E1E1E',
     zIndex: 9,
   },
@@ -1331,5 +1350,16 @@ const styles = StyleSheet.create({
     color: '#000000',
     fontSize: 16,
     fontWeight: '700',
+  },
+  completedBadge: {
+    position: 'absolute',
+    bottom: -2,
+    right: -2,
+    backgroundColor: '#1E1E1E',
+    borderRadius: 8,
+    width: 16,
+    height: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

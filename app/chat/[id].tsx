@@ -361,6 +361,7 @@ export default function ConversationScreen() {
     message: '',
     isError: false,
   });
+  const [showNoContractModal, setShowNoContractModal] = useState(false);
   const contractStatus = useMemo<ContractStatus | 'NONE'>(() => deriveContractStatusFromContract(contractData), [contractData]);
   const hasContract = Boolean(contractData);
 
@@ -398,6 +399,15 @@ export default function ConversationScreen() {
   useEffect(() => {
     setConversationContext((prev) => mergeContext(prev, parsedContext));
   }, [parsedContext]);
+
+  useEffect(() => {
+    if (showNoContractModal) {
+      const timer = setTimeout(() => {
+        setShowNoContractModal(false);
+      }, 1500);
+      return () => clearTimeout(timer);
+    }
+  }, [showNoContractModal]);
 
   useEffect(() => {
     if (contractData) {
@@ -806,7 +816,7 @@ export default function ConversationScreen() {
     if (!contractData) {
       const latest = await fetchLatestContract({ silent: true });
       if (!latest && isChef) {
-        setAlertModal({ visible: true, title: 'Contrato', message: 'Nenhum contrato foi enviado ainda.', isError: true });
+        setShowNoContractModal(true);
         return;
       }
     }
@@ -1167,6 +1177,22 @@ export default function ConversationScreen() {
           isError={alertModal.isError}
           buttonText="OK"
         />
+
+        {/* Modal customizado: Nenhum contrato */}
+        <Modal
+          visible={showNoContractModal}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setShowNoContractModal(false)}
+        >
+          <View style={styles.noContractModalOverlay}>
+            <View style={styles.noContractModalCard}>
+              <View style={styles.noContractHeader}>
+                <Text style={styles.noContractTitle}>Nenhum contrato foi enviado ainda</Text>
+              </View>
+            </View>
+          </View>
+        </Modal>
       </SafeAreaView>
   );
 }
@@ -1471,6 +1497,36 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#B0B0B0',
   },
+  noContractModalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+  },
+  noContractModalCard: {
+    width: '86%',
+    maxWidth: 520,
+    backgroundColor: '#1E1E1E',
+    borderRadius: 12,
+    padding: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#2a2a2a',
+  },
+  noContractHeader: {
+    width: '100%',
+    alignItems: 'center',
+  },
+  noContractTitle: {
+    color: '#F5F5F5',
+    fontSize: 18,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
 });
+
+
 
 
