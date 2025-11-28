@@ -505,11 +505,9 @@ export default function RegisterSecondStepScreen() {
               placeholder="cidade:"
               value={city}
               onChangeText={text => {
-                // Capitaliza a primeira letra de cada palavra
-                const capitalizedText = text.replace(/\b\w/g, char => char.toUpperCase());
-                setCity(capitalizedText);
+                setCity(text);
                 
-                const isValid = validateCity(capitalizedText);
+                const isValid = validateCity(text);
                 setIsCityValid(isValid);
                 
                 if (isCityInvalid && isValid) setIsCityInvalid(false);
@@ -518,6 +516,7 @@ export default function RegisterSecondStepScreen() {
               onBlur={() => setCityFocused(false)}
               placeholderTextColor="rgba(245, 245, 245, 0.5)"
               autoCorrect={false}
+              autoCapitalize="none"
             />
           </View>
         </View>
@@ -713,7 +712,7 @@ const styles = StyleSheet.create({
     left: 24,
     right: 24,
     height: 1,
-    backgroundColor: 'rgba(245,245,245,0.12)',
+    backgroundColor: 'rgba(245,245,245,0)',
     zIndex: 10,
   },
   headerText: {

@@ -81,6 +81,17 @@ const INTEREST_TAG_LABELS: Record<string, string> = {
   AMBOS: 'Ambos',
 };
 
+// Função para remover caracteres invisíveis e espaços especiais
+const cleanInvisibleChars = (text: string | null | undefined): string => {
+  if (!text) return '';
+  // Remove caracteres de controle, zero-width spaces, e outros invisíveis
+  return text
+    .replace(/[\u200B-\u200D\uFEFF]/g, '') // Zero-width spaces
+    .replace(/[\u0000-\u001F\u007F-\u009F]/g, '') // Controle characters
+    .replace(/[\u00A0]/g, ' ') // Non-breaking space para espaço normal
+    .trim();
+};
+
 export default function HomeScreen() {
   const { isGuest, user }: any = useAuth(); 
   const router = useRouter();
@@ -1502,7 +1513,7 @@ useEffect(() => {
                   styles.content,
                   { marginBottom: 8, marginTop: 0 }
                 ]}>
-                  {post.caption}
+                  {cleanInvisibleChars(post.caption)}
                 </Text>
               )}
 
@@ -1512,7 +1523,7 @@ useEffect(() => {
                   styles.content,
                   { marginBottom: 12, marginTop: 0 }
                 ]}>
-                  {post.caption}
+                  {cleanInvisibleChars(post.caption)}
                 </Text>
               )}
 

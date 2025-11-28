@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import Octicons from '@expo/vector-icons/Octicons';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -40,17 +39,20 @@ export default function PlansScreen({ onBackPress }: { onBackPress?: () => void 
     <SafeAreaView style={styles.container}>
       {/* Máscara superior para que o conteúdo passe por baixo sem invadir a área do título */}
       <View style={styles.topMask} pointerEvents="none" />
-      {/* Botão de voltar igual ao da tela de registro */}
-      <TouchableOpacity
-        style={styles.backButton}
-        onPress={() => onBackPress ? onBackPress() : router.replace('/(tabs)/home')}
-        accessibilityRole="button"
-        accessibilityLabel="Voltar para a Home"
-      >
-        <Octicons name="x" size={30} color="#fff" />
-      </TouchableOpacity>
-      <View style={styles.titleOverlay} pointerEvents="none">
-        <Text style={styles.screenTitle}>Planos</Text>
+      
+      <View style={styles.headerOverlay}>
+        <View style={styles.headerTitleRow}>
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={() => onBackPress ? onBackPress() : router.replace('/(tabs)/home')}
+            accessibilityRole="button"
+            accessibilityLabel="Voltar para a Home"
+          >
+            <Octicons name="x" size={30} color="#fff" />
+          </TouchableOpacity>
+          <Text style={styles.screenTitle}>Planos</Text>
+          <View style={styles.backButtonPlaceholder} />
+        </View>
       </View>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={{ height: spacer }} />
@@ -118,21 +120,13 @@ export default function PlansScreen({ onBackPress }: { onBackPress?: () => void 
       </Modal>
 
       {/* Modal de Não Implementado */}
-      <Modal
+      <SuccessModal
         visible={showNotImplementedModal}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setShowNotImplementedModal(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.notImplementedModal}>
-            <View style={styles.errorIconContainer}>
-              <Ionicons name="close-circle" size={60} color="#E74C3C" />
-            </View>
-            <Text style={styles.notImplementedText}>Assinaturas não disponíveis</Text>
-          </View>
-        </View>
-      </Modal>
+        onClose={() => setShowNotImplementedModal(false)}
+        title=""
+        message=""
+        isError={true}
+      />
 
       {/* Loading Modal com Chef Loader */}
       {showChefLoader && (
@@ -174,21 +168,29 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: 16,
     paddingBottom: 24,
-    paddingTop: 56, // guarda espaço fixo para não sobrepor o título
+    paddingTop: 100, // guarda espaço fixo para não sobrepor o título
   },
-  backButton: {
+  headerOverlay: {
     position: 'absolute',
     top: 80,
-    left: 20,
-    zIndex: 2,
-  },
-  titleOverlay: {
-    position: 'absolute',
-    top: 108, // logo abaixo do header fixo
     left: 0,
     right: 0,
     alignItems: 'center',
     zIndex: 2,
+    backgroundColor: '#1E1E1E',
+    paddingHorizontal: 20,
+  },
+  headerTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    width: '100%',
+  },
+  backButton: {
+    padding: 6,
+  },
+  backButtonPlaceholder: {
+    width: 42,
   },
   topMask: {
     position: 'absolute',

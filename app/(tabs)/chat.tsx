@@ -355,7 +355,6 @@ export default function ChatScreen() {
             );
           })}
         </View>
-        <View style={styles.separator} />
       </View>
 
       <ScrollView
@@ -436,11 +435,9 @@ const styles = StyleSheet.create({
   header: {
     paddingHorizontal: 16,
     paddingTop: 8,
-    paddingBottom: 12,
+    paddingBottom: 24,
     alignItems: 'center',
     marginTop: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: '#2E2E2E',
   },
   pageTitle: {
     color: '#FFFFFF',
@@ -468,7 +465,7 @@ const styles = StyleSheet.create({
   tagsRow: {
     flexDirection: 'row',
     gap: 8,
-    marginTop: 16,
+    marginTop: 24,
     justifyContent: 'center',
     width: '100%',
   },

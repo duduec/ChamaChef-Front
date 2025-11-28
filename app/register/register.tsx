@@ -325,12 +325,11 @@ export default function RegisterStartScreen() {
             placeholder="nome completo:"
             value={name}
             onChangeText={text => {
-              // Remove caracteres não permitidos e capitaliza a primeira letra de cada palavra
+              // Remove caracteres não permitidos
               const cleanText = text.replace(/[^A-Za-zÀ-ÿ\s]/g, '');
-              const capitalizedText = cleanText.replace(/\b\w/g, char => char.toUpperCase());
-              setName(capitalizedText);
+              setName(cleanText);
               
-              const isValid = validateName(capitalizedText);
+              const isValid = validateName(cleanText);
               setIsNameValid(isValid);
               
               if (isNameInvalid && isValid) setIsNameInvalid(false);
@@ -339,6 +338,7 @@ export default function RegisterStartScreen() {
             onBlur={() => setNameFocused(false)}
             placeholderTextColor="rgba(245, 245, 245, 0.5)"
             autoCorrect={false}
+            autoCapitalize="none"
           />
         </View>
 
@@ -541,7 +541,7 @@ const styles = StyleSheet.create({
     left: 24,
     right: 24,
     height: 1,
-    backgroundColor: 'rgba(245,245,245,0.12)',
+    backgroundColor: 'rgba(245,245,245,0)',
     zIndex: 6,
   },
   headerText: {

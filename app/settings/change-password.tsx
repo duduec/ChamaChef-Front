@@ -3,6 +3,7 @@ import Octicons from '@expo/vector-icons/Octicons';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import {
+    Keyboard,
     KeyboardAvoidingView,
     Modal,
     Platform,
@@ -11,6 +12,7 @@ import {
     Text,
     TextInput,
     TouchableOpacity,
+    TouchableWithoutFeedback,
     View
 } from 'react-native';
 import SuccessModal from '../../components/SuccessModal';
@@ -241,14 +243,20 @@ export default function ChangePasswordFromSettingsScreen({ onBackPress }: { onBa
   };
 
   return (
-    <View style={styles.container}>
-      {!modalVisible && (
-        <>
+    <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+      <View style={styles.container}>
+        {!modalVisible && (
+          <>
           <TouchableOpacity style={styles.backButton} onPress={() => { if (onBackPress) { onBackPress(); } else { router.replace('/settings'); } }}>
             <Octicons name="chevron-left" size={30} color="#fff" />
           </TouchableOpacity>
 
-          <Text style={styles.title}>Trocar senha</Text>
+          <View style={styles.titleContainer}>
+            <Text style={styles.title}>Trocar senha</Text>
+          </View>
+
+          <View style={styles.titleBackground} />
+          <View style={styles.headerContainer} />
 
           <View style={styles.formContainer}>
             <View style={styles.inputWrapper}>
@@ -374,7 +382,8 @@ export default function ChangePasswordFromSettingsScreen({ onBackPress }: { onBa
 
 
 
-    </View>
+      </View>
+    </TouchableWithoutFeedback>
   );
 }
 
@@ -390,19 +399,44 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 80,
     left: 20,
-    zIndex: 1,
+    zIndex: 15,
   },
-
+  titleContainer: {
+    position: 'absolute',
+    top: 77,
+    left: 0,
+    right: 0,
+    zIndex: 10,
+  },
   title: {
     fontSize: 32,
     fontWeight: 'bold',
     color: '#F5F5F5',
     textAlign: 'center',
-    marginTop: 72,
+    lineHeight: 36,
+  },
+  titleBackground: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 134,
+    backgroundColor: '#1E1E1E',
+    zIndex: 5,
+  },
+  headerContainer: {
+    position: 'absolute',
+    top: 133,
+    left: 24,
+    right: 24,
+    height: 1,
+    backgroundColor: 'rgba(245,245,245,0)',
+    zIndex: 10,
   },
   formContainer: {
     width: '100%',
-    marginTop: 140,
+    marginTop: 0,
+    paddingTop: 200,
     alignItems: 'center',
   },
   inputWrapper: {
@@ -434,13 +468,13 @@ const styles = StyleSheet.create({
     width: 280,
     height: 60,
     backgroundColor: '#fff',
-    borderRadius: 10,
+    borderRadius: 30,
     justifyContent: 'center',
     alignItems: 'center',
   },
   bottomContainer: {
     position: 'absolute',
-    bottom: 78,
+    bottom: 84,
     left: 0,
     right: 0,
     alignItems: 'center',
@@ -624,7 +658,7 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 44,
     backgroundColor: 'transparent',
-    borderRadius: 10,
+    borderRadius: 22,
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
@@ -634,7 +668,7 @@ const styles = StyleSheet.create({
     width: 140,
     height: 44,
     backgroundColor: '#fff',
-    borderRadius: 10,
+    borderRadius: 22,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -684,7 +718,7 @@ const styles = StyleSheet.create({
     width: 140,
     height: 44,
     backgroundColor: '#fff', 
-    borderRadius: 10,
+    borderRadius: 22,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 0,

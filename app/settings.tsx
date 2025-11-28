@@ -23,18 +23,24 @@ export default function SettingsScreen({ onBackPress, onOpenChangePassword, onOp
     <SafeAreaView style={styles.container}>
       {/* Máscara superior para que a lista passe por baixo sem invadir a área do título */}
       <View style={styles.topMask} pointerEvents="none" />
-      <TouchableOpacity style={styles.backBtn} onPress={handleBack} accessibilityLabel="Voltar">
-        <Octicons name="x" size={28} color="#FFFFFF" />
-      </TouchableOpacity>
-      {/* Título semelhante à tela de Planos */}
-      <View style={styles.titleOverlay} pointerEvents="none">
-        <Text style={styles.screenTitle}>Configurações</Text>
+      
+      <View style={styles.headerOverlay}>
+        <View style={styles.headerTitleRow}>
+          <TouchableOpacity
+            style={styles.backBtn}
+            onPress={handleBack}
+            accessibilityLabel="Voltar"
+          >
+            <Octicons name="x" size={28} color="#FFFFFF" />
+          </TouchableOpacity>
+          <Text style={styles.screenTitle}>Configurações</Text>
+          <View style={styles.backBtnPlaceholder} />
+        </View>
       </View>
 
       {/* Conteúdo com botões centralizados */}
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.listTopOffset} />
-        <View style={styles.separator} />
         <View style={styles.actionRowFull}>
           <TouchableOpacity style={styles.actionLeft} activeOpacity={0.85} onPress={onOpenChangePassword}>
             <Octicons name="lock" size={22} color="#E76F51" style={styles.actionIcon} />
@@ -44,7 +50,7 @@ export default function SettingsScreen({ onBackPress, onOpenChangePassword, onOp
             <Octicons name="chevron-right" size={28} color="#E76F51" />
           </TouchableOpacity>
         </View>
-        <View style={styles.separator} />
+        <View style={styles.itemSeparator} />
         <View style={styles.actionRowFull}>
           <TouchableOpacity style={styles.actionLeft} activeOpacity={0.85} onPress={onOpenSupport}>
             <MaterialCommunityIcons name="account-voice" size={22} color="#E76F51" style={styles.actionIcon} />
@@ -54,7 +60,7 @@ export default function SettingsScreen({ onBackPress, onOpenChangePassword, onOp
             <Octicons name="chevron-right" size={28} color="#E76F51" />
           </TouchableOpacity>
         </View>
-        <View style={styles.separator} />
+        <View style={styles.itemSeparator} />
         <View style={styles.actionRowFull}>
           <TouchableOpacity style={styles.actionLeft} activeOpacity={0.85} onPress={onOpenDeleteAccount}>
             <Octicons name="x" size={22} color="#E76F51" style={styles.actionIcon} />
@@ -64,7 +70,6 @@ export default function SettingsScreen({ onBackPress, onOpenChangePassword, onOp
             <Octicons name="chevron-right" size={28} color="#E76F51" />
           </TouchableOpacity>
         </View>
-        <View style={styles.separator} />
       </ScrollView>
     </SafeAreaView>
   );
@@ -76,20 +81,27 @@ const styles = StyleSheet.create({
     backgroundColor: '#1E1E1E',
     paddingTop: 96,
   },
-  backBtn: {
+  headerOverlay: {
     position: 'absolute',
     top: 80,
-    left: 20,
-    padding: 8,
-    zIndex: 2,
-  },
-  titleOverlay: {
-    position: 'absolute',
-    top: 128,
     left: 0,
     right: 0,
     alignItems: 'center',
     zIndex: 2,
+    backgroundColor: '#1E1E1E',
+    paddingHorizontal: 20,
+  },
+  headerTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    width: '100%',
+  },
+  backBtn: {
+    padding: 8,
+  },
+  backBtnPlaceholder: {
+    width: 44,
   },
   screenTitle: {
     color: '#fff',
@@ -103,7 +115,7 @@ const styles = StyleSheet.create({
     paddingTop: 24,
   },
   listTopOffset: {
-    height: 84,
+    height: 110,
   },
   btn: {
     height: 52,
@@ -181,6 +193,13 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  itemSeparator: {
+    width: '80%',
+    alignSelf: 'center',
+    height: 1,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    marginVertical: 0,
   },
   topMask: {
     position: 'absolute',

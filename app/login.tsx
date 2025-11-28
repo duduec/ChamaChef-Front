@@ -484,7 +484,7 @@ const styles = StyleSheet.create({
     left: 24,
     right: 24,
     height: 1,
-    backgroundColor: 'rgba(245,245,245,0.12)',
+    backgroundColor: 'rgba(245,245,245,0)',
     zIndex: 10,
   },
   formContainer: {
