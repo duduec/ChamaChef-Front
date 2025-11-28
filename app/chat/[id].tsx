@@ -594,15 +594,16 @@ export default function ConversationScreen() {
     }, [fetchMessages])
   );
 
-  useEffect(() => {
-    if (!fromVagas) return; // só auto-abrir contrato quando vier de Vagas
-    if (!isChef || !contractData) return;
-    if (contractStatus !== 'PENDING') return;
-    if (contractData.senderId === viewerId) return;
-    if (lastAutoOpenContractId.current === contractData.id) return;
-    lastAutoOpenContractId.current = contractData.id;
-    setContractModalVisible(true);
-  }, [contractData, contractStatus, isChef, viewerId, fromVagas]);
+  // Removido auto-open do contrato para evitar bug na animação de scroll das mensagens
+  // useEffect(() => {
+  //   if (!fromVagas) return;
+  //   if (!isChef || !contractData) return;
+  //   if (contractStatus !== 'PENDING') return;
+  //   if (contractData.senderId === viewerId) return;
+  //   if (lastAutoOpenContractId.current === contractData.id) return;
+  //   lastAutoOpenContractId.current = contractData.id;
+  //   setContractModalVisible(true);
+  // }, [contractData, contractStatus, isChef, viewerId, fromVagas]);
 
   const preparedMessages = useMemo(() => {
     return [...messages]
@@ -996,7 +997,7 @@ export default function ConversationScreen() {
                       <View style={styles.modalHeaderPlaceholder} />
                     </View>
 
-                    <Text style={styles.contractSectionLabel}>Nome do contratante</Text>
+                    <Text style={styles.contractSectionLabel}>Nome</Text>
                     <Text style={styles.contractPartner}>{contractData?.sender?.name || user?.name || title}</Text>
 
                     {contractLoading ? (
@@ -1007,25 +1008,33 @@ export default function ConversationScreen() {
                       <>
                         {contractStatus === 'ACCEPTED' ? (
                           <View style={{ marginTop: 16 }}>
+                            <View style={styles.contractSeparator} />
                             <Text style={styles.contractSectionLabel}>Data</Text>
                             <Text style={styles.contractText}>{formatWorkDateOnly(contractData?.workDate)}</Text>
-                            <Text style={styles.contractSectionLabel}>Horario</Text>
+                            <View style={styles.contractSeparator} />
+                            <Text style={styles.contractSectionLabel}>Horário</Text>
                             <Text style={styles.contractText}>{formatWorkTimeOnly(contractData?.workDate)}</Text>
-                            <Text style={styles.contractSectionLabel}>Local do trabalho</Text>
-                            <Text style={styles.contractText}>{contractData?.workAddress || 'Sem local informado'}</Text>
-                            <Text style={styles.contractSectionLabel}>Descricao</Text>
-                            <Text style={styles.contractText}>{contractData?.description || 'Sem descricao'}</Text>
+                            <View style={styles.contractSeparator} />
+                            <Text style={styles.contractSectionLabel}>Endereço</Text>
+                            <Text style={styles.contractText}>{contractData?.workAddress || 'Sem endereço informado'}</Text>
+                            <View style={styles.contractSeparator} />
+                            <Text style={styles.contractSectionLabel}>Descrição</Text>
+                            <Text style={styles.contractText}>{contractData?.description || 'Sem descrição'}</Text>
                           </View>
                         ) : contractStatus === 'DECLINED' ? (
                           <View style={{ marginTop: 16 }}>
+                            <View style={styles.contractSeparator} />
                             <Text style={styles.contractSectionLabel}>Data</Text>
                             <Text style={styles.contractText}>{formatWorkDateOnly(contractData?.workDate)}</Text>
-                            <Text style={styles.contractSectionLabel}>Horario</Text>
+                            <View style={styles.contractSeparator} />
+                            <Text style={styles.contractSectionLabel}>Horário</Text>
                             <Text style={styles.contractText}>{formatWorkTimeOnly(contractData?.workDate)}</Text>
-                            <Text style={styles.contractSectionLabel}>Local do trabalho</Text>
-                            <Text style={styles.contractText}>{contractData?.workAddress || 'Sem local informado'}</Text>
-                            <Text style={styles.contractSectionLabel}>Descricao</Text>
-                            <Text style={styles.contractText}>{contractData?.description || 'Sem descricao'}</Text>
+                            <View style={styles.contractSeparator} />
+                            <Text style={styles.contractSectionLabel}>Endereço</Text>
+                            <Text style={styles.contractText}>{contractData?.workAddress || 'Sem endereço informado'}</Text>
+                            <View style={styles.contractSeparator} />
+                            <Text style={styles.contractSectionLabel}>Descrição</Text>
+                            <Text style={styles.contractText}>{contractData?.description || 'Sem descrição'}</Text>
                           </View>
                         ) : (
                           <>
@@ -1041,7 +1050,7 @@ export default function ConversationScreen() {
                                 setContractForm((prev) => ({ ...prev, workDate: masked }));
                               }}
                             />
-                            <Text style={styles.contractSectionLabel}>Hora</Text>
+                            <Text style={styles.contractSectionLabel}>Horário</Text>
                             <TextInput
                               style={styles.contractInput}
                               placeholder="HH:MM"
@@ -1053,7 +1062,7 @@ export default function ConversationScreen() {
                                 setContractForm((prev) => ({ ...prev, workTime: masked }));
                               }}
                             />
-                            <Text style={styles.contractSectionLabel}>Local do trabalho</Text>
+                            <Text style={styles.contractSectionLabel}>Endereço</Text>
                             <TextInput
                               style={styles.contractInput}
                               placeholder="Endereço"
@@ -1061,7 +1070,7 @@ export default function ConversationScreen() {
                               value={contractForm.workAddress}
                               onChangeText={(text) => setContractForm((prev) => ({ ...prev, workAddress: text }))}
                             />
-                            <Text style={styles.contractSectionLabel}>DESCRIÇÃO</Text>
+                            <Text style={styles.contractSectionLabel}>Descrição</Text>
                             <View style={styles.contractInputWrapper}>
                               <TextInput
                                 style={[styles.contractInput, styles.contractInputMultiline]}
@@ -1086,17 +1095,21 @@ export default function ConversationScreen() {
                     ) : hasContract ? (
                       <>
                         <View style={{ marginTop: 16 }}>
+                          <View style={styles.contractSeparator} />
                           <Text style={styles.contractSectionLabel}>Data</Text>
                           <Text style={styles.contractText}>{formatWorkDateOnly(contractData?.workDate)}</Text>
 
-                          <Text style={styles.contractSectionLabel}>Horario</Text>
+                          <View style={styles.contractSeparator} />
+                          <Text style={styles.contractSectionLabel}>Horário</Text>
                           <Text style={styles.contractText}>{formatWorkTimeOnly(contractData?.workDate)}</Text>
 
-                          <Text style={styles.contractSectionLabel}>Local do trabalho</Text>
-                          <Text style={styles.contractText}>{contractData?.workAddress || 'Sem local informado'}</Text>
+                          <View style={styles.contractSeparator} />
+                          <Text style={styles.contractSectionLabel}>Endereço</Text>
+                          <Text style={styles.contractText}>{contractData?.workAddress || 'Sem endereço informado'}</Text>
 
-                          <Text style={styles.contractSectionLabel}>Descricao</Text>
-                          <Text style={styles.contractText}>{contractData?.description || 'Sem descricao'}</Text>
+                          <View style={styles.contractSeparator} />
+                          <Text style={styles.contractSectionLabel}>Descrição</Text>
+                          <Text style={styles.contractText}>{contractData?.description || 'Sem descrição'}</Text>
                         </View>
 
                         {contractStatus === 'PENDING' ? (
@@ -1377,20 +1390,20 @@ const styles = StyleSheet.create({
   },
   contractSectionLabel: {
     color: '#B0B0B0',
-    marginTop: 28,
+    marginTop: 16,
     fontSize: 13,
-    textTransform: 'uppercase',
   },
   contractPartner: {
     color: '#FFFFFF',
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: '400',
     marginTop: 8,
   },
   contractText: {
     color: '#FFFFFF',
     marginTop: 4,
     lineHeight: 20,
+    fontWeight: '400',
   },
   contractStatusBadge: {
     alignSelf: 'flex-start',
@@ -1524,6 +1537,11 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '700',
     textAlign: 'center',
+  },
+  contractSeparator: {
+    height: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    marginVertical: 12,
   },
 });
 
