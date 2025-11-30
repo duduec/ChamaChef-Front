@@ -39,6 +39,7 @@ import VagasScreen from '../vagas';
 type PostAuthor = {
   id?: string | number | null;
   name?: string | null;
+  establishmentName?: string | null;
   profilePicture?: string | null;
   coverPicture?: string | null;
   city?: string | null;
@@ -84,12 +85,19 @@ const INTEREST_TAG_LABELS: Record<string, string> = {
 // Função para remover caracteres invisíveis e espaços especiais
 const cleanInvisibleChars = (text: string | null | undefined): string => {
   if (!text) return '';
-  // Remove caracteres de controle, zero-width spaces, e outros invisíveis
   return text
-    .replace(/[\u200B-\u200D\uFEFF]/g, '') // Zero-width spaces
-    .replace(/[\u0000-\u001F\u007F-\u009F]/g, '') // Controle characters
-    .replace(/[\u00A0]/g, ' ') // Non-breaking space para espaço normal
+    .replace(/[\u200B-\u200D\uFEFF]/g, '')
+    .replace(/[\u0000-\u001F\u007F-\u009F]/g, '')
+    .replace(/[\u00A0]/g, ' ')
     .trim();
+};
+
+const resolveDisplayName = (user?: { name?: string | null; establishmentName?: string | null; userType?: string | null }) => {
+  const normalizedType = String(user?.userType || '').toUpperCase();
+  if ((normalizedType === 'ESTABELECIMENTO' || normalizedType === 'ESTABLISHMENT') && user?.establishmentName?.trim()) {
+    return user.establishmentName.trim();
+  }
+  return (user?.name || '').trim();
 };
 
 export default function HomeScreen() {
@@ -299,10 +307,12 @@ export default function HomeScreen() {
       if (!authorId) return;
       
       isNavigating.current = true;
-      const params: { id: string; name?: string; profilePicture?: string; coverPicture?: string; city?: string; userType?: string; role?: string; interest?: string } = { 
+      const params: { id: string; name?: string; establishmentName?: string; profilePicture?: string; coverPicture?: string; city?: string; userType?: string; role?: string; interest?: string } = { 
         id: String(authorId) 
       };
-      if (author?.name) params.name = author.name;
+      const resolvedName = resolveDisplayName(author ?? undefined) || author?.name || undefined;
+      if (resolvedName) params.name = resolvedName;
+      if ((author as any)?.establishmentName) params.establishmentName = (author as any).establishmentName;
       if (author?.profilePicture) params.profilePicture = author.profilePicture;
       if (author?.coverPicture) params.coverPicture = author.coverPicture;
       if (author?.city) params.city = author.city;
@@ -464,7 +474,7 @@ export default function HomeScreen() {
             if (Array.isArray(arr)) {
               const mapped: Comment[] = arr.map((c: any, idx: number) => ({
                 id: String(c.id ?? idx),
-                userName: c.user?.name ?? 'Usuário',
+                userName: resolveDisplayName(c.user) || 'Usuário',
                 text: c.content ?? c.text ?? c.comment ?? c.body ?? c.message ?? '',
                 createdAt: c.createdAt ?? new Date().toISOString(),
                 userProfilePicture: c.user?.profilePicture ?? null,
@@ -1067,7 +1077,7 @@ useEffect(() => {
         if (Array.isArray(arr)) {
           mapped = arr.map((c: any, idx: number) => ({
             id: String(c.id ?? idx),
-            userName: c.user?.name ?? 'Usuário',
+            userName: resolveDisplayName(c.user) || 'Usuário',
             text: c.content ?? c.text ?? c.comment ?? c.body ?? c.message ?? '',
             createdAt: c.createdAt ?? new Date().toISOString(),
             userProfilePicture: c.user?.profilePicture ?? null,
@@ -1121,9 +1131,15 @@ useEffect(() => {
     const text = commentText.trim();
     if (!text || !currentCommentsPostId) return;
     const postId = currentCommentsPostId;
+    const ownDisplayName =
+      resolveDisplayName({
+        name: user?.name ?? null,
+        establishmentName: (user as any)?.establishmentName ?? null,
+        userType: user?.userType ?? null,
+      }) || 'Você';
     const optimistic: Comment = {
       id: `${Date.now()}`,
-      userName: user?.name || 'Você',
+      userName: ownDisplayName,
       text,
       createdAt: new Date().toISOString(),
       userProfilePicture: user?.profilePicture || null,
@@ -1388,6 +1404,7 @@ useEffect(() => {
             id: post.user?.id ?? post.userId ?? null,
             userId: post.userId ?? null,
             name: post.user?.name ?? null,
+            establishmentName: (post.user as any)?.establishmentName ?? null,
             profilePicture: post.user?.profilePicture ?? null,
             coverPicture: post.user?.coverPicture ?? null,
             city: post.user?.city ?? null,
@@ -1497,7 +1514,7 @@ useEffect(() => {
                   onPress={() => goToUserProfile(authorDetails)}
                   style={{ flex: 1 }}
                 >
-                  <Text style={styles.name}>{post.user?.name || 'Anônimo'}</Text>
+                  <Text style={styles.name}>{resolveDisplayName(post.user) || 'Anônimo'}</Text>
                   <Text style={styles.timestamp}>{formatFullDate(post.createdAt)}</Text>
                 </TouchableOpacity>
                 {post.user?.userType && (

@@ -35,6 +35,7 @@ type RemoteProfile = {
   city?: string | null;
   age?: number | null;
   userType?: string | null;
+  establishmentName?: string | null;
   role?: string | null;
   interest?: string | null;
   profilePicture?: string | null;
@@ -118,6 +119,14 @@ const deriveRoleInterestFromPosts = (posts?: unknown) => {
   return { role, interest };
 };
 
+const resolveProfileDisplayName = (profile?: { name?: string | null; establishmentName?: string | null; userType?: string | null }) => {
+  const normalizedType = String(profile?.userType || '').toUpperCase();
+  if ((normalizedType === 'ESTABELECIMENTO' || normalizedType === 'ESTABLISHMENT') && profile?.establishmentName?.trim()) {
+    return profile.establishmentName.trim();
+  }
+  return (profile?.name || '').trim();
+};
+
 const ensureSingleValue = (value?: string | string[]) => {
   if (Array.isArray(value)) {
     return value[0];
@@ -167,6 +176,7 @@ export default function PublicProfileScreen() {
     const seededProfile: RemoteProfile = {
       id: userId,
       name: ensureSingleValue(params.name),
+      establishmentName: ensureSingleValue(params.establishmentName),
       city: ensureSingleValue(params.city),
       profilePicture: ensureSingleValue(params.profilePicture),
       userType: ensureSingleValue(params.userType),
@@ -521,7 +531,7 @@ export default function PublicProfileScreen() {
           )}
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={styles.postName}>{profile?.name ?? 'Usuário ChamaChef'}</Text>
+          <Text style={styles.postName}>{resolveProfileDisplayName(profile) || 'Usuário ChamaChef'}</Text>
           {post.createdAt ? (
             <Text style={styles.postTime}>{formatFullDate(post.createdAt)}</Text>
           ) : null}
@@ -564,7 +574,7 @@ export default function PublicProfileScreen() {
       await api.post('/messages', { conversationId, content: trimmed });
       setChatText('');
       // 3) navegar para a conversa
-      const targetName = profile?.name || 'Conversa';
+    const targetName = resolveProfileDisplayName(profile) || 'Conversa';
       router.push({ pathname: '/chat/[id]', params: { id: conversationId, name: targetName } });
     } catch (e) {
       // fallback silencioso; poderia exibir um toast/alerta se preferir
@@ -637,7 +647,7 @@ export default function PublicProfileScreen() {
         </View>
 
         <View style={styles.profileCard}>
-          <Text style={styles.profileName}>{profile?.name ?? 'Usuário ChamaChef'}</Text>
+          <Text style={styles.profileName}>{resolveProfileDisplayName(profile) || 'Usuário ChamaChef'}</Text>
           {(profile?.userType || profile?.age || profile?.city) && (
             <View style={styles.metaRow}>
               {profile?.userType ? (

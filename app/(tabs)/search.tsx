@@ -20,6 +20,7 @@ import { api, apiBaseUrl } from '../../services/api';
 type SearchResult = {
   id: number;
   name: string;
+  establishmentName?: string | null;
   city?: string | null;
   profilePicture?: string | null;
   coverPicture?: string | null;
@@ -185,6 +186,14 @@ export default function SearchScreen() {
     return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
   };
 
+  const resolveDisplayName = (user: Partial<SearchResult>) => {
+    const normalizedType = String(user.userType || '').toUpperCase();
+    if ((normalizedType === 'ESTABELECIMENTO' || normalizedType === 'ESTABLISHMENT') && user.establishmentName && user.establishmentName.trim()) {
+      return user.establishmentName.trim();
+    }
+    return (user.name || '').trim();
+  };
+
   const handleOpenResult = (result: SearchResult) => {
     if (!result?.id) return;
     const resolvedId = String(result.id);
@@ -194,10 +203,12 @@ export default function SearchScreen() {
       return;
     }
 
-    const params: { id: string; name?: string; city?: string; profilePicture?: string; coverPicture?: string; userType?: string; role?: string; interest?: string } = { 
+    const params: { id: string; name?: string; establishmentName?: string; city?: string; profilePicture?: string; coverPicture?: string; userType?: string; role?: string; interest?: string } = { 
       id: resolvedId 
     };
-    if (result.name) params.name = result.name;
+    const resolvedName = resolveDisplayName(result);
+    if (resolvedName) params.name = resolvedName;
+    if (result.establishmentName) params.establishmentName = result.establishmentName;
     if (result.city) params.city = result.city;
     if (result.profilePicture) params.profilePicture = result.profilePicture;
      if (result.coverPicture) params.coverPicture = result.coverPicture;
@@ -235,7 +246,7 @@ export default function SearchScreen() {
       )}
       <View style={styles.resultInfo}>
         <Text style={styles.resultName} numberOfLines={1}>
-          {item.name}
+          {resolveDisplayName(item) || item.name}
         </Text>
         <View style={styles.resultMetaRow}>
           {item.userType ? (

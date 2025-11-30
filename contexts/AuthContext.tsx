@@ -7,6 +7,7 @@ type User = {
   id: number;
   name: string;
   email: string;
+  establishmentName?: string | null;
   profilePicture?: string;
   coverPicture?: string;
   userType: string;

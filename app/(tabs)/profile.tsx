@@ -108,11 +108,20 @@ function formatFullDate(dateString: string) {
 	const mes = date.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '');
 	const ano = date.getFullYear();
 	const anoAtual = now.getFullYear();
-	if (ano === anoAtual) {
-		return `${dia} ${mes}`;
-	}
-	return `${dia} ${mes} ${ano}`;
+if (ano === anoAtual) {
+	return `${dia} ${mes}`;
 }
+return `${dia} ${mes} ${ano}`;
+}
+
+const resolveDisplayName = (options: { userType?: string | null; establishmentName?: string | null; name?: string | null }) => {
+	const { userType, establishmentName, name } = options;
+	const normalizedType = String(userType || '').toUpperCase();
+	if (normalizedType === 'ESTABELECIMENTO' && establishmentName && establishmentName.trim()) {
+		return establishmentName.trim();
+	}
+	return (name || '').trim();
+};
 
 export default function ProfileScreen() {
 
@@ -170,6 +179,14 @@ export default function ProfileScreen() {
 			setInterestTag(user.interest ?? null);
 			setRoleDraft(user.role ?? null);
 			setInterestDraft(user.interest ?? null);
+			const nextDisplayName = resolveDisplayName({
+				userType: user.userType,
+				establishmentName: (user as any)?.establishmentName ?? null,
+				name: user.name ?? null,
+			});
+			const fallbackName = nextDisplayName || 'Nome do Usuário';
+			setDisplayName(fallbackName);
+			setNameDraft(fallbackName);
 		}
 	}, [user]);
 
@@ -203,11 +220,6 @@ export default function ProfileScreen() {
 				const data = response.data ?? {};
 				const updatedUserPayload: Partial<AuthUser> = {};
 
-				if (typeof data.name === 'string' && data.name.trim().length > 0) {
-					setDisplayName(data.name);
-					updatedUserPayload.name = data.name;
-				}
-
 				if (typeof data.age === 'number' && !Number.isNaN(data.age)) {
 					const parsedAge = data.age === 1 ? '1 ano' : `${data.age} anos`;
 					setAge(parsedAge);
@@ -229,9 +241,27 @@ export default function ProfileScreen() {
 					updatedUserPayload.coverPicture = data.coverPicture;
 				}
 
-				if (typeof data.userType === 'string' && data.userType.trim().length > 0) {
-					setUserType(data.userType);
-					updatedUserPayload.userType = data.userType;
+				const fetchedUserType =
+					typeof data.userType === 'string' && data.userType.trim().length > 0 ? data.userType : null;
+				if (fetchedUserType) {
+					setUserType(fetchedUserType);
+					updatedUserPayload.userType = fetchedUserType;
+				}
+
+				if (typeof data.establishmentName === 'string') {
+					updatedUserPayload.establishmentName = data.establishmentName;
+				}
+
+				const resolvedName = resolveDisplayName({
+					userType: fetchedUserType ?? userType,
+					establishmentName: data?.establishmentName ?? null,
+					name: typeof data.name === 'string' ? data.name : null,
+				});
+				const fallbackName = resolvedName || 'Nome do Usuário';
+				setDisplayName(fallbackName);
+				setNameDraft(fallbackName);
+				if (typeof data.name === 'string' && data.name.trim().length > 0) {
+					updatedUserPayload.name = data.name;
 				}
 
 				if ('role' in data) {
@@ -425,7 +455,15 @@ export default function ProfileScreen() {
 	const [modalVisible, setModalVisible] = useState(false);
 
 	// placeholder do nome (virá da API no futuro)
-	const [displayName, setDisplayName] = useState(user?.name || 'Nome do Usuário');
+	const initialDisplayName = (() => {
+		const resolved = resolveDisplayName({
+			userType,
+			establishmentName: (user as any)?.establishmentName ?? null,
+			name: user?.name ?? null,
+		});
+		return resolved || 'Nome do Usuário';
+	})();
+	const [displayName, setDisplayName] = useState(initialDisplayName);
 	// placeholders — futuramente virão da API
 	const [age, setAge] = useState('28 anos');
 	const [city, setCity] = useState(user?.city || 'São Paulo');

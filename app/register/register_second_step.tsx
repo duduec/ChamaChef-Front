@@ -214,6 +214,19 @@ export default function RegisterSecondStepScreen() {
 
   // Função para registro direto (contratante e estabelecimento)
   const handleDirectRegister = async () => {
+    const normalizedRole = String(selectedRole || '').trim().toLowerCase();
+    const trimmedEstablishment = establishmentName.trim();
+
+    if (normalizedRole === 'estabelecimento' && !trimmedEstablishment) {
+      setRegisterErrorText('Informe o nome do estabelecimento.');
+      setRegisterOutcome('error');
+      registerOutcomeRef.current = 'error';
+      setShowSuccessModal(true);
+      setShowChefLoader(false);
+      setChefExit(true);
+      return;
+    }
+
     // Mostrar loader Chef imediatamente
     setShowSuccessModal(true);
     setShowChefLoader(true);
@@ -241,29 +254,45 @@ export default function RegisterSecondStepScreen() {
         birthDate: String(birthDate),
         city: String(city),
         password: String(password),
-        userType: String(selectedRole).toUpperCase(),
-        establishmentName: selectedRole === 'estabelecimento' ? establishmentName : undefined,
+        userType: normalizedRole,
+        establishmentName: normalizedRole === 'estabelecimento' ? trimmedEstablishment : undefined,
       });
 
       // Espera que o backend retorne user + token. Se não retornar token, faz login de fallback.
       if (response?.user?.id) {
         await AsyncStorage.setItem('userId', String(response.user.id));
-        await AsyncStorage.setItem('userType', String(selectedRole).toUpperCase());
+        await AsyncStorage.setItem('userType', normalizedRole);
       }
 
       if (response?.token && response?.user) {
         // Login imediato pós cadastro
-        await signIn({ ...response.user, userType: String(selectedRole).toUpperCase() }, response.token);
+        await signIn(
+          {
+            ...response.user,
+            userType: normalizedRole,
+            establishmentName:
+              normalizedRole === 'estabelecimento'
+                ? (response.user as any)?.establishmentName ?? trimmedEstablishment ?? null
+                : (response.user as any)?.establishmentName ?? null,
+          },
+          response.token
+        );
         setGuest(false);
       } else {
         // Fallback: tenta login manual se backend não deu token direto
         try {
           const loginRes = await api.post('/login', { email: String(email), password: String(password) });
           if (loginRes?.data?.user && loginRes?.data?.token) {
-            await signIn(loginRes.data.user, loginRes.data.token);
+            const patchedUser = {
+              ...loginRes.data.user,
+              userType: loginRes.data.user.userType || normalizedRole,
+              establishmentName:
+                loginRes.data.user.establishmentName ??
+                (normalizedRole === 'estabelecimento' ? trimmedEstablishment : null),
+            };
+            await signIn(patchedUser, loginRes.data.token);
             // Garante persistência de userType caso login não traga
-            if (!loginRes.data.user.userType) {
-              const patchedUser = { ...loginRes.data.user, userType: String(selectedRole).toUpperCase() };
+            if (!loginRes.data.user.userType || normalizedRole) {
               await AsyncStorage.setItem('user', JSON.stringify(patchedUser));
             }
             setGuest(false);
