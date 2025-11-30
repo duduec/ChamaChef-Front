@@ -1830,19 +1830,9 @@ useEffect(() => {
                         style={styles.commentInputAvatar} 
                       />
                     ) : (
-                      <Image 
-                        source={(() => {
-                          const ut = user?.userType?.toUpperCase();
-                          if (ut === 'ESTABELECIMENTO') return require('../../assets/images/3DESTABELECIMENTO.png');
-                          if (ut === 'CONTRATANTE') return require('../../assets/images/3DMAO.png');
-                          return require('../../assets/images/3DCCHEF.png');
-                        })()}
-                        style={[
-                          styles.commentInputAvatar,
-                          user?.userType?.toUpperCase() === 'ESTABELECIMENTO' && styles.estabAvatarAdjust,
-                          user?.userType?.toUpperCase() === 'CONTRATANTE' && styles.contractorAvatarAdjust,
-                        ]} 
-                      />
+                      <View style={[styles.commentInputAvatar, { backgroundColor: '#6A6A6A', alignItems: 'center', justifyContent: 'center' }]}>
+                        <Ionicons name="person" size={14} color="#E0E0E0" />
+                      </View>
                     )}
                     <TextInput
                       style={styles.commentInput}
