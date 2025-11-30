@@ -1274,16 +1274,16 @@ export default function ConversationScreen() {
                         style={[
                           styles.contractButton,
                           styles.contractButtonNarrow,
-                          ((!isContractFormValid && !contractSent) || contractActionLoading || (contractSent && !isFormModified)) && styles.contractButtonDisabled,
+                          (contractStatus === 'PENDING' || (!isContractFormValid && !contractSent) || contractActionLoading || (contractSent && !isFormModified)) && styles.contractButtonDisabled,
                         ]}
-                        onPress={handleSendContract}
-                        disabled={contractActionLoading || (!isContractFormValid && !contractSent) || (contractSent && !isFormModified)}
+                        onPress={contractStatus === 'PENDING' ? undefined : handleSendContract}
+                        disabled={contractStatus === 'PENDING' || contractActionLoading || (!isContractFormValid && !contractSent) || (contractSent && !isFormModified)}
                         accessibilityRole="button"
-                        accessibilityLabel={contractSent && !isFormModified ? 'Contrato enviado' : (hasContract || isFormModified ? 'Reenviar contrato' : 'Enviar contrato')}
+                        accessibilityLabel={contractStatus === 'PENDING' ? 'Contrato enviado' : (contractSent && !isFormModified ? 'Contrato enviado' : (hasContract || isFormModified ? 'Reenviar contrato' : 'Enviar contrato'))}
                       >
                         {contractActionLoading ? (
                           <ActivityIndicator color="#000000" />
-                        ) : (contractSent && !isFormModified) ? (
+                        ) : (contractStatus === 'PENDING' || (contractSent && !isFormModified)) ? (
                           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                             <Ionicons name="checkmark-circle" size={20} color="#4CAF50" />
                             <Text style={styles.contractButtonText}>Contrato enviado</Text>
