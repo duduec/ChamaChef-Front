@@ -325,7 +325,7 @@ export default function NewPostScreen() {
                     styles.captionCounter,
                     {
                       opacity: captionCounterOpacity,
-                      color: captionLength >= 150 ? '#E76F51' : '#aaa',
+                      color: captionLength >= maxCaptionLength ? '#E76F51' : '#aaa',
                     },
                   ]}
                 >
@@ -417,7 +417,7 @@ export default function NewPostScreen() {
                   styles.captionCounter,
                   {
                     opacity: captionCounterOpacity,
-                    color: captionLength >= 150 ? '#E76F51' : '#aaa',
+                    color: captionLength >= maxCaptionLength ? '#E76F51' : '#aaa',
                   },
                 ]}
               >
