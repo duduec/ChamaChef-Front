@@ -1146,6 +1146,7 @@ export default function ConversationScreen() {
                                   }}
                                   maxLength={150}
                                   multiline
+                                  scrollEnabled={false}
                                 />
                                 <RNAnimated.Text style={[
                                   styles.contractCharCounterInInput,
@@ -1572,7 +1573,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   contractInputMultiline: {
-    height: 100,
+    height: 120,
     paddingBottom: 28,
   },
   contractCharCounterInInput: {

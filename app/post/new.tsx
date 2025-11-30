@@ -320,7 +320,15 @@ export default function NewPostScreen() {
                   maxLength={maxCaptionLength}
                   autoFocus={false}
                 />
-                <RNAnimated.Text style={[styles.captionCounter, { opacity: captionCounterOpacity }] }>
+                <RNAnimated.Text
+                  style={[
+                    styles.captionCounter,
+                    {
+                      opacity: captionCounterOpacity,
+                      color: captionLength >= 150 ? '#E76F51' : '#aaa',
+                    },
+                  ]}
+                >
                   {captionLength}/{maxCaptionLength}
                 </RNAnimated.Text>
               </View>
@@ -404,9 +412,17 @@ export default function NewPostScreen() {
                 maxLength={maxCaptionLength}
                 autoFocus={false}
               />
-              <Text style={styles.captionCounter}>
+              <RNAnimated.Text
+                style={[
+                  styles.captionCounter,
+                  {
+                    opacity: captionCounterOpacity,
+                    color: captionLength >= 150 ? '#E76F51' : '#aaa',
+                  },
+                ]}
+              >
                 {captionLength}/{maxCaptionLength}
-              </Text>
+              </RNAnimated.Text>
             </View>
             <TouchableOpacity style={styles.imageBox} onPress={pickImage}>
               {image ? (
