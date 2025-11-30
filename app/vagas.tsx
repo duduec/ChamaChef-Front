@@ -174,7 +174,6 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
     { key: 'cartao', label: 'Cartão' },
     { key: 'dinheiro', label: 'Dinheiro' },
     { key: 'outro', label: 'Outro' },
-    { key: 'aindaNaoRecebi', label: 'Ainda não recebi pagamento' },
   ] as const;
 
   const TOP_TAGS = ['Interesses', 'Andamento', 'Concluídas'] as const;
@@ -918,15 +917,13 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
 
             <ScrollView style={styles.modalScroll} contentContainerStyle={styles.modalScrollContent} showsVerticalScrollIndicator={false}>
               <View style={styles.detailsCard}>
-                <Text style={styles.detailsTitle}>Detalhes</Text>
-                <Text style={styles.detailsText}>
-                  <Text style={{ fontWeight: '700' }}>Parceiro: </Text>
-                  <Text style={{ fontWeight: '400' }}>{reviewTarget?.userName || 'Não informado'}</Text>
-                </Text>
-                <Text style={styles.detailsText}>
-                  <Text style={{ fontWeight: '700' }}>Cargo Oferecido: </Text>
-                  <Text style={{ fontWeight: '400' }}>{formatCargo(reviewTarget?.role)}</Text>
-                </Text>
+                <View style={styles.detailsBlock}>
+                  <Text style={styles.detailLabel}>Parceiro</Text>
+                  <Text style={styles.detailValue}>{reviewTarget?.userName || 'Não informado'}</Text>
+                  <View style={styles.detailSeparator} />
+                  <Text style={[styles.detailLabel, { marginTop: 12 }]}>Cargo oferecido</Text>
+                  <Text style={styles.detailValue}>{formatCargo(reviewTarget?.role)}</Text>
+                </View>
               </View>
 
               <View style={styles.paymentCard}>
@@ -1289,6 +1286,30 @@ const styles = StyleSheet.create({
     fontSize: 14,
     marginBottom: 8,
     fontWeight: '700',
+  },
+  detailsBlock: {
+    marginTop: 0,
+    alignItems: 'center',
+  },
+  detailLabel: {
+    color: '#B0B0B0',
+    fontSize: 14,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  detailValue: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '400',
+    marginTop: 4,
+    textAlign: 'center',
+  },
+  detailSeparator: {
+    height: 1,
+    backgroundColor: '#3A3A3A',
+    marginTop: 12,
+    alignSelf: 'stretch',
+    width: '100%',
   },
   paymentCard: {
     backgroundColor: '#2A2A2A',
