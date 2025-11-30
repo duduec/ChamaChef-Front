@@ -992,13 +992,19 @@ useEffect(() => {
 
   const handleFire = async (postId: string) => {
     const alreadyFired = userFires[postId];
-    const newFiredState = !alreadyFired;
+    
+    // Se já foi clicado, não permite remover
+    if (alreadyFired) {
+      return;
+    }
+
+    const newFiredState = true;
 
     // Otimisticamente atualiza a UI
     setUserFires(prev => ({ ...prev, [postId]: newFiredState }));
     setFireCounts(counts => ({
       ...counts,
-      [postId]: (counts[postId] ?? 0) + (newFiredState ? 1 : -1),
+      [postId]: (counts[postId] ?? 0) + 1,
     }));
 
     if (fireAnims[postId]) {
@@ -1014,13 +1020,13 @@ useEffect(() => {
       DeviceEventEmitter.emit('negotiations:reload');
 
     } catch (error) {
-      // Erro silencioso ao flamar/desflamar
+      // Erro silencioso ao flamar
       
       // Reverte a UI em caso de falha
       setUserFires(prev => ({ ...prev, [postId]: alreadyFired }));
       setFireCounts(counts => ({
         ...counts,
-        [postId]: (counts[postId] ?? 0) + (newFiredState ? -1 : 1),
+        [postId]: (counts[postId] ?? 0) - 1,
       }));
     }
   };
@@ -1601,6 +1607,7 @@ useEffect(() => {
                     <TouchableOpacity
                       onPress={() => {
                         if (isGuest) return;
+                        if (userFires[post.id]) return; // Bloqueia cliques se já acionado
                         if (isCurrentUserChef && !hasBothTags) {
                           const needRole = !hasRoleTag;
                           const needInterest = !hasInterestTag;
@@ -1620,11 +1627,13 @@ useEffect(() => {
                           }
                         }
                       }}
-                      activeOpacity={isGuest ? 1 : (isCurrentUserChef && !hasBothTags) ? 1 : 0.7}
+                      disabled={userFires[post.id]}
+                      activeOpacity={isGuest ? 1 : (isCurrentUserChef && !hasBothTags) ? 1 : userFires[post.id] ? 1 : 0.7}
                       style={[
                         styles.actionButton,
                         { marginLeft: 0 },
-                        (isCurrentUserChef && !hasBothTags) && { opacity: 0.45 }
+                        (isCurrentUserChef && !hasBothTags) && { opacity: 0.45 },
+                        userFires[post.id] && { opacity: 0.6 }
                       ]}
                     >
                       <Animated.View style={{ transform: [{ scale: fireAnimValue }] }}>
