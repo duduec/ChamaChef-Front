@@ -361,8 +361,7 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
   title: {
-    fontSize: 32,
-    lineHeight: 36,
+    fontSize: 24,
     fontWeight: 'bold',
     color: '#F5F5F5',
     textAlign: 'center',

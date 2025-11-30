@@ -463,11 +463,10 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
   title: {
-    fontSize: 32,
+    fontSize: 24,
     fontWeight: 'bold',
     color: '#F5F5F5',
     textAlign: 'center',
-    lineHeight: 36,
   },
   titleBackground: {
     position: 'absolute',

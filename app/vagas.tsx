@@ -839,13 +839,11 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
                 <View style={styles.cardActionsInline}>
                   <View style={{ position: 'relative', flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                     {interest.category === 'Concluídas' && (
-                      <TouchableOpacity 
-                        style={styles.actionButton}
-                        onPress={() => handleOpenReviewModal(interest)}
-                        disabled={reviewButtonDisabled}
+                      <View style={[styles.actionButton, { opacity: 0.4 }]}
+                        pointerEvents="none"
                       >
                         <Ionicons name="checkmark-circle" size={20} color="#4CAF50" />
-                      </TouchableOpacity>
+                      </View>
                     )}
                     {showReviewButton && (
                       <TouchableOpacity 
