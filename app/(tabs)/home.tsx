@@ -92,7 +92,7 @@ const cleanInvisibleChars = (text: string | null | undefined): string => {
     .trim();
 };
 
-const resolveDisplayName = (user?: { name?: string | null; establishmentName?: string | null; userType?: string | null }) => {
+const resolveDisplayName = (user?: { name?: string | null; establishmentName?: string | null; userType?: string | null } | null) => {
   const normalizedType = String(user?.userType || '').toUpperCase();
   if ((normalizedType === 'ESTABELECIMENTO' || normalizedType === 'ESTABLISHMENT') && user?.establishmentName?.trim()) {
     return user.establishmentName.trim();
