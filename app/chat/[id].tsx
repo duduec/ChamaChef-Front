@@ -340,7 +340,14 @@ export default function ConversationScreen() {
   const [contractData, setContractData] = useState<ApiContract | null>(null);
   const [contractLoading, setContractLoading] = useState(false);
   const [contractActionLoading, setContractActionLoading] = useState(false);
+  const [contractSent, setContractSent] = useState(false);
   const [contractForm, setContractForm] = useState<ContractForm>({
+    workDate: '',
+    workTime: '',
+    workAddress: '',
+    description: '',
+  });
+  const [originalContractForm, setOriginalContractForm] = useState<ContractForm>({
     workDate: '',
     workTime: '',
     workAddress: '',
@@ -413,12 +420,16 @@ export default function ConversationScreen() {
   useEffect(() => {
     if (contractData) {
       const { date, time } = getWorkDateInputs(contractData.workDate);
-      setContractForm({
+      const formData = {
         workDate: date ? formatDateToMasked(date) : '',
         workTime: time,
         workAddress: contractData.workAddress ?? '',
         description: contractData.description ?? '',
-      });
+      };
+      setContractForm(formData);
+      setOriginalContractForm(formData);
+      // Se há contractData, significa que já foi enviado
+      setContractSent(true);
     } else {
       setContractForm({
         workDate: '',
@@ -426,6 +437,13 @@ export default function ConversationScreen() {
         workAddress: '',
         description: '',
       });
+      setOriginalContractForm({
+        workDate: '',
+        workTime: '',
+        workAddress: '',
+        description: '',
+      });
+      setContractSent(false);
     }
   }, [contractData]);
 
@@ -604,6 +622,25 @@ export default function ConversationScreen() {
     }, [fetchMessages])
   );
 
+  // Verifica se o formulário foi modificado
+  const isFormModified = useMemo(() => {
+    return (
+      contractForm.workDate !== originalContractForm.workDate ||
+      contractForm.workTime !== originalContractForm.workTime ||
+      contractForm.workAddress !== originalContractForm.workAddress ||
+      contractForm.description !== originalContractForm.description
+    );
+  }, [contractForm, originalContractForm]);
+
+  // Valida formulário
+  const isContractFormValid = useMemo(() => {
+    return (
+      contractForm.workDate.trim().length > 0 &&
+      contractForm.workTime.trim().length > 0 &&
+      contractForm.workAddress.trim().length > 0
+    );
+  }, [contractForm]);
+
   // Removido auto-open do contrato para evitar bug na animação de scroll das mensagens
   // useEffect(() => {
   //   if (!fromVagas) return;
@@ -759,8 +796,14 @@ export default function ConversationScreen() {
             postCaption: negotiation?.postCaption ?? negotiation?.post?.caption ?? null,
           })
         );
-        closeContractModal();
-        setAlertModal({ visible: true, title: 'Contrato enviado', message: 'O chef sera notificado para analisar a proposta.' });
+        setContractSent(true);
+        // Atualiza o form original para o novo valor enviado
+        setOriginalContractForm({
+          workDate: trimmedDate,
+          workTime: trimmedTime,
+          workAddress: trimmedAddress,
+          description: trimmedDescription,
+        });
       } else {
         
         setAlertModal({
@@ -834,7 +877,7 @@ export default function ConversationScreen() {
     setContractModalVisible(true);
   }, [contractData, fetchLatestContract, isChef, fromVagas]);
 
-  const isContractFormValid = useMemo(() => {
+  const isContractFormValidDetailed = useMemo(() => {
     const rawDate = contractForm.workDate.trim();
     const rawTime = contractForm.workTime.trim();
     const rawAddress = contractForm.workAddress.trim();
@@ -1004,7 +1047,7 @@ export default function ConversationScreen() {
                       >
                         <Ionicons name="close" size={24} color="#FFFFFF" />
                       </TouchableOpacity>
-                      <Text style={styles.contractTitle} numberOfLines={1} ellipsizeMode="clip">{hasContract ? 'Proposta enviada' : 'Contrato da vaga'}</Text>
+                      <Text style={styles.contractTitle} numberOfLines={1} ellipsizeMode="clip">Contrato da vaga</Text>
                       <View style={styles.modalHeaderPlaceholder} />
                     </View>
                   </View>
@@ -1185,18 +1228,23 @@ export default function ConversationScreen() {
                         style={[
                           styles.contractButton,
                           styles.contractButtonNarrow,
-                          (!isContractFormValid || contractActionLoading) && styles.contractButtonDisabled,
+                          ((!isContractFormValid && !contractSent) || contractActionLoading || (contractSent && !isFormModified)) && styles.contractButtonDisabled,
                         ]}
                         onPress={handleSendContract}
-                        disabled={contractActionLoading || !isContractFormValid}
+                        disabled={contractActionLoading || (!isContractFormValid && !contractSent) || (contractSent && !isFormModified)}
                         accessibilityRole="button"
-                        accessibilityLabel={hasContract ? 'Reenviar contrato' : 'Enviar contrato'}
+                        accessibilityLabel={contractSent && !isFormModified ? 'Contrato enviado' : (hasContract || isFormModified ? 'Reenviar contrato' : 'Enviar contrato')}
                       >
                         {contractActionLoading ? (
                           <ActivityIndicator color="#000000" />
+                        ) : (contractSent && !isFormModified) ? (
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                            <Ionicons name="checkmark-circle" size={20} color="#4CAF50" />
+                            <Text style={styles.contractButtonText}>Contrato enviado</Text>
+                          </View>
                         ) : (
                           <Text style={styles.contractButtonText}>
-                            {hasContract ? 'Reenviar contrato' : 'Enviar contrato'}
+                            {hasContract || isFormModified ? 'Reenviar contrato' : 'Enviar contrato'}
                           </Text>
                         )}
                       </TouchableOpacity>
@@ -1522,7 +1570,6 @@ const styles = StyleSheet.create({
   contractInputWrapper: {
     position: 'relative',
     width: '100%',
-    marginTop: 8,
   },
   contractInputMultiline: {
     height: 100,

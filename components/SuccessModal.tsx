@@ -207,15 +207,24 @@ export default function SuccessModal({
     }
   }, [visible, loaderVariant, loaderShouldExit, loaderInnerOpacity, loaderInnerScale, showResultIcon, resultIconScale, resultIconOpacity, onLoaderExitComplete]);
 
-  // Auto-close quando isError=true após 2 segundos
+  // Auto-close quando isError=true após 2 segundos ou "Contrato enviado" após 1 segundo
   useEffect(() => {
-    if (visible && isError && !isLoading) {
+    if (!visible) return;
+    
+    if (title === 'Contrato enviado') {
+      const timer = setTimeout(() => {
+        onClose();
+      }, 1000);
+      return () => clearTimeout(timer);
+    }
+    
+    if (isError && !isLoading) {
       const timer = setTimeout(() => {
         onClose();
       }, 2000);
       return () => clearTimeout(timer);
     }
-  }, [visible, isError, isLoading, onClose]);
+  }, [visible, isError, isLoading, onClose, title]);
 
   return visible ? (
     <Modal
@@ -319,16 +328,31 @@ export default function SuccessModal({
               </>
             ) : (
               <>
-                {!isError && (
-                  <TouchableOpacity
-                    style={styles.closeButton}
-                    onPress={onClose}
-                    activeOpacity={0.7}
-                  >
-                    <Octicons name="x" size={24} color="#FFFFFF" />
-                  </TouchableOpacity>
+                {title === 'Contrato enviado' ? (
+                  <>
+                    <View style={styles.iconContainer}>
+                      <Octicons name="check" size={60} color="#4CAF50" />
+                    </View>
+                    
+                    <Text style={styles.title}>{title}</Text>
+                  </>
+                ) : (
+                  <>
+                    <TouchableOpacity
+                      style={styles.closeButton}
+                      onPress={onClose}
+                      activeOpacity={0.7}
+                    >
+                      <Octicons name="x" size={24} color="#FFFFFF" />
+                    </TouchableOpacity>
+                    
+                    {title && title.trim() !== '' ? (
+                      <Text style={styles.title}>{title}</Text>
+                    ) : null}
+                  </>
                 )}
-                {!isError && !isLoading && (
+                
+                {title !== 'Contrato enviado' && !isError && !isLoading && (
                   <View style={styles.iconContainer}>
                     <Octicons name="check" size={60} color="#4CAF50" />
                   </View>
@@ -343,9 +367,7 @@ export default function SuccessModal({
                     <ActivityIndicator size={60} color="#4CAF50" />
                   </View>
                 )}
-                {title && title.trim() !== '' ? (
-                  <Text style={styles.title}>{title}</Text>
-                ) : null}
+                
                 {!isError && message && message.trim() !== '' && (
                   <Text style={[
                     styles.message,
@@ -537,5 +559,21 @@ const styles = StyleSheet.create({
   },
   buttonTextDisabled: {
     color: 'rgba(0, 0, 0, 0.5)',
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    width: '100%',
+    marginBottom: 16,
+    paddingBottom: 4,
+  },
+  closeButtonInline: {
+    padding: 4,
+  },
+  headerSeparator: {
+    height: 1,
+    backgroundColor: '#3A3A3A',
+    width: '100%',
+    marginBottom: 20,
   },
 });
