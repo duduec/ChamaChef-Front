@@ -350,6 +350,7 @@ export default function ConversationScreen() {
   const sendBtnAnim = useRef(new RNAnimated.Value(0)).current;
   const inputWidthAnim = useRef(new RNAnimated.Value(1)).current;
   const scrollViewRef = useRef<ScrollView>(null);
+  const charCounterAnim = useRef(new RNAnimated.Value(0)).current;
   
   // Keyboard handling para resposta imediata
   const kbHeightAnim = useRef(new RNAnimated.Value(40)).current;
@@ -427,6 +428,15 @@ export default function ConversationScreen() {
       });
     }
   }, [contractData]);
+
+  // Animação do contador de caracteres
+  useEffect(() => {
+    RNAnimated.timing(charCounterAnim, {
+      toValue: contractForm.description.length > 0 ? 1 : 0,
+      duration: 200,
+      useNativeDriver: true,
+    }).start();
+  }, [contractForm.description.length, charCounterAnim]);
 
   const fetchMessages = useCallback(
     async (options?: { silent?: boolean }) => {
@@ -1094,10 +1104,13 @@ export default function ConversationScreen() {
                                   maxLength={150}
                                   multiline
                                 />
-                                <Text style={[
+                                <RNAnimated.Text style={[
                                   styles.contractCharCounterInInput,
-                                  contractForm.description.length >= 150 && { color: '#E76F51' }
-                                ]}>{contractForm.description.length}/150</Text>
+                                  contractForm.description.length >= 150 && { color: '#E76F51' },
+                                  {
+                                    opacity: charCounterAnim,
+                                  },
+                                ]}>{contractForm.description.length}/150</RNAnimated.Text>
                               </View>
                             </>
                           )}
