@@ -47,6 +47,8 @@ export default function NewPostScreen() {
   const verificationAnim = useRef(new RNAnimated.Value(0)).current;
   const [showVerification, setShowVerification] = useState(false);
   const [hasTagInteraction, setHasTagInteraction] = useState(false);
+  // Animação contador da legenda
+  const captionCounterOpacity = useRef(new RNAnimated.Value(0)).current;
   const router = useRouter();
   const canUseSpecialTags = useMemo(() => userType !== 'chef', [userType]);
 
@@ -245,6 +247,17 @@ export default function NewPostScreen() {
     Keyboard.dismiss();
   }, []);
 
+  // Animação do contador da legenda (fade in/out quando começa ou para de digitar)
+  useEffect(() => {
+    const shouldShow = captionLength > 0;
+    RNAnimated.timing(captionCounterOpacity, {
+      toValue: shouldShow ? 1 : 0,
+      duration: 200,
+      useNativeDriver: true,
+      easing: Easing.inOut(Easing.ease),
+    }).start();
+  }, [captionLength, captionCounterOpacity]);
+
   // Efeito animação verificação (similar ao perfil)
   useEffect(() => {
     const anySelected = selectedRoleTags.size > 0 || Boolean(selectedInterestTag);
@@ -307,9 +320,9 @@ export default function NewPostScreen() {
                   maxLength={maxCaptionLength}
                   autoFocus={false}
                 />
-                <Text style={styles.captionCounter}>
-                  {captionLength.toString().padStart(2, '0')}/{maxCaptionLength}
-                </Text>
+                <RNAnimated.Text style={[styles.captionCounter, { opacity: captionCounterOpacity }] }>
+                  {captionLength}/{maxCaptionLength}
+                </RNAnimated.Text>
               </View>
               <TouchableOpacity style={styles.imageBox} onPress={pickImage}>
                 {image ? (
@@ -367,7 +380,7 @@ export default function NewPostScreen() {
                       transform: [
                         { scale: verificationAnim.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) },
                       ],
-                      marginTop: 0,
+                      marginTop: -6,
                     }}
                   >
                     <Text style={styles.tagsHelpText}>
@@ -392,7 +405,7 @@ export default function NewPostScreen() {
                 autoFocus={false}
               />
               <Text style={styles.captionCounter}>
-                {captionLength.toString().padStart(2, '0')}/{maxCaptionLength}
+                {captionLength}/{maxCaptionLength}
               </Text>
             </View>
             <TouchableOpacity style={styles.imageBox} onPress={pickImage}>
@@ -516,7 +529,7 @@ const styles = StyleSheet.create({
   tagsPanel: {
     marginTop: 8,
     paddingVertical: 18,
-    paddingHorizontal: 16,
+    paddingHorizontal: 8,
     borderRadius: 16,
     gap: 12,
   },
@@ -524,7 +537,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'flex-start',
-    paddingHorizontal: 12,
+    paddingHorizontal: 4,
   },
   unifiedTagCol: {
     width: '33.3333%',
@@ -532,7 +545,7 @@ const styles = StyleSheet.create({
     flexGrow: 0,
     flexShrink: 0,
     alignItems: 'center',
-    paddingHorizontal: 4,
+    paddingHorizontal: 6,
   },
   unifiedTag: {
     backgroundColor: '#4a4a4a',
@@ -571,7 +584,7 @@ const styles = StyleSheet.create({
     color: 'rgba(245,245,245,0.5)',
     fontSize: 12,
     textAlign: 'center',
-    marginTop: 4,
+    marginTop: 0,
   },
   tagCounterWrapper: {
     alignItems: 'center',
