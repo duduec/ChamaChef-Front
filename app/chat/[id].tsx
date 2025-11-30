@@ -177,16 +177,23 @@ const getWorkDateInputs = (value?: string | null) => {
 
 const formatWorkDateOnly = (value?: string | null) => {
   if (!value) return 'Sem data definida';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return 'Data invÃ¡lida';
-  return date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const [rawDate] = value.split('T');
+  if (!rawDate) return 'Data inválida';
+  // Extrai YYYY-MM-DD e converte para DD/MM/YYYY
+  const match = rawDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return 'Data inválida';
+  const [, year, month, day] = match;
+  return `${day}/${month}/${year}`;
 };
 
 const formatWorkTimeOnly = (value?: string | null) => {
-  if (!value) return 'Sem horÃ¡rio definido';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return 'HorÃ¡rio invÃ¡lido';
-  return date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  if (!value) return 'Sem horário definido';
+  const [, rawTime] = value.split('T');
+  if (!rawTime) return 'Horário inválido';
+  // Extrai HH:MM do formato ISO
+  const match = rawTime.match(/^(\d{2}:\d{2})/);
+  if (!match) return 'Horário inválido';
+  return match[1];
 };
 
 const CONTRACT_LABEL_TO_STATUS: Record<ContractStatusLabel, ContractStatus> = {
@@ -262,14 +269,8 @@ const normalizeContractPayload = (
 const buildWorkDatePayload = (dateValue: string, timeValue: string) => {
   if (!dateValue || !timeValue) return '';
   const normalizedTime = timeValue.length === 5 ? `${timeValue}:00` : timeValue;
-  const parsed = new Date(`${dateValue}T${normalizedTime}`);
-  if (Number.isNaN(parsed.getTime())) return '';
-  const offsetMinutes = -parsed.getTimezoneOffset();
-  const sign = offsetMinutes >= 0 ? '+' : '-';
-  const abs = Math.abs(offsetMinutes);
-  const hours = String(Math.floor(abs / 60)).padStart(2, '0');
-  const minutes = String(abs % 60).padStart(2, '0');
-  return `${dateValue}T${normalizedTime}${sign}${hours}:${minutes}`;
+  // Envia com timezone do Brasil (UTC-3) para manter o horário exato
+  return `${dateValue}T${normalizedTime}-03:00`;
 };
 
 // Máscara para campo de data em formato DD/MM/AAAA enquanto digita
@@ -1251,46 +1252,48 @@ export default function ConversationScreen() {
                         <Text style={styles.contractStatusInfo}>Nenhum contrato foi enviado ainda.</Text>
                       )}
 
-                      {hasContract && contractStatus !== 'PENDING' ? (
+                      {hasContract && contractStatus === 'DECLINED' ? (
                         <View
                           style={[
                             styles.contractStatusBadge,
-                            contractStatus === 'ACCEPTED' ? styles.contractStatusAccepted : styles.contractStatusDeclined,
-                            contractStatus === 'ACCEPTED' && { alignSelf: 'center', marginTop: 220 },
-                            contractStatus === 'DECLINED' && { alignSelf: 'center', marginTop: 220 },
+                            styles.contractStatusDeclined,
+                            { alignSelf: 'center', marginTop: 220 },
                           ]}
                         >
-                          <Text style={styles.contractStatusText}>
-                            {contractStatus === 'ACCEPTED' ? 'Contrato aceito' : 'Contrato recusado'}
-                          </Text>
+                          <Text style={styles.contractStatusText}>Contrato recusado</Text>
                         </View>
                       ) : null}
                   </ScrollView>
 
                   {/* Botão fixo no rodapé */}
-                  {canIssueContract && contractStatus !== 'ACCEPTED' && contractStatus !== 'DECLINED' ? (
+                  {canIssueContract && contractStatus !== 'DECLINED' ? (
                     <View style={styles.contractFooter}>
                       <TouchableOpacity
                         style={[
                           styles.contractButton,
                           styles.contractButtonNarrow,
-                          (contractStatus === 'PENDING' || (!isContractFormValid && !contractSent) || contractActionLoading || (contractSent && !isFormModified)) && styles.contractButtonDisabled,
+                          ((contractStatus === 'PENDING' && !isFormModified) || contractStatus === 'ACCEPTED' || !isContractFormValidDetailed || contractActionLoading) && styles.contractButtonDisabled,
                         ]}
-                        onPress={contractStatus === 'PENDING' ? undefined : handleSendContract}
-                        disabled={contractStatus === 'PENDING' || contractActionLoading || (!isContractFormValid && !contractSent) || (contractSent && !isFormModified)}
+                        onPress={((contractStatus === 'PENDING' && !isFormModified) || contractStatus === 'ACCEPTED') ? undefined : handleSendContract}
+                        disabled={(contractStatus === 'PENDING' && !isFormModified) || contractStatus === 'ACCEPTED' || !isContractFormValidDetailed || contractActionLoading}
                         accessibilityRole="button"
-                        accessibilityLabel={contractStatus === 'PENDING' ? 'Contrato enviado' : (contractSent && !isFormModified ? 'Contrato enviado' : (hasContract || isFormModified ? 'Reenviar contrato' : 'Enviar contrato'))}
+                        accessibilityLabel={contractStatus === 'ACCEPTED' ? 'Contrato aceito' : ((contractStatus === 'PENDING' && !isFormModified) ? 'Contrato enviado' : (isFormModified ? 'Reenviar contrato' : 'Enviar contrato'))}
                       >
                         {contractActionLoading ? (
                           <ActivityIndicator color="#000000" />
-                        ) : (contractStatus === 'PENDING' || (contractSent && !isFormModified)) ? (
+                        ) : (contractStatus === 'ACCEPTED') ? (
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                            <Ionicons name="checkmark-circle" size={20} color="#4CAF50" />
+                            <Text style={styles.contractButtonText}>Contrato aceito</Text>
+                          </View>
+                        ) : ((contractStatus === 'PENDING' && !isFormModified) || (contractSent && !isFormModified)) ? (
                           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                             <Ionicons name="checkmark-circle" size={20} color="#4CAF50" />
                             <Text style={styles.contractButtonText}>Contrato enviado</Text>
                           </View>
                         ) : (
                           <Text style={styles.contractButtonText}>
-                            {hasContract || isFormModified ? 'Reenviar contrato' : 'Enviar contrato'}
+                            {isFormModified ? 'Reenviar contrato' : 'Enviar contrato'}
                           </Text>
                         )}
                       </TouchableOpacity>
