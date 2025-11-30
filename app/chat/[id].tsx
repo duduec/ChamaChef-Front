@@ -907,9 +907,9 @@ export default function ConversationScreen() {
           </Text>
           {fromVagas ? (
             <TouchableOpacity
-              style={[styles.menuButton, !hasContract && { opacity: 0.3 }]}
-              onPress={hasContract ? handleOpenContractModal : undefined}
-              disabled={!hasContract}
+              style={[styles.menuButton, (isChef && !hasContract) && { opacity: 0.3 }]}
+              onPress={(isChef && !hasContract) ? undefined : handleOpenContractModal}
+              disabled={isChef && !hasContract}
               accessibilityRole="button"
               accessibilityLabel="Contrato"
             >
