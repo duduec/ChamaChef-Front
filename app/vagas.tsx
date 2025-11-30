@@ -129,6 +129,7 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
   const [showReviewModal, setShowReviewModal] = useState(false);
   const [reviewTarget, setReviewTarget] = useState<InterestCard | null>(null);
   const [submittingReview, setSubmittingReview] = useState(false);
+  const [reviewSubmitted, setReviewSubmitted] = useState(false);
   const [selectedPayment, setSelectedPayment] = useState<string | null>(null);
   const [rating, setRating] = useState<number>(0);
   const submitAnim = useRef(new Animated.Value(0)).current;
@@ -168,6 +169,7 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
     setShowReviewModal(false);
     setReviewTarget(null);
     setSubmittingReview(false);
+    setReviewSubmitted(false);
   };
   const PAYMENT_OPTIONS = [
     { key: 'pix', label: 'Pix' },
@@ -216,7 +218,7 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
   const deriveCategoryFromStatus = useCallback((status?: string | null): InterestCategory | null => {
     const normalized = (status || '').toString().trim().toUpperCase();
     if (!normalized) return 'Interesses';
-    if (normalized.includes('CANCEL')) {
+    if (normalized.includes('CANCEL') || normalized === 'DECLINED' || normalized.includes('RECUS')) {
       return null;
     }
     if (
@@ -228,6 +230,7 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
       return 'Interesses';
     }
     if (
+      normalized === 'ACCEPTED' ||
       normalized === 'EM_ANDAMENTO' ||
       normalized === 'EM ANDAMENTO' ||
       normalized === 'IN_PROGRESS' ||
@@ -446,11 +449,7 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
         rating,
         ...(comment ? { comment } : {}),
       });
-      Alert.alert('Avaliação enviada', 'Obrigado por compartilhar sua experiência.');
-      setShowReviewModal(false);
-      setReviewTarget(null);
-      setSelectedPayment(null);
-      setRating(0);
+      setReviewSubmitted(true);
       DeviceEventEmitter.emit('negotiations:reload');
       fetchNegotiations({ silent: true });
     } catch (error) {
@@ -979,14 +978,19 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
                   }}
                 >
                   <TouchableOpacity
-                    style={[styles.modalSubmitButton, (!canSubmit || submittingReview) && { opacity: 0.7 }]}
+                    style={[styles.modalSubmitButton, ((!canSubmit && !reviewSubmitted) || submittingReview || reviewSubmitted) && { opacity: 0.7 }]}
                     onPress={handleSubmitReview}
-                    disabled={!canSubmit || submittingReview}
+                    disabled={!canSubmit || submittingReview || reviewSubmitted}
                     accessibilityRole="button"
-                    accessibilityLabel="Concluir avaliação"
+                    accessibilityLabel={reviewSubmitted ? "Avaliação enviada" : "Concluir avaliação"}
                   >
                     {submittingReview ? (
                       <ActivityIndicator color="#000000" />
+                    ) : reviewSubmitted ? (
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                        <Ionicons name="checkmark-circle" size={20} color="#4CAF50" />
+                        <Text style={styles.modalSubmitButtonText}>Avaliação enviada</Text>
+                      </View>
                     ) : (
                       <Text style={styles.modalSubmitButtonText}>Concluir</Text>
                     )}
