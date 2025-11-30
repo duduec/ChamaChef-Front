@@ -26,6 +26,7 @@ type InterestCategory = 'Interesses' | 'Andamento' | 'Concluídas';
 type NegotiationUser = {
   id?: string | number | null;
   name?: string | null;
+  establishmentName?: string | null;
   profilePicture?: string | null;
   city?: string | null;
   userType?: string | null;
@@ -73,6 +74,7 @@ type InterestCard = {
   contractStatus?: string | null;
   userId: string | number | null | undefined;
   userName: string;
+  establishmentName?: string | null;
   userType?: string | null;
   city?: string | null;
   profilePicture?: string | null;
@@ -110,8 +112,18 @@ type ConversationResponse = {
   success: boolean;
   conversation?: {
     id: string;
-    participants?: Array<{ id: string; name?: string | null }>;
+    participants?: Array<{ id: string; name?: string | null; establishmentName?: string | null; userType?: string | null }>;
   };
+};
+
+const resolveDisplayName = (user?: { name?: string | null; establishmentName?: string | null; userType?: string | null }) => {
+  const normalizedType = String(user?.userType || '').trim().toUpperCase();
+  const est = (user?.establishmentName || '').trim();
+  if (est && (!normalizedType || normalizedType === 'ESTABELECIMENTO' || normalizedType === 'ESTABLISHMENT')) {
+    return est;
+  }
+  const fallback = (user?.name || '').trim();
+  return fallback || est || 'Usuário';
 };
 
 export default function VagasScreen({ onBackPress }: { onBackPress?: () => void } = {}) {
@@ -337,6 +349,7 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
       const targetUserId = normalizeId(targetUser?.id);
       const targetName = (targetUser?.name || 'Usuário');
       const targetUserType = targetUser?.userType ?? null;
+      const targetEstablishmentName = (targetUser as any)?.establishmentName ?? null;
       const targetCity = targetUser?.city ?? null;
       // Escolha mais robusta da foto do alvo: tenta no usuário alvo, depois no post (publisher/user), e variações de nome de campo
       const rawCandidates: Array<string | null | undefined> = [
@@ -360,6 +373,7 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
       const postOwnerId = normalizeId(postOwner?.id);
       const postOwnerName = (postOwner?.name || null);
       const postOwnerType = (postOwner?.userType || null);
+      const postOwnerEstablishmentName = (postOwner as any)?.establishmentName ?? null;
       const postOwnerPicCandidates: Array<string | null | undefined> = [
         postOwner?.profilePicture,
         postOwner?.profile_picture,
@@ -376,6 +390,11 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
         } catch {}
       }
       const timestamp = negotiation.updatedAt ?? negotiation.createdAt ?? new Date().toISOString();
+      const resolvedDisplayName = resolveDisplayName({
+        name: postOwnerName ?? targetName,
+        establishmentName: postOwnerEstablishmentName ?? targetEstablishmentName ?? undefined,
+        userType: postOwnerType ?? targetUserType ?? undefined,
+      });
 
       return {
         negotiationId,
@@ -384,7 +403,8 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
         contractId: negotiation.contractId ? String(negotiation.contractId) : null,
         contractStatus: statusFromContract,
         userId: postOwnerId ?? targetUserId,
-        userName: postOwnerName ?? targetName,
+        userName: resolvedDisplayName,
+        establishmentName: postOwnerEstablishmentName ?? targetEstablishmentName ?? null,
         userType: postOwnerType ?? targetUserType,
         city: targetCity,
         profilePicture: postOwnerPicture ?? targetPicture,
@@ -481,13 +501,18 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
         const participants = data.conversation?.participants ?? [];
         const otherParticipant =
           participants.find((p) => (viewerId ? String(p.id) !== viewerId : true)) ?? participants[0];
-        const targetName = otherParticipant?.name || interest.userName || 'Conversa';
+        const targetName = resolveDisplayName({
+          name: otherParticipant?.name || interest.userName,
+          establishmentName: (otherParticipant as any)?.establishmentName ?? interest.establishmentName ?? undefined,
+          userType: (otherParticipant as any)?.userType ?? undefined,
+        });
 
         router.push({
           pathname: '/chat/[id]',
           params: {
             id: conversationId,
             name: targetName,
+            establishmentName: (otherParticipant as any)?.establishmentName ?? interest.establishmentName ?? undefined,
             fromVagas: '1',
             context: encodeURIComponent(
               JSON.stringify({
@@ -530,8 +555,28 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
       Alert.alert('Perfil indisponível', 'Não foi possível identificar o usuário desta vaga.');
       return;
     }
-    router.push({ pathname: '/user/[id]', params: { id: uid } });
-  }, [router]);
+    const profilePicture =
+      interest.profilePicture ||
+      avatarsByUser[uid] ||
+      (interest?.postId != null ? avatarsByPost[String(interest.postId)] : undefined) ||
+      undefined;
+    const displayName = resolveDisplayName({
+      name: interest.userName,
+      establishmentName: interest.establishmentName ?? undefined,
+      userType: interest.userType ?? undefined,
+    });
+    router.push({
+      pathname: '/user/[id]',
+      params: {
+        id: uid,
+        name: displayName,
+        establishmentName: interest.establishmentName ?? undefined,
+        userType: interest.userType ?? undefined,
+        city: interest.city ?? undefined,
+        profilePicture: profilePicture ?? undefined,
+      },
+    });
+  }, [avatarsByPost, avatarsByUser, router]);
 
   useEffect(() => {
     fetchNegotiations();

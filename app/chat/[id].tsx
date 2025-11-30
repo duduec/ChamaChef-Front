@@ -109,6 +109,16 @@ type ContractMutationResponse = {
   message?: string | null;
 };
 
+const resolveDisplayName = (user?: { name?: string | null; establishmentName?: string | null; userType?: string | null }) => {
+  const normalizedType = String(user?.userType || '').trim().toUpperCase();
+  const est = (user?.establishmentName || '').trim();
+  if (est && (!normalizedType || normalizedType === 'ESTABELECIMENTO' || normalizedType === 'ESTABLISHMENT')) {
+    return est;
+  }
+  const fallback = (user?.name || '').trim();
+  return fallback || est || 'Conversa';
+};
+
 function AnimatedMessage({ msg, style }: { msg: Message; style: any }) {
   const fadeAnim = useRef(new RNAnimated.Value(0)).current;
   const slideAnim = useRef(new RNAnimated.Value(20)).current;
@@ -308,9 +318,21 @@ export default function ConversationScreen() {
   const insets = useSafeAreaInsets();
   const KEYBOARD_EXTRA_OFFSET = 46; // ajuste fino: sobe mais um pouco
   const router = useRouter();
-  const params = useLocalSearchParams<{ id?: string; name?: string; context?: string; fromVagas?: string; origin?: string }>();
+  const params = useLocalSearchParams<{
+    id?: string;
+    name?: string;
+    establishmentName?: string;
+    userType?: string;
+    context?: string;
+    fromVagas?: string;
+    origin?: string;
+  }>();
   const chatId = params?.id?.toString() ?? '';
-  const title = (params?.name ?? 'Conversa').toString();
+  const title = resolveDisplayName({
+    name: typeof params?.name === 'string' ? params.name : null,
+    establishmentName: typeof params?.establishmentName === 'string' ? params.establishmentName : null,
+    userType: typeof params?.userType === 'string' ? params.userType : null,
+  });
   const rawContextParam = typeof params?.context === 'string' ? params.context : null;
   const fromVagas = params?.fromVagas === '1' || params?.origin === 'vagas';
   const parsedContext = useMemo<ConversationContext | null>(() => {

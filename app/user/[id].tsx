@@ -564,8 +564,16 @@ export default function PublicProfileScreen() {
       await api.post('/messages', { conversationId, content: trimmed });
       setChatText('');
       // 3) navegar para a conversa
-    const targetName = resolveProfileDisplayName(profile) || 'Conversa';
-      router.push({ pathname: '/chat/[id]', params: { id: conversationId, name: targetName } });
+      const targetName = resolveProfileDisplayName(profile) || 'Conversa';
+      router.push({
+        pathname: '/chat/[id]',
+        params: {
+          id: conversationId,
+          name: targetName,
+          establishmentName: profile?.establishmentName ?? undefined,
+          userType: profile?.userType ?? undefined,
+        },
+      });
     } catch (e) {
       // fallback silencioso; poderia exibir um toast/alerta se preferir
     } finally {

@@ -24,6 +24,7 @@ import { api, apiBaseUrl } from '../../services/api';
 type ConversationParticipant = {
   id: string;
   name: string;
+  establishmentName?: string | null;
   profilePicture?: string | null;
   city?: string | null;
   userType?: string | null;
@@ -62,6 +63,16 @@ type Conversation = {
 type ConversationResponse = {
   success: boolean;
   conversations: Conversation[];
+};
+
+const resolveDisplayName = (user?: { name?: string | null; establishmentName?: string | null; userType?: string | null }) => {
+  const normalizedType = String(user?.userType || '').trim().toUpperCase();
+  const est = (user?.establishmentName || '').trim();
+  if (est && (!normalizedType || normalizedType === 'ESTABELECIMENTO' || normalizedType === 'ESTABLISHMENT')) {
+    return est;
+  }
+  const fallback = (user?.name || '').trim();
+  return fallback || est || 'Usuário';
 };
 
 export default function ChatScreen() {
@@ -217,7 +228,7 @@ export default function ChatScreen() {
         const participant =
           conversation.participants.find((p) => (viewerId ? String(p.id) !== viewerId : true)) ??
           conversation.participants[0];
-        const displayName = participant?.name ?? 'Usuário';
+        const displayName = resolveDisplayName(participant);
         const avatarUri = resolveAvatarUri(participant?.profilePicture);
         const isMine = conversation.lastMessage?.sender?.id
           ? String(conversation.lastMessage.sender.id) === viewerId
@@ -390,7 +401,13 @@ export default function ChatScreen() {
                 onPress={() =>
                   router.push({
                     pathname: '/chat/[id]',
-                    params: { id: item.conversation.id, name: item.displayName, context: contextPayload },
+                    params: {
+                      id: item.conversation.id,
+                      name: item.displayName,
+                      establishmentName: item.participant?.establishmentName ?? undefined,
+                      userType: item.participant?.userType ?? undefined,
+                      context: contextPayload,
+                    },
                   })
                 }
                 accessibilityRole='button'
