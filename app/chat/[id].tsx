@@ -31,6 +31,8 @@ type ServerMessage = {
   sender?: {
     id: string;
     name?: string | null;
+    establishmentName?: string | null;
+    userType?: string | null;
     profilePicture?: string | null;
   } | null;
 };
@@ -72,6 +74,8 @@ type ApiContract = {
   sender?: {
     id: string;
     name?: string | null;
+    establishmentName?: string | null;
+    userType?: string | null;
     profilePicture?: string | null;
   } | null;
   negotiation?: {
@@ -327,12 +331,16 @@ export default function ConversationScreen() {
     fromVagas?: string;
     origin?: string;
   }>();
+  const routeProfile = useMemo(
+    () => ({
+      name: typeof params?.name === 'string' ? params.name : null,
+      establishmentName: typeof params?.establishmentName === 'string' ? params.establishmentName : null,
+      userType: typeof params?.userType === 'string' ? params.userType : null,
+    }),
+    [params?.establishmentName, params?.name, params?.userType]
+  );
   const chatId = params?.id?.toString() ?? '';
-  const title = resolveDisplayName({
-    name: typeof params?.name === 'string' ? params.name : null,
-    establishmentName: typeof params?.establishmentName === 'string' ? params.establishmentName : null,
-    userType: typeof params?.userType === 'string' ? params.userType : null,
-  });
+  const title = resolveDisplayName(routeProfile);
   const rawContextParam = typeof params?.context === 'string' ? params.context : null;
   const fromVagas = params?.fromVagas === '1' || params?.origin === 'vagas';
   const parsedContext = useMemo<ConversationContext | null>(() => {
@@ -400,6 +408,45 @@ export default function ConversationScreen() {
   const showChefAcceptFooter = useMemo(() => {
     return !canIssueContract && hasContract && (contractStatus === 'PENDING' || contractStatus === 'ACCEPTED');
   }, [canIssueContract, hasContract, contractStatus]);
+
+  const contractPartnerProfile = useMemo(() => {
+    const senderProfile = contractData?.sender
+      ? {
+          id: contractData.sender.id,
+          name: contractData.sender.name ?? null,
+          establishmentName: contractData.sender.establishmentName ?? null,
+          userType: contractData.sender.userType ?? null,
+        }
+      : null;
+    const viewerIsSender =
+      senderProfile?.id !== undefined && senderProfile?.id !== null && viewerId
+        ? String(senderProfile.id) === viewerId
+        : false;
+
+    const resolvedEstablishmentName =
+      senderProfile?.establishmentName ||
+      (viewerIsSender ? user?.establishmentName ?? null : routeProfile?.establishmentName ?? null) ||
+      user?.establishmentName ||
+      null;
+
+    const resolvedUserType =
+      senderProfile?.userType ||
+      (viewerIsSender ? user?.userType ?? null : routeProfile?.userType ?? null) ||
+      user?.userType ||
+      null;
+
+    const resolvedName =
+      senderProfile?.name ||
+      (viewerIsSender ? user?.name ?? null : routeProfile?.name ?? null) ||
+      user?.name ||
+      title;
+
+    return {
+      name: resolvedName,
+      establishmentName: resolvedEstablishmentName,
+      userType: resolvedUserType,
+    };
+  }, [contractData?.sender, routeProfile, title, user?.establishmentName, user?.name, user?.userType, viewerId]);
 
   const closeContractModal = useCallback(() => {
     setContractModalVisible(false);
@@ -1080,7 +1127,9 @@ export default function ConversationScreen() {
                     scrollEnabled={showContractForm ? isKeyboardOpen : true}
                   >
                     <Text style={styles.contractSectionLabel}>Nome</Text>
-                    <Text style={styles.contractPartner}>{contractData?.sender?.name || user?.name || title}</Text>
+                    <Text style={styles.contractPartner}>
+                      {resolveDisplayName(contractPartnerProfile)}
+                    </Text>
 
                       {contractLoading ? (
                         <View style={styles.contractLoadingArea}>

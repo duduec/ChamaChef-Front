@@ -67,6 +67,8 @@ type UserReview = {
   reviewer?: {
     id?: string | number | null;
     name?: string | null;
+    establishmentName?: string | null;
+    userType?: string | null;
     profilePicture?: string | null;
   } | null;
 };
@@ -145,6 +147,16 @@ function sanitizeRecentComment(text?: string | null) {
   const cleaned = String(text).replace(/^\s*Pagamento:\s*.*$/i, '').trim();
   return cleaned;
 }
+
+const resolveReviewerName = (reviewer?: { name?: string | null; establishmentName?: string | null; userType?: string | null }) => {
+  return (
+    resolveProfileDisplayName({
+      name: reviewer?.name ?? null,
+      establishmentName: reviewer?.establishmentName ?? null,
+      userType: reviewer?.userType ?? null,
+    }) || 'Usuário do ChamaChef'
+  );
+};
 
 export default function PublicProfileScreen() {
   const insets = useSafeAreaInsets();
@@ -693,7 +705,7 @@ export default function PublicProfileScreen() {
               <View style={[styles.reviewHeader, { flexDirection: 'column', alignItems: 'center' }]}>
                 <View style={[styles.reviewInfo, { width: '100%', alignItems: 'center' }]}> 
                   <Text style={[styles.reviewName, { textAlign: 'center' }]}>
-                    {recentHighlightState.review.reviewer?.name || 'Usuário do ChamaChef'}
+                    {resolveReviewerName(recentHighlightState.review.reviewer ?? undefined)}
                   </Text>
                   {recentHighlightState.review.createdAt ? (
                     <Text style={[styles.reviewTimestamp, { marginTop: 2, textAlign: 'center' }]}>
@@ -830,7 +842,7 @@ export default function PublicProfileScreen() {
                       <View style={[styles.reviewHeader, { flexDirection: 'column', alignItems: 'center' }]}>
                         <View style={[styles.reviewInfo, { width: '100%', alignItems: 'center' }]}> 
                           <Text style={[styles.reviewName, { textAlign: 'center' }]}>
-                            {review.reviewer?.name || 'Usuário do ChamaChef'}
+                            {resolveReviewerName(review.reviewer ?? undefined)}
                           </Text>
                           {review.createdAt ? (
                             <Text style={[styles.reviewTimestamp, { marginTop: 2, textAlign: 'center' }]}>

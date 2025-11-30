@@ -55,6 +55,8 @@ type UserReview = {
 	reviewer?: {
 		id?: string | number | null;
 		name?: string | null;
+		establishmentName?: string | null;
+		userType?: string | null;
 		profilePicture?: string | null;
 	} | null;
 };
@@ -121,6 +123,16 @@ const resolveDisplayName = (options: { userType?: string | null; establishmentNa
 		return establishmentName.trim();
 	}
 	return (name || '').trim();
+};
+
+const resolveReviewerDisplayName = (reviewer?: { name?: string | null; establishmentName?: string | null; userType?: string | null }) => {
+	return (
+		resolveDisplayName({
+			name: reviewer?.name ?? null,
+			establishmentName: reviewer?.establishmentName ?? null,
+			userType: reviewer?.userType ?? null,
+		}) || 'Usuário do ChamaChef'
+	);
 };
 
 export default function ProfileScreen() {
@@ -918,7 +930,7 @@ export default function ProfileScreen() {
 							<View style={[styles.reviewHeader, { flexDirection: 'column', alignItems: 'center' }]}>
 								<View style={[styles.reviewInfo, { width: '100%', alignItems: 'center' }]}> 
 									<Text style={[styles.reviewName, { textAlign: 'center' }]}>
-										{recentHighlightState.review.reviewer?.name || 'Usuário do ChamaChef'}
+										{resolveReviewerDisplayName(recentHighlightState.review.reviewer ?? undefined)}
 									</Text>
 									{recentHighlightState.review.createdAt ? (
 										<Text style={[styles.reviewTimestamp, { marginTop: 2, textAlign: 'center' }]}>
@@ -1066,7 +1078,7 @@ export default function ProfileScreen() {
 											<View style={[styles.reviewHeader, { flexDirection: 'column', alignItems: 'center' }]}>
 												<View style={[styles.reviewInfo, { width: '100%', alignItems: 'center' }]}> 
 													<Text style={[styles.reviewName, { textAlign: 'center' }]}>
-														{review.reviewer?.name || 'Usuário do ChamaChef'}
+														{resolveReviewerDisplayName(review.reviewer ?? undefined)}
 													</Text>
 													{review.createdAt ? (
 														<Text style={[styles.reviewTimestamp, { marginTop: 2, textAlign: 'center' }]}>
