@@ -229,20 +229,9 @@ export default function SearchScreen() {
       {item.profilePicture && item.profilePicture.trim() !== '' ? (
         <Image source={{ uri: resolveAvatarUri(item.profilePicture) ?? undefined }} style={styles.resultAvatar} />
       ) : (
-        <Image
-          source={(() => {
-            const normalizedType = String(item.userType || '').toUpperCase();
-            if (normalizedType === 'ESTABELECIMENTO' || normalizedType === 'ESTABLISHMENT') return require('../../assets/images/3DESTABELECIMENTO.png');
-            if (normalizedType === 'CONTRATANTE' || normalizedType === 'CONTRACTOR' || normalizedType === 'HIRER') return require('../../assets/images/3DMAO.png');
-            return require('../../assets/images/3DCCHEF.png');
-          })()}
-          style={[
-            styles.resultAvatar,
-            (String(item.userType || '').toUpperCase() === 'ESTABELECIMENTO' || String(item.userType || '').toUpperCase() === 'ESTABLISHMENT') && styles.estabAvatarAdjust,
-            (String(item.userType || '').toUpperCase() === 'CONTRATANTE' || String(item.userType || '').toUpperCase() === 'CONTRACTOR' || String(item.userType || '').toUpperCase() === 'HIRER') && styles.contractorAvatarAdjust,
-          ]}
-          resizeMode="cover"
-        />
+        <View style={[styles.resultAvatar, { backgroundColor: '#6A6A6A', alignItems: 'center', justifyContent: 'center' }]}>
+          <Ionicons name="person" size={18} color="#E0E0E0" />
+        </View>
       )}
       <View style={styles.resultInfo}>
         <Text style={styles.resultName} numberOfLines={1}>

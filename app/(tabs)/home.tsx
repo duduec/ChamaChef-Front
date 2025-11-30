@@ -1452,61 +1452,9 @@ useEffect(() => {
                       ]}
                     />
                   ) : (
-                    <Image
-                      source={(() => {
-                        // Pega o tipo do post ou do usuário logado
-                        const postType = String(post.user?.userType || '').toLowerCase().trim();
-                        const ownType = String(user?.userType || '').toLowerCase().trim();
-                        
-                        //
-                        
-                        // Verifica estabelecimento (case insensitive)
-                        if (postType.includes('estabelecimento') || postType.includes('establishment') || postType === 'estab') {
-                          
-                          return require('../../assets/images/3DESTABELECIMENTO.png');
-                        }
-                        
-                        // Verifica contratante
-                        if (postType.includes('contratante') || postType.includes('contractor') || postType.includes('hirer')) {
-                          
-                          return require('../../assets/images/3DMAO.png');
-                        }
-                        
-                        // Se não tem tipo mas é o próprio usuário
-                        if (!postType && (post.userId === user?.id || post.user?.id === user?.id)) {
-                          if (ownType.includes('estabelecimento') || ownType.includes('establishment')) {
-                            
-                            return require('../../assets/images/3DESTABELECIMENTO.png');
-                          }
-                          if (ownType.includes('contratante') || ownType.includes('contractor')) {
-                            
-                            return require('../../assets/images/3DMAO.png');
-                          }
-                        }
-                        
-                        
-                        return require('../../assets/images/3DCCHEF.png');
-                      })()}
-                      style={[
-                        styles.avatarImage,
-                        (() => {
-                          const postType = String(post.user?.userType || '').toLowerCase().trim();
-                          const ownType = String(user?.userType || '').toLowerCase().trim();
-                          const isEstab = postType.includes('estabelecimento') || postType.includes('establishment') || postType === 'estab' ||
-                            (!postType && (post.userId === user?.id || post.user?.id === user?.id) && 
-                             (ownType.includes('estabelecimento') || ownType.includes('establishment')));
-                          return isEstab;
-                        })() && styles.estabAvatarAdjust,
-                        (() => {
-                          const postType = String(post.user?.userType || '').toLowerCase().trim();
-                          const ownType = String(user?.userType || '').toLowerCase().trim();
-                          const isContractor = postType.includes('contratante') || postType.includes('contractor') || postType.includes('hirer') ||
-                            (!postType && (post.userId === user?.id || post.user?.id === user?.id) && 
-                             (ownType.includes('contratante') || ownType.includes('contractor')));
-                          return isContractor;
-                        })() && styles.contractorAvatarAdjust,
-                      ]}
-                    />
+                    <View style={[styles.avatarImage, { backgroundColor: '#6A6A6A', alignItems: 'center', justifyContent: 'center' }] }>
+                      <Ionicons name="person" size={18} color="#E0E0E0" />
+                    </View>
                   )}
                 </TouchableOpacity>
                 <TouchableOpacity
@@ -1822,34 +1770,9 @@ useEffect(() => {
                             ]} 
                           />
                         ) : (
-                          <Image 
-                            source={(() => {
-                              const normalizedType = (c.userType || '').toUpperCase();
-                              const normalizedOwnType = (user?.userType || '').toUpperCase();
-                              const isEstab = (
-                                normalizedType === 'ESTABELECIMENTO' || normalizedType === 'ESTABLISHMENT' || normalizedType === 'ESTAB' ||
-                                (!c.userType && c.userName === (user?.name || 'Você') && (normalizedOwnType === 'ESTABELECIMENTO' || normalizedOwnType === 'ESTABLISHMENT' || normalizedOwnType === 'ESTAB'))
-                              );
-                              const isContractor = (
-                                normalizedType === 'CONTRATANTE' || normalizedType === 'CONTRACTOR' || normalizedType === 'HIRER' ||
-                                (!c.userType && c.userName === (user?.name || 'Você') && (normalizedOwnType === 'CONTRATANTE' || normalizedOwnType === 'CONTRACTOR' || normalizedOwnType === 'HIRER'))
-                              );
-                              if (isEstab) return require('../../assets/images/3DESTABELECIMENTO.png');
-                              if (isContractor) return require('../../assets/images/3DMAO.png');
-                              return require('../../assets/images/3DCCHEF.png');
-                            })()} 
-                            style={[
-                              styles.commentAvatar,
-                              (
-                                c.userType?.toUpperCase() === 'ESTABELECIMENTO' ||
-                                (!c.userType && c.userName === (user?.name || 'Você') && user?.userType?.toUpperCase() === 'ESTABELECIMENTO')
-                              ) && styles.estabAvatarAdjust,
-                              (
-                                c.userType?.toUpperCase() === 'CONTRATANTE' ||
-                                (!c.userType && c.userName === (user?.name || 'Você') && user?.userType?.toUpperCase() === 'CONTRATANTE')
-                              ) && styles.contractorAvatarAdjust,
-                            ]} 
-                          />
+                          <View style={[styles.commentAvatar, { backgroundColor: '#6A6A6A', alignItems: 'center', justifyContent: 'center' }]}>
+                            <Ionicons name="person" size={14} color="#E0E0E0" />
+                          </View>
                         )}
                         <View style={{ flex: 1 }}>
                           <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'nowrap' }}>

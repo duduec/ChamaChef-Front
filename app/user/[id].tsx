@@ -515,19 +515,9 @@ export default function PublicProfileScreen() {
               ]}
             />
           ) : (
-            <Image
-              source={(() => {
-                const normalized = String(profile?.userType || '').toUpperCase();
-                if (normalized === 'ESTABELECIMENTO' || normalized === 'ESTABLISHMENT') return require('../../assets/images/3DESTABELECIMENTO.png');
-                if (normalized === 'CONTRATANTE' || normalized === 'CONTRACTOR' || normalized === 'HIRER') return require('../../assets/images/3DMAO.png');
-                return require('../../assets/images/3DCCHEF.png');
-              })()}
-              style={[
-                styles.postAvatarImage,
-                (String(profile?.userType || '').toUpperCase() === 'ESTABELECIMENTO' || String(profile?.userType || '').toUpperCase() === 'ESTABLISHMENT') && styles.estabAvatarAdjust,
-                (String(profile?.userType || '').toUpperCase() === 'CONTRATANTE' || String(profile?.userType || '').toUpperCase() === 'CONTRACTOR' || String(profile?.userType || '').toUpperCase() === 'HIRER') && styles.contractorAvatarAdjust,
-              ]}
-            />
+            <View style={[styles.postAvatarImage, { backgroundColor: '#6A6A6A', alignItems: 'center', justifyContent: 'center' }]}>
+              <Ionicons name="person" size={18} color="#E0E0E0" />
+            </View>
           )}
         </View>
         <View style={{ flex: 1 }}>
@@ -628,20 +618,9 @@ export default function PublicProfileScreen() {
                 style={styles.avatar}
               />
             ) : (
-              <Image
-                source={(() => {
-                  const normalizedType = String(profile?.userType || '').toUpperCase();
-                  if (normalizedType === 'ESTABELECIMENTO' || normalizedType === 'ESTABLISHMENT') return require('../../assets/images/3DESTABELECIMENTO.png');
-                  if (normalizedType === 'CONTRATANTE' || normalizedType === 'CONTRACTOR' || normalizedType === 'HIRER') return require('../../assets/images/3DMAO.png');
-                  return require('../../assets/images/3DCCHEF.png');
-                })()}
-                style={[
-                  styles.avatar,
-                  (String(profile?.userType || '').toUpperCase() === 'ESTABELECIMENTO' || String(profile?.userType || '').toUpperCase() === 'ESTABLISHMENT') && styles.estabAvatarAdjust,
-                  (String(profile?.userType || '').toUpperCase() === 'CONTRATANTE' || String(profile?.userType || '').toUpperCase() === 'CONTRACTOR' || String(profile?.userType || '').toUpperCase() === 'HIRER') && styles.contractorAvatarAdjust,
-                ]}
-                resizeMode="cover"
-              />
+              <View style={[styles.avatar, { backgroundColor: '#6A6A6A', alignItems: 'center', justifyContent: 'center' }] }>
+                <Ionicons name="person" size={28} color="#E0E0E0" />
+              </View>
             )}
           </View>
         </View>

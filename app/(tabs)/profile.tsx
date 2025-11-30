@@ -889,20 +889,8 @@ export default function ProfileScreen() {
 					{profilePicture ? (
 						<Image source={{ uri: profilePicture }} style={styles.avatar} resizeMode="cover" />
 					) : (
-						<View style={styles.avatarPlaceholder}>
-							<Image
-								source={(() => {
-									if (userType === 'ESTABELECIMENTO') return require('../../assets/images/3DESTABELECIMENTO.png');
-									if (userType === 'CONTRATANTE') return require('../../assets/images/3DMAO.png');
-									return require('../../assets/images/3DCCHEF.png');
-								})()}
-								style={[
-									styles.avatar,
-									userType === 'ESTABELECIMENTO' && styles.estabAvatarAdjust,
-									userType === 'CONTRATANTE' && styles.contractorAvatarAdjust,
-								]}
-								resizeMode="cover"
-							/>
+						<View style={[styles.avatar, { backgroundColor: '#6A6A6A', alignItems: 'center', justifyContent: 'center' }] }>
+							<Ionicons name="person" size={28} color="#E0E0E0" />
 						</View>
 					)}
 				</View>
@@ -1040,14 +1028,9 @@ export default function ProfileScreen() {
 													style={[styles.postAvatarImage, isEstab && styles.estabAvatarAdjust, isContractor && styles.contractorAvatarAdjust]}
 												/>
 											) : (
-												<Image
-													source={isEstab
-														? require('../../assets/images/3DESTABELECIMENTO.png')
-														: isContractor
-															? require('../../assets/images/3DMAO.png')
-															: require('../../assets/images/3DCCHEF.png')}
-													style={[styles.postAvatarImage, isEstab && styles.estabAvatarAdjust, isContractor && styles.contractorAvatarAdjust]}
-												/>
+												<View style={[styles.postAvatarImage, { backgroundColor: '#6A6A6A', alignItems: 'center', justifyContent: 'center' }]}>
+													<Ionicons name="person" size={18} color="#E0E0E0" />
+												</View>
 											)}
 										</View>
 										<View style={{ flex: 1 }}>

@@ -20,7 +20,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../../contexts/AuthContext';
 import { api, apiBaseUrl } from '../../services/api';
 
-const fallbackAvatar = require('../../assets/images/3DMAO.png');
 
 type ConversationParticipant = {
   id: string;
@@ -397,10 +396,13 @@ export default function ChatScreen() {
                 accessibilityRole='button'
                 accessibilityLabel={`Abrir conversa com ${item.displayName}`}
               >
-                <Image
-                  source={item.avatarUri ? { uri: item.avatarUri } : fallbackAvatar}
-                  style={styles.chatAvatar}
-                />
+                {item.avatarUri ? (
+                  <Image source={{ uri: item.avatarUri }} style={styles.chatAvatar} />
+                ) : (
+                  <View style={[styles.chatAvatar, { backgroundColor: '#6A6A6A', alignItems: 'center', justifyContent: 'center' }]}>
+                    <Ionicons name="person" size={18} color="#E0E0E0" />
+                  </View>
+                )}
                 <View style={styles.chatContent}>
                 <View style={styles.chatTopRow}>
                   <Text style={styles.chatName}>{item.displayName}</Text>
