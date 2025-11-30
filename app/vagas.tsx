@@ -21,7 +21,7 @@ import {
 import { useAuth } from '../contexts/AuthContext';
 import { api, apiBaseUrl } from '../services/api';
 
-type InterestCategory = 'Concluídas' | 'Interesses' | 'Andamento';
+type InterestCategory = 'Interesses' | 'Andamento' | 'Concluídas';
 
 type NegotiationUser = {
   id?: string | number | null;
@@ -177,7 +177,7 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
     { key: 'aindaNaoRecebi', label: 'Ainda não recebi pagamento' },
   ] as const;
 
-  const TOP_TAGS = ['Concluídas', 'Interesses', 'Andamento'] as const;
+  const TOP_TAGS = ['Interesses', 'Andamento', 'Concluídas'] as const;
   const DEFAULT_TAG = 'Interesses';
   const ALL_TAGS = [...TOP_TAGS];
 
