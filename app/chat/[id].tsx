@@ -2,19 +2,19 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-    ActivityIndicator,
-    DeviceEventEmitter,
-    Easing,
-    Keyboard,
-    Modal,
-    Platform,
-    Animated as RNAnimated,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View
+  ActivityIndicator,
+  DeviceEventEmitter,
+  Easing,
+  Keyboard,
+  Modal,
+  Platform,
+  Animated as RNAnimated,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import SuccessModal from '../../components/SuccessModal';
@@ -372,6 +372,12 @@ export default function ConversationScreen() {
   const [showNoContractModal, setShowNoContractModal] = useState(false);
   const contractStatus = useMemo<ContractStatus | 'NONE'>(() => deriveContractStatusFromContract(contractData), [contractData]);
   const hasContract = Boolean(contractData);
+  const showContractForm = useMemo(() => {
+    return canIssueContract && contractStatus !== 'ACCEPTED' && contractStatus !== 'DECLINED';
+  }, [canIssueContract, contractStatus]);
+  const showChefAcceptFooter = useMemo(() => {
+    return !canIssueContract && hasContract && (contractStatus === 'PENDING' || contractStatus === 'ACCEPTED');
+  }, [canIssueContract, hasContract, contractStatus]);
 
   const closeContractModal = useCallback(() => {
     setContractModalVisible(false);
@@ -821,61 +827,44 @@ export default function ConversationScreen() {
     }
   };
 
-  const handleContractAction = async (decision: 'accept' | 'decline') => {
+  // Apenas aceitar contrato (removida opção de recusar)
+  const handleAcceptContract = async () => {
     if (!contractData) return;
     setContractActionLoading(true);
     try {
-      const { data } = await api.patch<ContractMutationResponse>(
-        `/contracts/${contractData.id}`,
-        {
-          status: decision === 'accept' ? 'ACCEPTED' : 'DECLINED',
-        }
-      );
+      const { data } = await api.patch<ContractMutationResponse>(`/contracts/${contractData.id}`, { status: 'ACCEPTED' });
       if (data?.success && data.contract) {
-        const fallbackLabel: ContractStatusLabel =
-          decision === 'accept' ? 'EM_ANDAMENTO' : 'NEGOCIACAO_RECUSADA';
-        const normalizedContract = normalizeContractPayload(data.contract, fallbackLabel);
+        const normalizedContract = normalizeContractPayload(data.contract, 'EM_ANDAMENTO');
         setContractData(normalizedContract);
-        closeContractModal();
-        setAlertModal({
-          visible: true,
-          title: decision === 'accept' ? 'Contrato Aceito' : 'Contrato Recusado',
-          message: '',
-          isError: decision === 'decline'
+        // Aguarda feedback visual antes de fechar
+        setTimeout(() => {
+          closeContractModal();
+        }, 1500);
+        const negotiationId = getNegotiationIdFromContract(normalizedContract) ?? getNegotiationIdFromContract(contractData);
+        DeviceEventEmitter.emit('negotiations:contractAccepted', {
+          negotiationId: negotiationId ?? undefined,
+          statusLabel: normalizedContract?.statusLabel ?? normalizedContract?.status ?? 'EM_ANDAMENTO',
+          status: normalizedContract?.status ?? undefined,
+          contractId: normalizedContract?.id ?? data.contract.id,
         });
-        const negotiationId =
-          getNegotiationIdFromContract(normalizedContract) ?? getNegotiationIdFromContract(contractData);
-        if (decision === 'accept') {
-          DeviceEventEmitter.emit('negotiations:contractAccepted', {
-            negotiationId: negotiationId ?? undefined,
-            statusLabel:
-              normalizedContract?.statusLabel ??
-              normalizedContract?.status ??
-              fallbackLabel,
-            status: normalizedContract?.status ?? undefined,
-            contractId: normalizedContract?.id ?? data.contract.id,
-          });
-        }
         DeviceEventEmitter.emit('negotiations:reload');
       }
     } catch (error) {
-      
-      setAlertModal({ visible: true, title: 'Contrato', message: 'Nao foi possivel registrar sua decisao.', isError: true });
+      setAlertModal({ visible: true, title: 'Contrato', message: 'Nao foi possivel aceitar o contrato.', isError: true });
     } finally {
       setContractActionLoading(false);
     }
   };
   const handleOpenContractModal = useCallback(async () => {
     if (!fromVagas) return; // bloquear acesso quando não vier de Vagas
-    if (!contractData) {
-      const latest = await fetchLatestContract({ silent: true });
-      if (!latest && isChef) {
-        setShowNoContractModal(true);
-        return;
-      }
+    // Sempre busca o mais recente antes de abrir (garante exibição do reenvio)
+    const latest = await fetchLatestContract({ silent: true });
+    if (!latest && isChef) {
+      setShowNoContractModal(true);
+      return;
     }
     setContractModalVisible(true);
-  }, [contractData, fetchLatestContract, isChef, fromVagas]);
+  }, [fetchLatestContract, isChef, fromVagas]);
 
   const isContractFormValidDetailed = useMemo(() => {
     const rawDate = contractForm.workDate.trim();
@@ -918,8 +907,9 @@ export default function ConversationScreen() {
           </Text>
           {fromVagas ? (
             <TouchableOpacity
-              style={styles.menuButton}
-              onPress={handleOpenContractModal}
+              style={[styles.menuButton, !hasContract && { opacity: 0.3 }]}
+              onPress={hasContract ? handleOpenContractModal : undefined}
+              disabled={!hasContract}
               accessibilityRole="button"
               accessibilityLabel="Contrato"
             >
@@ -1055,10 +1045,17 @@ export default function ConversationScreen() {
                   {/* ScrollView com nome e inputs */}
                   <ScrollView
                     style={{ flex: 1 }}
-                    contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: isKeyboardOpen ? 200 : 16 }}
+                    contentContainerStyle={{
+                      paddingHorizontal: 20,
+                      paddingBottom: showContractForm
+                        ? (isKeyboardOpen ? 200 : 16)
+                        : showChefAcceptFooter
+                          ? 160
+                          : 24,
+                    }}
                     keyboardShouldPersistTaps="handled"
                     showsVerticalScrollIndicator={false}
-                    scrollEnabled={isKeyboardOpen}
+                    scrollEnabled={showContractForm ? isKeyboardOpen : true}
                   >
                     <Text style={styles.contractSectionLabel}>Nome</Text>
                     <Text style={styles.contractPartner}>{contractData?.sender?.name || user?.name || title}</Text>
@@ -1070,7 +1067,7 @@ export default function ConversationScreen() {
                       ) : canIssueContract ? (
                         <>
                           {contractStatus === 'ACCEPTED' ? (
-                            <View style={{ marginTop: 16 }}>
+                            <View style={{ marginTop: canIssueContract ? 16 : 8 }}>
                               <View style={styles.contractSeparator} />
                               <Text style={styles.contractSectionLabel}>Data</Text>
                               <Text style={styles.contractText}>{formatWorkDateOnly(contractData?.workDate)}</Text>
@@ -1085,7 +1082,7 @@ export default function ConversationScreen() {
                               <Text style={styles.contractText}>{contractData?.description || 'Sem descrição'}</Text>
                             </View>
                           ) : contractStatus === 'DECLINED' ? (
-                            <View style={{ marginTop: 16 }}>
+                            <View style={{ marginTop: canIssueContract ? 16 : 8 }}>
                               <View style={styles.contractSeparator} />
                               <Text style={styles.contractSectionLabel}>Data</Text>
                               <Text style={styles.contractText}>{formatWorkDateOnly(contractData?.workDate)}</Text>
@@ -1161,7 +1158,7 @@ export default function ConversationScreen() {
                         </>
                       ) : hasContract ? (
                         <>
-                          <View style={{ marginTop: 16 }}>
+                          <View style={{ marginTop: 8 }}>
                             <View style={styles.contractSeparator} />
                             <Text style={styles.contractSectionLabel}>Data</Text>
                             <Text style={styles.contractText}>{formatWorkDateOnly(contractData?.workDate)}</Text>
@@ -1178,29 +1175,6 @@ export default function ConversationScreen() {
                             <Text style={styles.contractSectionLabel}>Descrição</Text>
                             <Text style={styles.contractText}>{contractData?.description || 'Sem descrição'}</Text>
                           </View>
-
-                          {contractStatus === 'PENDING' ? (
-                            <View style={styles.contractActions}>
-                              <TouchableOpacity
-                                style={[styles.contractButton, styles.contractActionButtonNarrow]}
-                                onPress={() => handleContractAction('accept')}
-                                disabled={contractActionLoading}
-                              >
-                                {contractActionLoading ? (
-                                  <ActivityIndicator color="#000000" />
-                                ) : (
-                                  <Text style={styles.contractButtonText}>Aceitar o contrato</Text>
-                                )}
-                              </TouchableOpacity>
-                              <TouchableOpacity
-                                style={[styles.contractButton, styles.contractButtonSecondary, styles.contractActionButtonNarrow]}
-                                onPress={() => handleContractAction('decline')}
-                                disabled={contractActionLoading}
-                              >
-                                <Text style={styles.contractButtonSecondaryText}>Recusar</Text>
-                              </TouchableOpacity>
-                            </View>
-                          ) : null}
                         </>
                       ) : (
                         <Text style={styles.contractStatusInfo}>Nenhum contrato foi enviado ainda.</Text>
@@ -1247,6 +1221,33 @@ export default function ConversationScreen() {
                           <Text style={styles.contractButtonText}>
                             {hasContract || isFormModified ? 'Reenviar contrato' : 'Enviar contrato'}
                           </Text>
+                        )}
+                      </TouchableOpacity>
+                    </View>
+                  ) : null}
+                  {/* Botão fixo para chef aceitar contrato */}
+                  {showChefAcceptFooter ? (
+                    <View style={styles.contractFooter}>
+                      <TouchableOpacity
+                        style={[
+                          styles.contractButton,
+                          styles.contractButtonNarrow,
+                          (contractActionLoading || contractStatus === 'ACCEPTED') && styles.contractButtonDisabled,
+                        ]}
+                        onPress={contractStatus === 'PENDING' ? handleAcceptContract : undefined}
+                        disabled={contractActionLoading || contractStatus === 'ACCEPTED'}
+                        accessibilityRole="button"
+                        accessibilityLabel={contractStatus === 'ACCEPTED' ? 'Contrato aceito' : 'Aceitar o contrato'}
+                      >
+                        {contractActionLoading ? (
+                          <ActivityIndicator color="#000000" />
+                        ) : contractStatus === 'ACCEPTED' ? (
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                            <Ionicons name="checkmark-circle" size={20} color="#4CAF50" />
+                            <Text style={styles.contractButtonText}>Contrato aceito</Text>
+                          </View>
+                        ) : (
+                          <Text style={styles.contractButtonText}>Aceitar o contrato</Text>
                         )}
                       </TouchableOpacity>
                     </View>
@@ -1469,14 +1470,16 @@ const styles = StyleSheet.create({
   },
   contractPartner: {
     color: '#FFFFFF',
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '400',
+    lineHeight: 22,
     marginTop: 8,
   },
   contractText: {
     color: '#FFFFFF',
     marginTop: 4,
-    lineHeight: 20,
+    fontSize: 16,
+    lineHeight: 22,
     fontWeight: '400',
   },
   contractStatusBadge: {
@@ -1505,7 +1508,7 @@ const styles = StyleSheet.create({
   contractActions: {
     flexDirection: 'column',
     gap: 12,
-    marginTop: 180,
+    marginTop: 24,
   },
   contractFooter: {
     position: 'absolute',
