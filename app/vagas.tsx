@@ -21,7 +21,7 @@ import {
 import { useAuth } from '../contexts/AuthContext';
 import { api, apiBaseUrl } from '../services/api';
 
-type InterestCategory = 'Concluídas' | 'Interesses' | 'Em andamento';
+type InterestCategory = 'Concluídas' | 'Interesses' | 'Andamento';
 
 type NegotiationUser = {
   id?: string | number | null;
@@ -177,7 +177,7 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
     { key: 'aindaNaoRecebi', label: 'Ainda não recebi pagamento' },
   ] as const;
 
-  const TOP_TAGS = ['Concluídas', 'Interesses', 'Em andamento'] as const;
+  const TOP_TAGS = ['Concluídas', 'Interesses', 'Andamento'] as const;
   const DEFAULT_TAG = 'Interesses';
   const ALL_TAGS = [...TOP_TAGS];
 
@@ -185,6 +185,21 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
   const tagAnimsRef = useRef<Record<string, Animated.Value>>(
     Object.fromEntries(ALL_TAGS.map((t) => [t, new Animated.Value(t === DEFAULT_TAG ? 1 : 0)])) as Record<string, Animated.Value>
   );
+
+  // Garante que após renomear 'Em andamento' -> 'Andamento' o ref tenha a chave nova
+  useEffect(() => {
+    TOP_TAGS.forEach((t) => {
+      if (!tagAnimsRef.current[t]) {
+        tagAnimsRef.current[t] = new Animated.Value(t === activeTag ? 1 : 0);
+      }
+    });
+    // Migração de valor antigo em estado ativo (hot reload pode manter string antiga)
+    // @ts-ignore
+    if (activeTag === 'Em andamento') {
+      // @ts-ignore
+      setActiveTag('Andamento');
+    }
+  }, [activeTag]);
 
   // Animações para os círculos (radios) do método selecionado
   const optionAnimsRef = useRef<Record<string, Animated.Value>>(
@@ -229,7 +244,7 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
       normalized.includes('ATIVO') ||
       normalized.includes('ATIVA')
     ) {
-      return 'Em andamento';
+      return 'Andamento';
     }
     if (
       normalized === 'CONCLUIDA' ||
@@ -303,7 +318,7 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
           : viewerRole === 'publisher'
             ? !!negotiation.reviewedByChef
             : !!(negotiation.reviewedByChef && negotiation.reviewedByPublisher);
-      const canReview = category === 'Em andamento' && !hasReviewed && viewerRole !== 'guest';
+      const canReview = category === 'Andamento' && !hasReviewed && viewerRole !== 'guest';
 
       // Escolha direta do alvo: se o viewer é chef -> publisher, se viewer é publisher -> chef
       // Caso não identifique por ID, cai na heurística pelo tipo do usuário
@@ -497,7 +512,7 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
   );
 
   const handleOpenReviewModal = useCallback((interest: InterestCard) => {
-    if (interest.category !== 'Em andamento') {
+    if (interest.category !== 'Andamento') {
       Alert.alert('Ação indisponível', 'A avaliação só fica disponível durante a negociação.');
       return;
     }
@@ -660,8 +675,8 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
               return card;
             }
             changed = true;
-            const nextCategory: InterestCategory = 'Em andamento';
-            const nextCanReview = nextCategory === 'Em andamento' && !card.hasReviewed && card.viewerRole !== 'guest';
+            const nextCategory: InterestCategory = 'Andamento';
+            const nextCanReview = nextCategory === 'Andamento' && !card.hasReviewed && card.viewerRole !== 'guest';
             return {
               ...card,
               category: nextCategory,
@@ -739,7 +754,7 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
   const emptyStateMessage =
     activeTag === 'Interesses'
       ? 'Nenhum interesse registrado ainda'
-      : activeTag === 'Em andamento'
+      : activeTag === 'Andamento'
         ? 'Nenhuma negociação em andamento'
         : 'Nenhuma negociação concluída ainda';
 
@@ -771,7 +786,11 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
         <View style={styles.tagsRow}>
           {TOP_TAGS.map((tag) => {
             const active = activeTag === tag;
-            const anim = tagAnimsRef.current[tag];
+            // Cria anim se estiver faltando (ex: após renomeação hot reload)
+            let anim = tagAnimsRef.current[tag];
+            if (!anim) {
+              anim = tagAnimsRef.current[tag] = new Animated.Value(active ? 1 : 0);
+            }
             const scale = anim.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] });
             const glowOpacity = anim.interpolate({ inputRange: [0, 1], outputRange: [0, 0.12] });
             return (
@@ -806,7 +825,7 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
         {/* Cards de interesse */}
         {filteredInterests.length > 0 ? (
           filteredInterests.map((interest, index) => {
-            const showReviewButton = interest.category === 'Em andamento' && interest.viewerRole !== 'guest';
+            const showReviewButton = interest.category === 'Andamento' && interest.viewerRole !== 'guest';
             const reviewButtonDisabled = !interest.canReview;
             return (
             <View key={`${interest.negotiationId}-${index}`} style={styles.interestCard}>
