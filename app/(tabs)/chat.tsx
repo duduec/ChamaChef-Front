@@ -425,7 +425,7 @@ export default function ChatScreen() {
                   <Text style={styles.chatName}>{item.displayName}</Text>
                   <Text style={styles.chatTime}>{item.timeLabel}</Text>
                 </View>
-                {item.contextSummary ? <Text style={styles.chatContext}>{item.contextSummary}</Text> : null}
+                {item.contextSummary && item.preview === 'Conversa iniciada' ? <Text style={styles.chatContext}>{item.contextSummary}</Text> : null}
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                   <Text style={styles.chatLastMessage} numberOfLines={1}>
                     {item.isMine ? `Você: ${item.preview}` : item.preview}

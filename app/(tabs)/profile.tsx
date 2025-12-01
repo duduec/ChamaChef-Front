@@ -1213,19 +1213,9 @@ export default function ProfileScreen() {
 							) : profilePicture ? (
 								<Image source={{ uri: profilePicture }} style={styles.profileThumbnail} resizeMode="cover" />
 							) : (
-								<Image 
-									source={(() => {
-										if (userType === 'ESTABELECIMENTO') return require('../../assets/images/3DESTABELECIMENTO.png');
-										if (userType === 'CONTRATANTE') return require('../../assets/images/3DMAO.png');
-										return require('../../assets/images/3DCCHEF.png');
-									})()}
-									style={[
-										styles.profileThumbnail,
-										userType === 'ESTABELECIMENTO' && styles.estabAvatarAdjust,
-										userType === 'CONTRATANTE' && styles.contractorAvatarAdjust,
-									]} 
-									resizeMode="cover" 
-								/>
+								<View style={[styles.profileThumbnail, { backgroundColor: '#6A6A6A', alignItems: 'center', justifyContent: 'center' }]}>
+									<Ionicons name="person" size={40} color="#E0E0E0" />
+								</View>
 							)}
 							<View style={styles.photoOverlay}>
 								<Ionicons name="camera" size={20} color="#FFFFFF" />
