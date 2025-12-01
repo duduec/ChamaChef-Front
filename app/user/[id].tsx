@@ -7,6 +7,7 @@ import {
     Animated,
     Easing,
     Image,
+    Keyboard,
     Modal,
     ScrollView,
     StyleSheet,
@@ -267,7 +268,18 @@ export default function PublicProfileScreen() {
   const [chatText, setChatText] = useState('');
   const chatSendAnim = useRef(new Animated.Value(0)).current;
   const [sendingChat, setSendingChat] = useState(false);
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
   const pollingInFlightRef = useRef(false);
+
+  useEffect(() => {
+    const showListener = Keyboard.addListener('keyboardDidShow', () => setKeyboardVisible(true));
+    const hideListener = Keyboard.addListener('keyboardDidHide', () => setKeyboardVisible(false));
+
+    return () => {
+      showListener.remove();
+      hideListener.remove();
+    };
+  }, []);
 
   const formatCityDisplay = (value?: string | null) => {
     if (!value) return '';
@@ -639,7 +651,10 @@ export default function PublicProfileScreen() {
         <Octicons name="chevron-left" size={30} color="#FFFFFF" />
       </TouchableOpacity>
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          keyboardVisible && { paddingBottom: 400 }
+        ]}
         refreshControl={
           <ThemedRefreshControl
             refreshing={refreshing}
