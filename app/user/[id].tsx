@@ -79,31 +79,46 @@ const MIN_HEADER_HEIGHT = 180;
 const POSTS_POLL_INTERVAL_MS = 10000; // 10s
 
 const deriveRoleInterestFromSource = (source?: Partial<RemoteProfile> | null) => {
-  let role = normalizeRoleTagValue((source as any)?.role ?? (source as any)?.roleTag) ?? null;
-  let interest = normalizeInterestTagValue((source as any)?.interest ?? (source as any)?.interestTag) ?? null;
+  // Verifica se role e interest são explicitamente definidos (inclusive como null/vazio)
+  const rawRole = (source as any)?.role ?? (source as any)?.roleTag;
+  const rawInterest = (source as any)?.interest ?? (source as any)?.interestTag;
+  
+  // Se role ou interest existem como propriedades (mesmo vazias), respeita isso
+  const hasExplicitRole = source && ('role' in source || 'roleTag' in (source as any));
+  const hasExplicitInterest = source && ('interest' in source || 'interestTag' in (source as any));
+  
+  let role = hasExplicitRole && (!rawRole || rawRole.trim() === '') 
+    ? null 
+    : normalizeRoleTagValue(rawRole) ?? null;
+  let interest = hasExplicitInterest && (!rawInterest || rawInterest.trim() === '') 
+    ? null 
+    : normalizeInterestTagValue(rawInterest) ?? null;
 
-  const considerTag = (raw?: string | null) => {
-    if (!raw) return;
-    if (!role) {
-      const normalizedRole = normalizeRoleTagValue(raw);
-      if (normalizedRole) role = normalizedRole;
-    }
-    if (!interest) {
-      const normalizedInterest = normalizeInterestTagValue(raw);
-      // Só aceita interesse se for chave válida das INTEREST_LABELS
-      if (normalizedInterest && INTEREST_LABELS[normalizedInterest]) {
-        interest = normalizedInterest;
+  // Só tenta inferir de arrays se não houver valores explícitos definidos
+  if (!hasExplicitRole || !hasExplicitInterest) {
+    const considerTag = (raw?: string | null) => {
+      if (!raw) return;
+      if (!hasExplicitRole && !role) {
+        const normalizedRole = normalizeRoleTagValue(raw);
+        if (normalizedRole) role = normalizedRole;
       }
-    }
-  };
+      if (!hasExplicitInterest && !interest) {
+        const normalizedInterest = normalizeInterestTagValue(raw);
+        // Só aceita interesse se for chave válida das INTEREST_LABELS
+        if (normalizedInterest && INTEREST_LABELS[normalizedInterest]) {
+          interest = normalizedInterest;
+        }
+      }
+    };
 
-  const iterateCollection = (collection?: unknown) => {
-    if (!Array.isArray(collection)) return;
-    collection.forEach((item) => considerTag(item as string));
-  };
+    const iterateCollection = (collection?: unknown) => {
+      if (!Array.isArray(collection)) return;
+      collection.forEach((item) => considerTag(item as string));
+    };
 
-  iterateCollection((source as any)?.tags);
-  iterateCollection((source as any)?.specialties);
+    iterateCollection((source as any)?.tags);
+    iterateCollection((source as any)?.specialties);
+  }
 
   return { role, interest };
 };
@@ -368,14 +383,24 @@ export default function PublicProfileScreen() {
 
         const normalizedProfile: RemoteProfile = { ...(remoteProfile as RemoteProfile) };
         const derivedFromProfile = deriveRoleInterestFromSource(normalizedProfile);
-        const derivedFromPosts = deriveRoleInterestFromPosts(remotePosts);
-
-        const finalRole = derivedFromProfile.role ?? derivedFromPosts.role ?? null;
-        const finalInterest =
-          derivedFromProfile.interest ?? derivedFromPosts.interest ?? null;
-
-        if (finalRole) normalizedProfile.role = finalRole;
-        if (finalInterest) normalizedProfile.interest = finalInterest;
+        
+        // Só busca nos posts se o perfil não tiver valores explícitos
+        const hasExplicitRole = normalizedProfile && ('role' in normalizedProfile);
+        const hasExplicitInterest = normalizedProfile && ('interest' in normalizedProfile);
+        
+        if (!hasExplicitRole || !hasExplicitInterest) {
+          const derivedFromPosts = deriveRoleInterestFromPosts(remotePosts);
+          if (!hasExplicitRole && derivedFromPosts.role) {
+            normalizedProfile.role = derivedFromPosts.role;
+          }
+          if (!hasExplicitInterest && derivedFromPosts.interest) {
+            normalizedProfile.interest = derivedFromPosts.interest;
+          }
+        }
+        
+        // Aplica os valores derivados do perfil (que já respeita valores explícitos vazios)
+        if (derivedFromProfile.role !== undefined) normalizedProfile.role = derivedFromProfile.role;
+        if (derivedFromProfile.interest !== undefined) normalizedProfile.interest = derivedFromProfile.interest;
 
         setProfile(normalizedProfile);
         setPosts(filteredPosts);
@@ -675,11 +700,23 @@ export default function PublicProfileScreen() {
             const isEstablishment = normalizedType === 'ESTABELECIMENTO' || normalizedType === 'ESTABLISHMENT';
             const isContractor = normalizedType === 'CONTRATANTE' || normalizedType === 'CONTRACTOR' || normalizedType === 'HIRER';
             if (isEstablishment || isContractor) return null;
-            const roleKey = normalizeRoleTagValue(profile?.role);
-            const interestKey = normalizeInterestTagValue(profile?.interest);
+            
+            // Só mostra tags se o perfil tiver valores não vazios/null
+            const rawRole = profile?.role;
+            const rawInterest = profile?.interest;
+            
+            // Se ambos forem explicitamente null, undefined ou strings vazias, não mostra nada
+            if ((!rawRole || rawRole.trim() === '') && (!rawInterest || rawInterest.trim() === '')) {
+              return null;
+            }
+            
+            const roleKey = rawRole && rawRole.trim() !== '' ? normalizeRoleTagValue(rawRole) : null;
+            const interestKey = rawInterest && rawInterest.trim() !== '' ? normalizeInterestTagValue(rawInterest) : null;
             const roleLabel = roleKey && ROLE_LABELS[roleKey] ? ROLE_LABELS[roleKey] : null;
             const interestLabel = interestKey && INTEREST_LABELS[interestKey] ? INTEREST_LABELS[interestKey] : null;
+            
             if (!roleLabel && !interestLabel) return null;
+            
             return (
               <View style={[styles.visitorTagsRow, { marginTop: 4, marginBottom: 4 }]}>
                 {roleLabel && (

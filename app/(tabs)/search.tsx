@@ -46,6 +46,7 @@ export default function SearchScreen() {
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isFocused, setIsFocused] = useState(false);
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
   const [skeletonOpacity] = useState(new Animated.Value(1));
   const [resultsOpacity] = useState(new Animated.Value(0));
   const currentUserId = authUser?.id ? String(authUser.id) : null;
@@ -53,6 +54,16 @@ export default function SearchScreen() {
   const trimmedQuery = query.trim();
   const isQueryTooShort =
     trimmedQuery.length > 0 && trimmedQuery.length < MIN_QUERY_LENGTH;
+
+  useEffect(() => {
+    const showListener = Keyboard.addListener('keyboardDidShow', () => setKeyboardVisible(true));
+    const hideListener = Keyboard.addListener('keyboardDidHide', () => setKeyboardVisible(false));
+
+    return () => {
+      showListener.remove();
+      hideListener.remove();
+    };
+  }, []);
 
   useEffect(() => {
     if (trimmedQuery.length < MIN_QUERY_LENGTH) {
@@ -328,7 +339,10 @@ export default function SearchScreen() {
                 keyExtractor={item => String(item.id)}
                 renderItem={renderResultItem}
                 keyboardShouldPersistTaps="handled"
-                contentContainerStyle={styles.resultsList}
+                contentContainerStyle={[
+                  styles.resultsList,
+                  keyboardVisible && { paddingBottom: 400 }
+                ]}
                 ItemSeparatorComponent={() => <View style={styles.resultDivider} />}
               />
             </Animated.View>
@@ -384,7 +398,7 @@ const styles = StyleSheet.create({
   },
   resultsList: {
     // Espaço extra para não cortar último usuário atrás da tab bar
-    paddingBottom: 140,
+    paddingBottom: 200,
   },
   resultsCount: {
     color: '#B0B0B0',
