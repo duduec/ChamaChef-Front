@@ -1051,9 +1051,9 @@ const styles = StyleSheet.create({
   },
   chatSendButton: {
     marginLeft: 8,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 56,
+    height: 36,
+    borderRadius: 18,
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',

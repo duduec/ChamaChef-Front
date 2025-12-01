@@ -180,8 +180,6 @@ export default function ChatScreen() {
     const sub = DeviceEventEmitter.addListener('conversation:opened', (id: string) => {
       if (id) {
         recentlyOpenedRef.current.add(id);
-        // Atualiza a lista para refletir o readAt do servidor, se já aplicado
-        fetchConversations(true);
         // Atualiza leitura local persistida
         const nowIso = new Date().toISOString();
         setLastReadMap((prev) => {
@@ -198,7 +196,7 @@ export default function ChatScreen() {
     return () => {
       sub.remove();
     };
-  }, [fetchConversations]);
+  }, []);
 
   useEffect(() => {
     let mounted = true;
