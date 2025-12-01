@@ -465,6 +465,9 @@ export default function ProfileScreen() {
 	const [bannerUrl] = useState('https://via.placeholder.com/1200x400/264653/ffffff?text=Banner');
 	const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
 	const [modalVisible, setModalVisible] = useState(false);
+	// Modal customizado para seleção de tags incompleta
+	const [incompleteTagsModalVisible, setIncompleteTagsModalVisible] = useState(false);
+	const [incompleteTagsMissingType, setIncompleteTagsMissingType] = useState<'Cargo' | 'Interesse' | null>(null);
 
 	// placeholder do nome (virá da API no futuro)
 	const initialDisplayName = (() => {
@@ -481,6 +484,8 @@ export default function ProfileScreen() {
 	const [city, setCity] = useState(user?.city || 'São Paulo');
 	const [bio, setBio] = useState('');
 	const [bioDraft, setBioDraft] = useState(bio);
+	// Animação de opacidade para contador de biografia (aparecer/sumir)
+	const bioCounterOpacity = React.useRef(new RNAnimated.Value(0)).current;
 	const [nameDraft, setNameDraft] = useState(displayName);
 	const [cityDraft, setCityDraft] = useState(city);
 	const [roleTag, setRoleTag] = useState<string | null>(user?.role ?? null);
@@ -494,6 +499,23 @@ export default function ProfileScreen() {
 	const [hasTagInteraction, setHasTagInteraction] = useState(false);
 
 	useEffect(() => {
+			// Atualiza opacidade do contador da bio quando texto muda
+			RNAnimated.timing(bioCounterOpacity, {
+				toValue: bioDraft.length > 0 ? 1 : 0,
+				duration: 200,
+				useNativeDriver: true,
+				easing: Easing.out(Easing.ease),
+			}).start();
+		}, [bioDraft.length, bioCounterOpacity]);
+
+		useEffect(() => {
+		// Animação do contador da biografia
+		RNAnimated.timing(bioCounterOpacity, {
+			toValue: bioDraft.length > 0 ? 1 : 0,
+			duration: 200,
+			useNativeDriver: true,
+		}).start();
+
 		const anySelected = Boolean(roleDraft || interestDraft);
 		const shouldBeVisible = anySelected && hasTagInteraction;
 		if (shouldBeVisible) {
@@ -737,6 +759,18 @@ export default function ProfileScreen() {
 		const normalizedInterestDraft = interestDraft ? interestDraft.trim().toUpperCase() : null;
 
 
+		// Regra: Chef deve selecionar 2 tags (Cargo e Interesse) ou nenhuma.
+		// Se apenas uma estiver preenchida, bloquear e informar qual tipo está faltando.
+		if (isChefProfile) {
+			const hasOnlyOneTag = (!!normalizedRoleDraft && !normalizedInterestDraft) || (!normalizedRoleDraft && !!normalizedInterestDraft);
+			if (hasOnlyOneTag) {
+				const missingType = normalizedRoleDraft && !normalizedInterestDraft ? 'Interesse' : 'Cargo';
+				setIncompleteTagsMissingType(missingType as 'Cargo' | 'Interesse');
+				setIncompleteTagsModalVisible(true);
+				return;
+			}
+		}
+
 		setLoading(true);
 		try {
 			setDisplayName(nameDraft);
@@ -855,6 +889,9 @@ export default function ProfileScreen() {
 						setInterestDraft(interestTag);
 						// Se já há alguma tag salva, mostra verificação imediatamente
 						setHasTagInteraction(Boolean(roleTag || interestTag));
+						// Garantir que o modal de tags incompletas não esteja aberto ao entrar
+						setIncompleteTagsModalVisible(false);
+						setIncompleteTagsMissingType(null);
 						setModalVisible(true);
 					}}
 					accessibilityLabel="Editar perfil"
@@ -1124,6 +1161,9 @@ export default function ProfileScreen() {
 					setModalVisible(false);
 					setSelectedProfileImage(null);
 					setSelectedCoverImage(null);
+					// Fecha e limpa o modal de tags incompletas ao sair
+					setIncompleteTagsModalVisible(false);
+					setIncompleteTagsMissingType(null);
 				}}
 			>
 				<SafeAreaView style={styles.fullscreenModal}>
@@ -1139,6 +1179,9 @@ export default function ProfileScreen() {
 									setModalVisible(false);
 									setSelectedProfileImage(null);
 									setSelectedCoverImage(null);
+									// Fecha e limpa o modal de tags incompletas ao sair
+									setIncompleteTagsModalVisible(false);
+									setIncompleteTagsMissingType(null);
 								}}
 								style={styles.closeButton}
 							>
@@ -1162,38 +1205,8 @@ export default function ProfileScreen() {
 						keyboardShouldPersistTaps="handled"
 						contentInsetAdjustmentBehavior="automatic"
 					>
-						<View style={styles.profileInfoSection}>
-							<TextInput
-								value={nameDraft}
-								onChangeText={setNameDraft}
-								style={styles.profileNameInput}
-								placeholder="Nome do Usuário"
-								placeholderTextColor="rgba(245,245,245,0.35)"
-							/>
-							{userType !== 'ESTABELECIMENTO' ? (
-								<View style={styles.profileInfoMeta}>
-									<Text style={styles.profileInfoMetaText}>{age}</Text>
-									<Text style={styles.profileInfoMetaSeparator}>•</Text>
-									<TextInput
-										value={cityDraft}
-										onChangeText={setCityDraft}
-										style={styles.profileCityInput}
-										placeholder="Cidade"
-										placeholderTextColor="rgba(245,245,245,0.35)"
-									/>
-								</View>
-							) : (
-								<TextInput
-									value={cityDraft}
-									onChangeText={setCityDraft}
-									style={[styles.profileCityInput, { marginTop: 8 }]}
-									placeholder="Cidade"
-									placeholderTextColor="rgba(245,245,245,0.35)"
-								/>
-							)}
-						</View>
 
-						<View style={styles.divider} />
+						{/* Removido bloco de nome/cidade/idade */}
 
 						<View style={styles.photosSection}>
 						<TouchableOpacity style={styles.coverThumbnailContainer} onPress={() => handlePhotoPress('cover')}>
@@ -1233,17 +1246,23 @@ export default function ProfileScreen() {
 										multiline
 										value={bioDraft}
 										onChangeText={(t) => {
-											if (t.length <= 100) setBioDraft(t);
-											else setBioDraft(t.slice(0, 100));
+											const next = t.slice(0, 100);
+											setBioDraft(next);
 										}}
 										placeholder="Escreva aqui a sua biografia..."
 										placeholderTextColor="rgba(245,245,245,0.35)"
 										maxLength={100}
 									/>
 									<View style={styles.bioCounter}>
-										<Text style={[styles.bioCounterText, bioDraft.length >= 100 && styles.bioCounterAlert]}>
+										<RNAnimated.Text
+											style={[
+												styles.bioCounterText,
+												{ opacity: bioCounterOpacity },
+												bioDraft.length >= 100 && styles.bioCounterAlert,
+											]}
+										>
 											{bioDraft.length}/100
-										</Text>
+										</RNAnimated.Text>
 									</View>
 								</View>
 							</View>
@@ -1316,6 +1335,34 @@ export default function ProfileScreen() {
 						</ScrollView>
 					</KeyboardAvoidingView>
 				</SafeAreaView>
+				{/* Overlay interno: Seleção de tags incompleta dentro do modal de edição */}
+                {incompleteTagsModalVisible && (
+                    <View style={[styles.overlayGray, { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }] }>
+                        <View style={styles.incompleteModalContainer}>
+                            {/* Header: X e título na mesma linha */}
+                            <View style={styles.incompleteModalHeaderRow}>
+                                <TouchableOpacity
+                                    style={styles.incompleteModalClose}
+                                    onPress={() => setIncompleteTagsModalVisible(false)}
+                                    accessibilityLabel="Fechar"
+                                    accessibilityRole="button"
+                                >
+                                    <Ionicons name="close" size={22} color="#fff" />
+                                </TouchableOpacity>
+                                <Text style={styles.incompleteModalTitle}>Seleção de tags incompleta</Text>
+                            </View>
+                            <View style={styles.incompleteModalDivider} />
+
+                            <Text style={styles.incompleteModalMessage}>
+                                Você selecionou apenas uma tag.
+                            </Text>
+                            <Text style={[styles.incompleteModalMessage, { marginTop: 4 }]}>
+                                <Text style={styles.incompleteModalLabel}>Falta: </Text>
+                                {incompleteTagsMissingType ?? ''}
+                            </Text>
+                        </View>
+                    </View>
+                )}
 
 				{/* Modal de Opções de Foto */}
 				<Modal
@@ -1357,6 +1404,7 @@ export default function ProfileScreen() {
 					</View>
 				</Modal>
 			</Modal>
+
 		</SafeAreaView>
 	);
 }
@@ -1958,15 +2006,15 @@ const styles = StyleSheet.create({
 		marginBottom: 12,
 	},
 	profileNameInput: {
-		color: '#F5F5F5',
-		fontSize: 16,
-		fontWeight: '700',
-		marginBottom: 12,
+		color: 'rgba(245,245,245,0.45)',
+		fontSize: 13,
+		fontWeight: '400',
+		marginBottom: 0,
 		textAlign: 'center',
-		paddingVertical: 8,
-		paddingHorizontal: 12,
-		borderRadius: 6,
-		backgroundColor: '#2A2A2A',
+		paddingVertical: 0,
+		paddingHorizontal: 0,
+		borderRadius: 0,
+		backgroundColor: 'transparent',
 	},
 	profileInfoMeta: {
 		flexDirection: 'row',
@@ -1981,13 +2029,15 @@ const styles = StyleSheet.create({
 		marginHorizontal: 8,
 	},
 	profileCityInput: {
-		minWidth: 100,
-		maxWidth: 140,
-		paddingHorizontal: 8,
-		paddingVertical: 4,
-		borderRadius: 6,
-		backgroundColor: '#2A2A2A',
-		color: '#F5F5F5',
+		minWidth: 0,
+		maxWidth: undefined as any,
+		paddingHorizontal: 0,
+		paddingVertical: 0,
+		borderRadius: 0,
+		backgroundColor: 'transparent',
+		color: 'rgba(245,245,245,0.45)',
+		fontSize: 13,
+		fontWeight: '400',
 		textAlign: 'center',
 	},
 	tagsContainer: {
@@ -2367,5 +2417,77 @@ const styles = StyleSheet.create({
     contractorAvatarAdjust: {
         transform: [{ translateY: 2 }, { scale: 1.1 }],
     },
+	// Overlay cinza para modais simples
+	overlayGray: {
+    	flex: 1,
+    	backgroundColor: 'rgba(0,0,0,0.8)',
+    	justifyContent: 'center',
+    	alignItems: 'center',
+    	padding: 16,
+  	},
+	incompleteModalContainer: {
+    	width: '92%',
+    	maxWidth: 520,
+    	backgroundColor: '#1E1E1E',
+    	borderRadius: 12,
+    	paddingVertical: 18,
+    	paddingHorizontal: 14,
+    	alignItems: 'center',
+    	position: 'relative',
+  	},
+	incompleteModalHeaderRow: {
+    	flexDirection: 'row',
+    	alignItems: 'center',
+    	justifyContent: 'flex-start',
+    	width: '100%',
+  	},
+	incompleteModalClose: {
+    	padding: 6,
+    	borderRadius: 16,
+    	backgroundColor: 'transparent',
+    	marginRight: 8,
+  	},
+	incompleteModalTitle: {
+    	color: '#F5F5F5',
+    	fontSize: 18,
+    	fontWeight: '700',
+  	},
+	incompleteModalDivider: {
+    	height: 1,
+    	backgroundColor: '#2a2a2a',
+    	alignSelf: 'stretch',
+    	width: '100%',
+    	marginTop: 10,
+    	marginBottom: 14,
+  	},
+	incompleteModalMessage: {
+    	color: 'rgba(245,245,245,0.75)',
+    	fontSize: 14,
+    	textAlign: 'center',
+    	marginTop: 6,
+    	marginBottom: 16,
+    	paddingHorizontal: 8,
+  	},
+	incompleteModalLabel: {
+    	fontWeight: '700',
+    	color: 'rgba(245,245,245,0.85)',
+  	},
+	incompleteModalButtonsRow: {
+    	flexDirection: 'row',
+    	justifyContent: 'center',
+    	alignItems: 'center',
+    	width: '100%',
+  	},
+	incompleteModalPrimaryBtn: {
+    	backgroundColor: '#FFFFFF',
+    	borderRadius: 8,
+    	paddingHorizontal: 16,
+    	paddingVertical: 10,
+  	},
+	incompleteModalPrimaryBtnText: {
+    	color: '#111',
+    	fontWeight: '700',
+    	fontSize: 15,
+  	},
 });
 
