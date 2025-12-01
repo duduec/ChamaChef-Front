@@ -269,8 +269,8 @@ const normalizeContractPayload = (
 const buildWorkDatePayload = (dateValue: string, timeValue: string) => {
   if (!dateValue || !timeValue) return '';
   const normalizedTime = timeValue.length === 5 ? `${timeValue}:00` : timeValue;
-  // Envia com timezone do Brasil (UTC-3) para manter o horário exato
-  return `${dateValue}T${normalizedTime}-03:00`;
+  // Envia sem timezone para o backend tratar como "naive datetime" (horário local sem conversão)
+  return `${dateValue}T${normalizedTime}`;
 };
 
 // Máscara para campo de data em formato DD/MM/AAAA enquanto digita
