@@ -37,6 +37,7 @@ type SearchResponse = {
 
 const MIN_QUERY_LENGTH = 2;
 
+// Tela de busca de usuários com resultados e animações
 export default function SearchScreen() {
   const router = useRouter();
   const { token, user: authUser } = useAuth();
@@ -93,7 +94,6 @@ export default function SearchScreen() {
       setStatus('loading');
       setErrorMessage(null);
       
-      // Reset animations
       skeletonOpacity.setValue(1);
       resultsOpacity.setValue(0);
 
@@ -112,17 +112,13 @@ export default function SearchScreen() {
 
         if (!isMounted) return;
 
-        // Fade out skeleton
         Animated.timing(skeletonOpacity, {
           toValue: 0,
           duration: 200,
           useNativeDriver: true,
         }).start(() => {
-          // Update results
           setResults(response.data?.results ?? []);
           setStatus('success');
-          
-          // Fade in results
           Animated.timing(resultsOpacity, {
             toValue: 1,
             duration: 300,
@@ -187,16 +183,19 @@ export default function SearchScreen() {
     };
   }, [trimmedQuery.length, isQueryTooShort, status, errorMessage]);
 
+  // Converte caminho relativo em URL completa de avatar
   const resolveAvatarUri = (path?: string | null) => {
     if (!path) return null;
     return path.startsWith('http') ? path : `${apiBaseUrl}${path}`;
   };
 
+  // Formata o tipo de usuário com capitalização adequada
   const formatUserType = (value?: string | null) => {
     if (!value) return '';
     return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
   };
 
+  // Resolve o nome de exibição priorizando establishmentName para estabelecimentos
   const resolveDisplayName = (user: Partial<SearchResult>) => {
     const normalizedType = String(user.userType || '').toUpperCase();
     if ((normalizedType === 'ESTABELECIMENTO' || normalizedType === 'ESTABLISHMENT') && user.establishmentName && user.establishmentName.trim()) {
@@ -205,6 +204,7 @@ export default function SearchScreen() {
     return (user.name || '').trim();
   };
 
+  // Navega para o perfil ao tocar em um resultado da busca
   const handleOpenResult = (result: SearchResult) => {
     if (!result?.id) return;
     const resolvedId = String(result.id);
@@ -229,6 +229,7 @@ export default function SearchScreen() {
     router.push({ pathname: '/user/[id]', params });
   };
 
+  // Renderiza um item de resultado com avatar e metadados
   const renderResultItem = ({ item }: { item: SearchResult }) => (
     <Pressable
       style={({ pressed }) => [
@@ -267,14 +268,12 @@ export default function SearchScreen() {
     </Pressable>
   );
 
+  // Renderiza placeholder (skeleton) durante carregamento de resultados
   const renderSkeletonItem = (index: number) => (
     <View key={`skeleton-${index}`} style={styles.resultCard}>
-      {/* Avatar skeleton */}
       <View style={[styles.resultAvatar, styles.skeletonBox]} />
       <View style={styles.resultInfo}>
-        {/* Nome skeleton */}
         <View style={[styles.skeletonLine, { width: index === 0 ? '60%' : index === 1 ? '75%' : '55%', height: 16, marginBottom: 6 }]} />
-        {/* Meta row skeleton */}
         <View style={styles.resultMetaRow}>
           <View style={[styles.skeletonLine, { width: 60, height: 18, borderRadius: 999 }]} />
           <View style={[styles.skeletonLine, { width: 80, height: 12, marginLeft: 6 }]} />
@@ -397,7 +396,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   resultsList: {
-    // Espaço extra para não cortar último usuário atrás da tab bar
     paddingBottom: 200,
   },
   resultsCount: {

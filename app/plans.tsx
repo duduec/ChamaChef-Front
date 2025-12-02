@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Dimensions, Modal, SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import SuccessModal from '../components/SuccessModal';
 
+// Exibe os planos e lida com modais de detalhes e assinatura
 export default function PlansScreen({ onBackPress }: { onBackPress?: () => void } = {}) {
   const router = useRouter();
   const { height: SCREEN_HEIGHT } = Dimensions.get('window');
@@ -15,7 +16,6 @@ export default function PlansScreen({ onBackPress }: { onBackPress?: () => void 
   const [showChefLoader, setShowChefLoader] = useState(false);
   const [chefExit, setChefExit] = useState(false);
   const chefTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // Reserva fixa para que os cards nunca subam por baixo do título "Planos"
   const HEADER_GUARD = 56;
   const plans = useMemo(() => ([
     { id: 'plano1', title: 'Entrada', desc: 'Comece a ser visto e ative seu perfil no mercado', price: 'R$9,99', details: 'O plano Entrada oferece:\n\n• Perfil destacado na busca\n• Acesso a vagas exclusivas\n• Suporte básico\n• Estatísticas de visualização' },
@@ -24,12 +24,9 @@ export default function PlansScreen({ onBackPress }: { onBackPress?: () => void 
   ]), []);
 
   useEffect(() => {
-    // Posiciona os cards para baixo; deixa uma folga do fundo para "subir um pouco" o conjunto.
-    // container tem paddingTop: 96; reservamos mais HEADER_GUARD no conteúdo para não sobrepor o título
-    // content tem paddingBottom: 24.
     const topChrome = 96 + HEADER_GUARD;
     const bottomPadding = 24;
-  const raiseOffset = 20; // sobe os cards (diminui o espaçador em 20px)
+    const raiseOffset = 20;
     const available = SCREEN_HEIGHT - topChrome - bottomPadding;
     const s = Math.max(0, available - cardsHeight - raiseOffset);
     setSpacer(s);
@@ -37,7 +34,6 @@ export default function PlansScreen({ onBackPress }: { onBackPress?: () => void 
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* Máscara superior para que o conteúdo passe por baixo sem invadir a área do título */}
       <View style={styles.topMask} pointerEvents="none" />
       
       <View style={styles.headerOverlay}>
@@ -94,7 +90,6 @@ export default function PlansScreen({ onBackPress }: { onBackPress?: () => void 
         </View>
       </ScrollView>
 
-      {/* Modal de Detalhes */}
       <Modal
         visible={showModal}
         transparent
@@ -119,7 +114,6 @@ export default function PlansScreen({ onBackPress }: { onBackPress?: () => void 
         </View>
       </Modal>
 
-      {/* Modal de Não Implementado */}
       <SuccessModal
         visible={showNotImplementedModal}
         onClose={() => setShowNotImplementedModal(false)}
@@ -128,7 +122,6 @@ export default function PlansScreen({ onBackPress }: { onBackPress?: () => void 
         isError={true}
       />
 
-      {/* Loading Modal com Chef Loader */}
       {showChefLoader && (
         <SuccessModal
           visible={true}
@@ -147,8 +140,6 @@ export default function PlansScreen({ onBackPress }: { onBackPress?: () => void 
             setShowChefLoader(false);
             setChefExit(false);
             setShowNotImplementedModal(true);
-            
-            // Modal desaparece automaticamente após 2 segundos
             setTimeout(() => {
               setShowNotImplementedModal(false);
             }, 2000);
@@ -168,7 +159,7 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: 16,
     paddingBottom: 24,
-    paddingTop: 100, // guarda espaço fixo para não sobrepor o título
+    paddingTop: 100,
   },
   headerOverlay: {
     position: 'absolute',
@@ -197,7 +188,7 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
-    height: 160, // cobre a área do header + título
+    height: 160,
     backgroundColor: '#1E1E1E',
     zIndex: 1,
   },

@@ -5,6 +5,7 @@ import { AuthProvider } from '../contexts/AuthContext';
 import { ChatProvider } from '../contexts/ChatContext';
 import { RegisterProvider } from '../contexts/RegisterContext';
 
+// Configura provedores globais e a pilha de navegação
 export default function RootLayout() {
   return (
     <AuthProvider>

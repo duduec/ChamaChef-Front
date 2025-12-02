@@ -1,5 +1,4 @@
 // Mostra o aviso de redirecionamento para Vagas apenas uma vez por sessão do app
-let hasShownFireRedirectInfoSession = false;
 import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
@@ -33,9 +32,8 @@ import ChangePasswordFromSettingsScreen from '../settings/change-password';
 import DeleteAccountScreen from '../settings/delete-account';
 import SupportScreen from '../settings/support';
 import VagasScreen from '../vagas';
-//const { isGuest, user }: any = useAuth();
+let hasShownFireRedirectInfoSession = false;
 
-// Tipagem mínima local para os posts usados na Home
 type PostAuthor = {
   id?: string | number | null;
   name?: string | null;
@@ -82,7 +80,7 @@ const INTEREST_TAG_LABELS: Record<string, string> = {
   AMBOS: 'Ambos',
 };
 
-// Função para remover caracteres invisíveis e espaços especiais
+// Remove caracteres invisíveis e espaços especiais de uma string
 const cleanInvisibleChars = (text: string | null | undefined): string => {
   if (!text) return '';
   return text
@@ -92,6 +90,7 @@ const cleanInvisibleChars = (text: string | null | undefined): string => {
     .trim();
 };
 
+// Resolve o nome de exibição preferindo establishmentName para estabelecimentos
 const resolveDisplayName = (user?: { name?: string | null; establishmentName?: string | null; userType?: string | null } | null) => {
   const normalizedType = String(user?.userType || '').toUpperCase();
   if ((normalizedType === 'ESTABELECIMENTO' || normalizedType === 'ESTABLISHMENT') && user?.establishmentName?.trim()) {
@@ -100,6 +99,7 @@ const resolveDisplayName = (user?: { name?: string | null; establishmentName?: s
   return (user?.name || '').trim();
 };
 
+// Tela principal do feed com posts, interações e modais de navegação
 export default function HomeScreen() {
   const { isGuest, user }: any = useAuth(); 
   const router = useRouter();
@@ -108,17 +108,22 @@ export default function HomeScreen() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [menuAnim] = useState(new RNAnimated.Value(0)); 
-  const iconProgress = React.useRef(new RNAnimated.Value(0)).current; // controla estado do ícone (hamburger -> bolinhas)
+  const iconProgress = React.useRef(new RNAnimated.Value(0)).current;
   const [modalAnim] = useState(new RNAnimated.Value(0)); 
   const [notifModalAnim] = useState(new RNAnimated.Value(0)); 
   const [notificationModalAnim] = useState(new RNAnimated.Value(0)); 
   const scrollRef = React.useRef<ScrollView>(null);
   const [menuActive, setMenuActive] = useState(false);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [showNotifModal, setShowNotifModal] = useState(false);
+   
   const [showNotificationModal, setShowNotificationModal] = useState(false);
   const [showCommentsModal, setShowCommentsModal] = useState(false);
+   
   const notifBadaloAnim = React.useRef(new RNAnimated.Value(0)).current;
+   
   const notifShakeAnim = React.useRef(new RNAnimated.Value(0)).current;
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [bellColor, setBellColor] = useState('#fff');
   const [showModal, setShowModal] = useState(false);
   const [showPlansModal, setShowPlansModal] = useState(false);
@@ -128,10 +133,8 @@ export default function HomeScreen() {
   const [plansModalAnim] = useState(new RNAnimated.Value(0));
   const [vagasModalAnim] = useState(new RNAnimated.Value(0));
   const [settingsModalAnim] = useState(new RNAnimated.Value(0));
-  // Modal para exigir tags (cargo e interesse) antes de usar o fogo
   const [showTagsRequirementModal, setShowTagsRequirementModal] = useState(false);
   const [missingTagsHint, setMissingTagsHint] = useState<string | null>(null);
-  // Overlays internos de configurações
   const [showChangePasswordModal, setShowChangePasswordModal] = useState(false);
   const [showSupportModal, setShowSupportModal] = useState(false);
   const [showDeleteAccountModal, setShowDeleteAccountModal] = useState(false);
@@ -141,14 +144,12 @@ export default function HomeScreen() {
   const lastHomeTapTime = React.useRef(0);
   const homeIconScale = React.useRef(new RNAnimated.Value(1)).current;
 
-  // Listener para scroll ao topo quando clicar no ícone da casa já focado
   useEffect(() => {
     const sub = DeviceEventEmitter.addListener('homeScrollToTop', () => {
       const now = Date.now();
       const isDoubleTap = now - lastHomeTapTime.current < 400;
       lastHomeTapTime.current = now;
 
-      // Feedback visual: pulso no ícone
       RNAnimated.sequence([
         RNAnimated.timing(homeIconScale, {
           toValue: 0.85,
@@ -162,13 +163,12 @@ export default function HomeScreen() {
         }),
       ]).start();
 
-      // Scroll: rápido se duplo toque, suave se único
       scrollRef.current?.scrollTo({ y: 0, animated: !isDoubleTap });
     });
     return () => sub.remove();
   }, []);
 
-  // Gesto: swipe da esquerda para fechar apenas o overlay visível (sem voltar ao login)
+  // Fecha o overlay/modal visível mais superior com swipe da esquerda
   const closeTopOverlay = useCallback(() => {
     if (showChangePasswordModal) {
       RNAnimated.timing(changePasswordModalAnim, {
@@ -227,7 +227,6 @@ export default function HomeScreen() {
       }).start(() => setShowVagasModal(false));
       return;
     }
-    // Outros modais (comentários/notifications) não são afetados por este gesto.
   }, [
     showChangePasswordModal,
     showSupportModal,
@@ -246,7 +245,6 @@ export default function HomeScreen() {
   const edgeSwipeResponder = React.useRef(
     PanResponder.create({
       onMoveShouldSetPanResponder: (evt, gesture) => {
-        // inicia na borda esquerda, movimento horizontal predominante à direita
         const startX = (evt as any).nativeEvent?.pageX ?? 1000;
         return startX <= 24 && gesture.dx > 10 && Math.abs(gesture.dy) < 12;
       },
@@ -284,7 +282,6 @@ export default function HomeScreen() {
   const [commentsOpacity] = useState(new RNAnimated.Value(1));
   const [skeletonOpacity] = useState(new RNAnimated.Value(1));
   const [userId, setUserId] = useState<string | null>(null);
-  // Removido ícone custom de refresh branco (utiliza apenas RefreshControl nativo)
 
   useEffect(() => {
     const loadUserId = async () => {
@@ -293,8 +290,6 @@ export default function HomeScreen() {
     };
     loadUserId();
   }, []);
-
-  // Controle manual: emissão feita nos handlers de abrir/fechar para evitar atraso no retorno.
 
   const getUserId = (): string => (userId || '') as string;
 
@@ -321,7 +316,6 @@ export default function HomeScreen() {
       if (author?.interest) params.interest = author.interest;
       router.push({ pathname: '/user/[id]', params });
       
-      // Reset após navegação (delay para garantir que a transição iniciou)
       setTimeout(() => {
         isNavigating.current = false;
       }, 500);
@@ -374,6 +368,7 @@ export default function HomeScreen() {
     };
   }, []);
 
+  // Busca e carrega os posts do feed com dados de engajamento
   const fetchPosts = useCallback(async () => {
     const currentUserId = userId || await AsyncStorage.getItem('userId');
     if (!currentUserId) return;
@@ -383,9 +378,6 @@ export default function HomeScreen() {
       const response = await api.get('/posts');
       let postsData = response.data;
       
-      //
-      
-      // Se os posts não têm userType, buscar dados completos do usuário para cada post
       const postsNeedingUserData = postsData.filter((p: any) => p.user && !p.user.userType);
       if (postsNeedingUserData.length > 0) {
         
@@ -396,7 +388,6 @@ export default function HomeScreen() {
         
         const userDataResults = await Promise.all(userDataPromises);
         
-        // Atualizar posts com os dados completos do usuário
         postsData = postsData.map((p: any) => {
           if (p.user && !p.user.userType) {
             const userDataIndex = postsNeedingUserData.findIndex((pn: any) => pn.id === p.id);
@@ -419,8 +410,7 @@ export default function HomeScreen() {
       }
       
       setPosts(postsData);
-
-      // Parallel fetch of engagement and comments
+      
       const engagementPromises = postsData.map((p: any) =>
         api.get(`/posts/${p.id}/engagement`, { params: { userId: currentUserId } })
       );
@@ -515,12 +505,11 @@ useEffect(() => {
   fetchPosts();
 }, [userId]);
 
-  // ✅ NÃO zere contadores; apenas garanta que existam chaves faltantes
 useEffect(() => {
   setLikeCounts(prev => {
     const next = { ...prev };
     for (const p of posts) {
-      if (!(p.id in next)) next[p.id] = 0; // só cria se não existir
+      if (!(p.id in next)) next[p.id] = 0;
     }
     return next;
   });
@@ -533,7 +522,6 @@ useEffect(() => {
   });
 }, [posts]);
 
-  // ✅ Inicialize SOMENTE o que estiver faltando (não recrie objetos inteiros)
 useEffect(() => {
   setLikeAnims(prev => {
     const next = { ...prev };
@@ -568,9 +556,9 @@ useEffect(() => {
     }
     return next;
   });
-  // observe que dependemos também de likeCounts para calcular as larguras iniciais
 }, [posts, likeCounts]);
 
+  // Atualiza o feed de posts com animação de pull-to-refresh
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     const minTime = new Promise(resolve => setTimeout(resolve, 1000));
@@ -583,9 +571,6 @@ useEffect(() => {
     }
   }, [fetchPosts]);
 
-  // Ícone custom removido: animação não é mais necessária
-
-  // Handlers para abrir modais de telas
   const handleOpenPlansModal = () => {
     handleCloseMenu();
     setTimeout(() => {
@@ -631,11 +616,9 @@ useEffect(() => {
     }, 200);
   };
 
-  // Ao abrir o menu: anima modal, depois anima menu
   const handleMenuPress = () => {
     setShowModal(true);
     setMenuActive(true);
-    // Entrada: somente animação do modal entrando da direita para a esquerda
     modalAnim.setValue(0);
     RNAnimated.timing(modalAnim, {
       toValue: 1,
@@ -645,7 +628,6 @@ useEffect(() => {
     }).start();
   };
 
-  // Ao fechar: anima menu, depois anima modal
   const handleCloseMenu = () => {
     RNAnimated.timing(menuAnim, {
       toValue: 0,
@@ -654,7 +636,6 @@ useEffect(() => {
       easing: Easing.out(Easing.ease),
     }).start(() => {
       setTimeout(() => setMenuActive(false), 0);
-      // Ícone permanece em bolinhas para evitar transformação ao abrir novamente
       RNAnimated.timing(modalAnim, {
         toValue: 0,
         duration: 350,
@@ -846,7 +827,6 @@ useEffect(() => {
     );
   };
 
-  // Animação customizada para o modal vindo da esquerda
   useEffect(() => {
     if (showModal) {
       modalAnim.setValue(0);
@@ -868,7 +848,6 @@ useEffect(() => {
 
   useEffect(() => {
     if (params.refresh === '1') {
-      // Limpa o parâmetro da URL após o refresh automático
       onRefresh();
       setTimeout(() => {
         router.replace('/(tabs)/home');
@@ -876,6 +855,7 @@ useEffect(() => {
     }
   }, [params.refresh]);
 
+  // Formata data em formato relativo (agora, Xmin, Xh, Xd, data completa)
   function formatFullDate(dateString: string) {
     const date = new Date(dateString);
     const now = new Date();
@@ -885,44 +865,38 @@ useEffect(() => {
     const diffHours = Math.floor(diffMins / 60);
     const diffDays = Math.floor(diffHours / 24);
     
-    // Se for menos de 24 horas, usa tempo relativo
     if (diffDays < 1) {
       if (diffSecs < 60) return 'agora';
       if (diffMins < 60) return `${diffMins}min`;
       return `${diffHours}h`;
     }
     
-    // Se for menos de 7 dias, mostra quantidade de dias
     if (diffDays < 7) {
       return `${diffDays}d`;
     }
     
-    // Caso contrário, mostra data abreviada (ex: 7 nov)
     const dia = date.getDate();
     const mes = date.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '');
     const ano = date.getFullYear();
     const anoAtual = now.getFullYear();
     
-    // Se for do mesmo ano, não mostra o ano
     if (ano === anoAtual) {
       return `${dia} ${mes}`;
     }
     
-    // Se for de outro ano, mostra o ano
     return `${dia} ${mes} ${ano}`;
   }
 
+  // Adiciona ou remove curtida de um post com animação
   const handleLike = async (postId: string) => {
     const alreadyLiked = userLikes[postId];
     const newLikedState = !alreadyLiked;
 
-    // Otimisticamente atualiza a UI
     setUserLikes(prev => ({ ...prev, [postId]: newLikedState }));
     setLikeCounts(counts => {
       const current = counts[postId] ?? 0;
       const newCount = current + (newLikedState ? 1 : -1);
       
-      // Animações (mantidas como estavam)
       if (likeCountAnims[postId]) {
         Animated.timing(likeCountAnims[postId], { toValue: newCount > 0 ? 1 : 0, duration: 160, useNativeDriver: true }).start();
       }
@@ -941,7 +915,6 @@ useEffect(() => {
       ]).start();
     }
 
-    // Animação de coração flutuante apenas ao curtir
     if (newLikedState) {
       const heartId = Date.now();
       const heartAnim = new Animated.Value(0);
@@ -957,7 +930,6 @@ useEffect(() => {
         useNativeDriver: true,
         easing: Easing.out(Easing.ease),
       }).start(() => {
-        // Remove coração após animação
         setFloatingHearts(prev => ({
           ...prev,
           [postId]: (prev[postId] || []).filter(h => h.id !== heartId)
@@ -969,9 +941,7 @@ useEffect(() => {
       const userId = getUserId();
       await api.post(`/posts/${postId}/like`, { userId });
     } catch (error) {
-      // Erro silencioso ao curtir/descurtir
       
-      // Reverte a UI em caso de falha
       setUserLikes(prev => ({ ...prev, [postId]: alreadyLiked }));
       setLikeCounts(counts => {
         const current = counts[postId] ?? 0;
@@ -990,17 +960,16 @@ useEffect(() => {
     }
   };
 
+  // Registra interesse em uma vaga (fogo) e valida tags do usuário
   const handleFire = async (postId: string) => {
     const alreadyFired = userFires[postId];
     
-    // Se já foi clicado, não permite remover
     if (alreadyFired) {
       return;
     }
 
     const newFiredState = true;
 
-    // Otimisticamente atualiza a UI
     setUserFires(prev => ({ ...prev, [postId]: newFiredState }));
     setFireCounts(counts => ({
       ...counts,
@@ -1020,9 +989,7 @@ useEffect(() => {
       DeviceEventEmitter.emit('negotiations:reload');
 
     } catch (error) {
-      // Erro silencioso ao flamar
       
-      // Reverte a UI em caso de falha
       setUserFires(prev => ({ ...prev, [postId]: alreadyFired }));
       setFireCounts(counts => ({
         ...counts,
@@ -1031,6 +998,7 @@ useEffect(() => {
     }
   };
 
+  // Abre o modal nativo de compartilhamento do post
   const handleShare = async (post: Post) => {
     try {
       const messageParts: string[] = [];
@@ -1041,17 +1009,14 @@ useEffect(() => {
         url: imageFullUrl,
       });
     } catch (e) {
-      // Erro silencioso ao compartilhar
     }
   };
 
-  // Comentários: abrir/fechar modal com animação de subida/descida
   const handleOpenCommentsModal = (postId: string) => {
     setCurrentCommentsPostId(postId);
     setShowCommentsModal(true);
     commentsDragY.setValue(0);
     setCommentText('');
-    // Inicia a animação de subida imediatamente ao clicar
     commentsModalAnim.setValue(0);
     RNAnimated.timing(commentsModalAnim, {
       toValue: 1,
@@ -1059,21 +1024,18 @@ useEffect(() => {
       useNativeDriver: true,
       easing: Easing.out(Easing.cubic),
     }).start();
-    // Se já temos comentários em cache, mostra imediatamente
     const cached = commentsByPost[postId];
     if (cached && cached.length > 0) {
       skeletonOpacity.setValue(0);
       commentsOpacity.setValue(1);
       setCommentsLoadingByPost(prev => ({ ...prev, [postId]: false }));
-      return; // Não refaz fetch imediato (poderíamos optar por refetch em background)
+      return;
     }
 
-    // Reset das animações para novo carregamento
     skeletonOpacity.setValue(1);
     commentsOpacity.setValue(0);
     setCommentsLoadingByPost(prev => ({ ...prev, [postId]: true }));
 
-    // Deferir o carregamento para após o modal estar visível
     setTimeout(async () => {
       try {
         const res = await api.get(`/posts/${postId}/comments`);
@@ -1098,7 +1060,6 @@ useEffect(() => {
         setCommentsErrorByPost(prev => ({ ...prev, [postId]: error?.message || 'Erro ao carregar comentários.' }));
       } finally {
         setCommentsLoadingByPost(prev => ({ ...prev, [postId]: false }));
-        // Mostrar conteúdo (mesmo vazio ou com erro)
         RNAnimated.timing(skeletonOpacity, {
           toValue: 0,
           duration: 180,
@@ -1128,9 +1089,9 @@ useEffect(() => {
       setCommentText('');
     });
   };
-
+  
+  // Envia um novo comentário para o post atual
   const handleSendComment = async () => {
-    // Bloqueia envio para usuários visitantes
     if (isGuest) {
       return;
     }

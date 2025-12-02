@@ -1,5 +1,4 @@
 import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-// Tipos detalhados removidos para evitar conflitos de resolução de módulos; usaremos tipagem flexível
 import { Tabs } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Animated, DeviceEventEmitter, Dimensions, Easing, StyleSheet, TouchableOpacity, View } from 'react-native';
@@ -18,17 +17,16 @@ const INDICATOR_SIZE = 44;
 const INDICATOR_COLOR = '#232323';
 const INDICATOR_RADIUS = 12;
 
+// Componente da barra de navegação inferior com animações e controle de acesso
 function CustomTabBar({ state, descriptors, navigation }: any) {
   const { isGuest } = useAuth();
   const width = Dimensions.get('window').width;
   const tabWidth = width / TAB_ICONS.length;
-  // Animated values para posição e escala do quadrado cinza
   const translateX = useRef(new Animated.Value(state.index * tabWidth)).current;
   const scale = useRef(new Animated.Value(1)).current;
   const [overlayActive, setOverlayActive] = useState(false);
   const [homeIconScale, setHomeIconScale] = useState(1);
 
-  // Listener simples sem animação
   useEffect(() => {
     const sub = DeviceEventEmitter.addListener('overlayActiveChanged', (value: boolean) => {
       setOverlayActive(!!value);
@@ -36,7 +34,6 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
     return () => sub.remove();
   }, []);
 
-  // Listener para animação do ícone home
   useEffect(() => {
     const sub = DeviceEventEmitter.addListener('homeIconPulse', () => {
       setHomeIconScale(0.85);
@@ -46,7 +43,6 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
   }, []);
 
   useEffect(() => {
-    // Sequência de animação: encolhe levemente, move, expande
     Animated.sequence([
       Animated.timing(scale, {
         toValue: 0.93,
@@ -73,7 +69,6 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
 
   return (
     <View style={[styles.tabBar, { height: TAB_BAR_HEIGHT, display: overlayActive ? 'none' : 'flex' }]}>
-      {/* Indicador animado quadrado centrado atrás do ícone ativo */}
       <Animated.View
         pointerEvents="none"
         style={{
@@ -114,9 +109,7 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
                 Alert.alert('Acesso restrito', 'Entre para acessar esta área.');
                 return;
               }
-              // Se já está focado e é a home, emite evento para scroll ao topo
               if (focused && route.name === 'home') {
-                // Apenas rolar para o topo sem disparar refresh
                 DeviceEventEmitter.emit('homeScrollToTop');
                 DeviceEventEmitter.emit('homeIconPulse');
               } else if (!focused) {
@@ -147,6 +140,7 @@ function CustomTabBar({ state, descriptors, navigation }: any) {
   );
 }
 
+// Configuração principal do layout de tabs da aplicação
 export default function TabsLayout() {
   return (
     <Tabs
@@ -171,7 +165,6 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    // Elevação / sombra leve
     shadowColor: '#000',
     shadowOpacity: 0.25,
     shadowOffset: { width: 0, height: -4 },

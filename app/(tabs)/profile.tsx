@@ -1,3 +1,5 @@
+/* eslint-disable react-hooks/rules-of-hooks */
+/* eslint-disable react-hooks/exhaustive-deps */
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
@@ -61,17 +63,20 @@ type UserReview = {
 	} | null;
 };
 
+// Converte caminho relativo em URL absoluta de mídia
 const resolveMediaUrl = (path?: string | null) => {
 	if (!path) return undefined;
 	return path.startsWith('http') ? path : `${apiBaseUrl}${path}`;
 };
 
+// Limpa prefixos e espaços desnecessários em comentários recentes
 function sanitizeRecentComment(text?: string | null) {
 	if (!text) return '';
 	const cleaned = String(text).replace(/^\s*Pagamento:\s*.*$/i, '').trim();
 	return cleaned;
 }
 
+// Formata uma data ISO em tempo relativo (segundos, minutos, horas, dias)
 function formatRelativeDate(isoDate: string) {
 	const target = new Date(isoDate).getTime();
 	const now = Date.now();
@@ -89,7 +94,7 @@ function formatRelativeDate(isoDate: string) {
 	return `${years}a atrás`;
 }
 
-// Mesmo formato do feed (agora, 3h, 7 nov etc.)
+// Formata data em padrão do feed (agora, 3h, 7 nov, 7 nov 2023)
 function formatFullDate(dateString: string) {
 	const date = new Date(dateString);
 	const now = new Date();
@@ -116,6 +121,7 @@ if (ano === anoAtual) {
 return `${dia} ${mes} ${ano}`;
 }
 
+// Resolve nome de exibição priorizando establishmentName para estabelecimentos
 const resolveDisplayName = (options: { userType?: string | null; establishmentName?: string | null; name?: string | null }) => {
 	const { userType, establishmentName, name } = options;
 	const normalizedType = String(userType || '').toUpperCase();
@@ -125,6 +131,7 @@ const resolveDisplayName = (options: { userType?: string | null; establishmentNa
 	return (name || '').trim();
 };
 
+// Resolve nome do avaliador com fallback amigável
 const resolveReviewerDisplayName = (reviewer?: { name?: string | null; establishmentName?: string | null; userType?: string | null }) => {
 	return (
 		resolveDisplayName({
@@ -135,6 +142,7 @@ const resolveReviewerDisplayName = (reviewer?: { name?: string | null; establish
 	);
 };
 
+// Tela de perfil com edição de informações e listagem de publicações
 export default function ProfileScreen() {
 
 	
@@ -147,14 +155,13 @@ export default function ProfileScreen() {
 	const [coverPicture, setCoverPicture] = useState<string | null>(user?.coverPicture || null);
 	const [loading, setLoading] = useState(false);
 	const [userType, setUserType] = useState<string | null>(user?.userType ?? null);
-	// Publicações do próprio usuário
 	const [myPosts, setMyPosts] = useState<UserPost[]>([]);
 	const [myPostsLoading, setMyPostsLoading] = useState(false);
 	const [reviews, setReviews] = useState<UserReview[]>([]);
 	const [reviewsLoading, setReviewsLoading] = useState(false);
 	const [reviewsError, setReviewsError] = useState<string | null>(null);
 	const myPostsPollingInFlightRef = useRef(false);
-	const MYPOSTS_POLL_INTERVAL_MS = 10000; // 10s
+	const MYPOSTS_POLL_INTERVAL_MS = 10000;
 	const latestReview = !reviewsError && reviews.length > 0 ? reviews[0] : null;
 	const recentHighlightState = useMemo(() => {
 		if (reviewsError) {
@@ -376,7 +383,6 @@ export default function ProfileScreen() {
 		};
 	}, [token, user?.id]);
 
-	// Buscar publicações do próprio usuário
 	const fetchMyPosts = useCallback(async () => {
 		const userId = user?.id;
 		
@@ -422,7 +428,6 @@ export default function ProfileScreen() {
 		fetchMyPosts();
 	}, [fetchMyPosts]);
 
-	// Polling leve para atualizar minhas publicações automaticamente
 	useEffect(() => {
 		const userId = user?.id;
 		if (!userId) return;
@@ -2042,7 +2047,7 @@ const styles = StyleSheet.create({
 	},
 	tagsContainer: {
 		alignSelf: 'stretch',
-		backgroundColor: 'transparent', // remove fundo
+		backgroundColor: 'transparent',
 		paddingTop: 0,
 		paddingBottom: 0,
 		paddingHorizontal: 0,
@@ -2130,7 +2135,7 @@ const styles = StyleSheet.create({
 	unifiedTagsGrid: {
 		flexDirection: 'row',
 		flexWrap: 'wrap',
-		justifyContent: 'flex-start', // evita variação de largura por espaço distribuído
+		justifyContent: 'flex-start',
 		paddingHorizontal: 12,
 	},
 	unifiedTagCol: {
@@ -2200,7 +2205,7 @@ const styles = StyleSheet.create({
 	},
 	recentSection: {
 		alignSelf: 'stretch',
-		backgroundColor: '#2a2a2a', // mesmo cinza do banner
+		backgroundColor: '#2a2a2a',
 		borderRadius: 20,
 		paddingTop: 8,
 		paddingBottom: 4,
@@ -2223,7 +2228,7 @@ const styles = StyleSheet.create({
 		paddingBottom: 2,
 	},
 	recentPlaceholder: {
-		color: '#2A2A2A', // cinza escuro
+		color: '#2A2A2A',
 		fontSize: 22,
 	},
 	recentMoreButton: {
@@ -2287,7 +2292,7 @@ const styles = StyleSheet.create({
 		position: 'absolute',
 		left: 12,
 		right: 12,
-		top: 24, // sobe mais um pouco o texto
+		top: 24,
 		bottom: 8,
 		alignItems: 'center',
 		justifyContent: 'center',
@@ -2417,7 +2422,6 @@ const styles = StyleSheet.create({
     contractorAvatarAdjust: {
         transform: [{ translateY: 2 }, { scale: 1.1 }],
     },
-	// Overlay cinza para modais simples
 	overlayGray: {
     	flex: 1,
     	backgroundColor: 'rgba(0,0,0,0.8)',

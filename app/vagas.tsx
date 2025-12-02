@@ -127,6 +127,7 @@ const resolveDisplayName = (user?: { name?: string | null; establishmentName?: s
 };
 
 export default function VagasScreen({ onBackPress }: { onBackPress?: () => void } = {}) {
+// Lista e gerencia interesses/negociações, avaliações e ações relacionadas
   const router = useRouter();
   const { user }: any = useAuth();
   const [interests, setInterests] = useState<InterestCard[]>([]);
@@ -206,11 +207,8 @@ export default function VagasScreen({ onBackPress }: { onBackPress?: () => void 
         tagAnimsRef.current[t] = new Animated.Value(t === activeTag ? 1 : 0);
       }
     });
-    // Migração de valor antigo em estado ativo (hot reload pode manter string antiga)
-    // @ts-ignore
-    if (activeTag === 'Em andamento') {
-      // @ts-ignore
-      setActiveTag('Andamento');
+    if (activeTag === ('Em andamento' as any)) {
+      setActiveTag('Andamento' as any);
     }
   }, [activeTag]);
 

@@ -2,13 +2,13 @@ import Octicons from '@expo/vector-icons/Octicons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useRef, useState } from 'react';
 import {
-    Animated,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  Animated,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 import SuccessModal from '../components/SuccessModal';
 import { useAuth } from '../contexts/AuthContext';
@@ -16,10 +16,9 @@ import { useRegisterFlowDetector } from '../hooks/useRegisterFlowDetector';
 import { api } from '../services/api';
 
 export default function LoginScreen() {
-  // Hook para detectar saída do fluxo de registro
+  // Tela de login: valida credenciais, mostra modais e autentica usuário
   const { isRegisterScreen } = useRegisterFlowDetector('/login');
 
-  // Hooks de navegação e estado
   const router = useRouter();
   const { setGuest, signIn } = useAuth();
   const [email, setEmail] = useState('');
@@ -31,11 +30,9 @@ export default function LoginScreen() {
   const [emailFocused, setEmailFocused] = useState(false);
   const [passwordFocused, setPasswordFocused] = useState(false);
   
-  // Estados para o modal de erro
   const [showErrorModal, setShowErrorModal] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   
-  // Estados para o modal de carregamento/sucesso
   const [showLoadingModal, setShowLoadingModal] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [loadingMessage, setLoadingMessage] = useState('');
@@ -66,8 +63,6 @@ export default function LoginScreen() {
     }).start();
   };
   
-
-  // Limpa os erros ao focar na tela
   useFocusEffect(
     React.useCallback(() => {
       setIsEmailInvalid(false);
@@ -88,9 +83,7 @@ export default function LoginScreen() {
     }, [])
   );
 
-  // Handler de login
   const handleLogin = async () => {
-    // Limpar estados anteriores
     setIsEmailInvalid(false);
     setIsPasswordInvalid(false);
     setIsPasswordWeak(false);
@@ -120,7 +113,6 @@ export default function LoginScreen() {
     
     if (hasError) return;
 
-    // Mostrar modal de carregamento com animação do Chef imediatamente
     setIsLoading(true);
     setLoadingMessage('');
     setShowLoadingModal(true);
@@ -131,7 +123,6 @@ export default function LoginScreen() {
     loginOutcomeRef.current = 'pending';
     setLoginErrorText('');
     if (chefTimerRef.current) clearTimeout(chefTimerRef.current);
-    // Duração mínima da animação: 1000ms (conta a partir do clique em Entrar)
     chefTimerRef.current = setTimeout(() => {
       setChefMinTimerDone(true);
       if (loginOutcomeRef.current !== 'pending') {
@@ -146,11 +137,9 @@ export default function LoginScreen() {
       if (data.success && data.user && data.token) {
         await signIn(data.user, data.token);
 
-        // Login bem-sucedido — mantém isLoading para bloquear fechamento durante a animação
         setIsLoading(true);
         setGuest(false); // garante que não está em modo visitante após login
             
-        // Limpar qualquer estado de erro anterior
         setIsEmailInvalid(false);
         setIsPasswordInvalid(false);
         setShowErrorModal(false);
@@ -195,13 +184,11 @@ export default function LoginScreen() {
           setIsPasswordInvalid(true);
         } 
         else {
-          // Outros erros genéricos
           setLoginErrorText(data.error || 'Erro no login. Verifique seus dados.');
           setIsEmailInvalid(true);
           setIsPasswordInvalid(true);
         }
       } else {
-        // Erro de conexão
         setIsEmailInvalid(true);
         setIsPasswordInvalid(true);
         setLoginErrorText('Erro de conexão. Tente novamente.');
@@ -215,7 +202,6 @@ export default function LoginScreen() {
   };
 
   const handleGuest = () => {
-    // Inicia fluxo de visitante com animação do Chef (500ms)
     setGuest(true);
     setShowErrorModal(false);
     setErrorMessage('');
@@ -236,7 +222,6 @@ export default function LoginScreen() {
     }, 500);
   };
 
-  // Função para validar requisitos da senha
   const validatePassword = (password: string) => {
     const minLength = password.length >= 8;
     const hasUpperCase = /[A-Z]/.test(password);
@@ -247,15 +232,11 @@ export default function LoginScreen() {
     return minLength && hasUpperCase && hasLowerCase && hasNumber && hasSpecialChar;
   };
 
-  // Função para fechar o modal de erro
   const handleCloseErrorModal = () => {
     setShowErrorModal(false);
     setErrorMessage('');
-    // Mantém os estados de erro para que as bordas vermelhas permaneçam
-    // isEmailInvalid, isPasswordInvalid e isPasswordWeak permanecem como estão
   };
 
-  // Função para fechar o modal de carregamento
   const handleCloseLoadingModal = () => {
     setShowLoadingModal(false);
     setIsLoading(false);

@@ -11,6 +11,7 @@ type SettingsScreenProps = {
   onOpenDeleteAccount?: () => void;
 };
 
+// Exibe ações de configuração e navegação para telas relacionadas
 export default function SettingsScreen({ onBackPress, onOpenChangePassword, onOpenSupport, onOpenDeleteAccount }: SettingsScreenProps) {
   const router = useRouter();
 
@@ -21,7 +22,6 @@ export default function SettingsScreen({ onBackPress, onOpenChangePassword, onOp
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* Máscara superior para que a lista passe por baixo sem invadir a área do título */}
       <View style={styles.topMask} pointerEvents="none" />
       
       <View style={styles.headerOverlay}>
@@ -37,8 +37,6 @@ export default function SettingsScreen({ onBackPress, onOpenChangePassword, onOp
           <View style={styles.backBtnPlaceholder} />
         </View>
       </View>
-
-      {/* Conteúdo com botões centralizados */}
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.listTopOffset} />
         <View style={styles.actionRowFull}>

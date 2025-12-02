@@ -12,6 +12,7 @@ export const screenOptions = {
   headerShown: false,
 };
 
+// Tela inicial com animações e navegação para login ou modo visitante
 export default function IndexScreen() {
   const { setGuest } = useAuth();
   const scaleAnim1 = useRef(new Animated.Value(1)).current;
@@ -21,11 +22,9 @@ export default function IndexScreen() {
   const translateXAnim2 = useRef(new Animated.Value(0)).current;
   const translateXAnim3 = useRef(new Animated.Value(0)).current;
   
-  // Animações para os elementos de conteúdo
   const opacityContent = useRef(new Animated.Value(1)).current;
   
   const [isAnimating, setIsAnimating] = useState(false);
-  // Loader de visitante
   const [showLoadingModal, setShowLoadingModal] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [loadingMessage, setLoadingMessage] = useState('');
@@ -39,7 +38,6 @@ export default function IndexScreen() {
     setIsAnimating(true);
     
     Animated.parallel([
-      // Elemento 1 (superior direito) - sai para a direita
       Animated.timing(scaleAnim1, {
         toValue: 0,
         duration: 600,
@@ -50,7 +48,6 @@ export default function IndexScreen() {
         duration: 600,
         useNativeDriver: true,
       }),
-      // Elemento 2 (inferior esquerdo) - sai para a esquerda
       Animated.timing(scaleAnim2, {
         toValue: 0,
         duration: 700,
@@ -61,7 +58,6 @@ export default function IndexScreen() {
         duration: 700,
         useNativeDriver: true,
       }),
-      // Elemento 3 (esquerdo) - sai para a esquerda
       Animated.timing(scaleAnim3, {
         toValue: 0,
         duration: 800,
@@ -72,14 +68,12 @@ export default function IndexScreen() {
         duration: 800,
         useNativeDriver: true,
       }),
-      // Animações do conteúdo principal
       Animated.timing(opacityContent, {
         toValue: 0,
         duration: 600,
         useNativeDriver: true,
       }),
     ]).start(() => {
-      // Navegar para a próxima página após a animação terminar
       router.push('../login');
     });
   };
@@ -102,7 +96,6 @@ export default function IndexScreen() {
 
   return (
     <View style={styles.container}>
-      {/* Elementos abstratos de fundo */}
       <Animated.View 
         style={[
           styles.backgroundElement1,
@@ -203,7 +196,6 @@ export default function IndexScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* Modal de carregamento/sucesso para visitante */}
       {showLoadingModal && (
         <SuccessModal
           visible={showLoadingModal}

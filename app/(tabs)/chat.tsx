@@ -1,20 +1,20 @@
-﻿import { Ionicons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-    ActivityIndicator,
-    Animated,
-    DeviceEventEmitter,
-    Image,
-    Pressable,
-    RefreshControl,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Animated,
+  DeviceEventEmitter,
+  Image,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../../contexts/AuthContext';
@@ -65,6 +65,7 @@ type ConversationResponse = {
   conversations: Conversation[];
 };
 
+// Resolve o nome de exibição preferindo establishmentName para estabelecimentos
 const resolveDisplayName = (user?: { name?: string | null; establishmentName?: string | null; userType?: string | null }) => {
   const normalizedType = String(user?.userType || '').trim().toUpperCase();
   const est = (user?.establishmentName || '').trim();
@@ -75,6 +76,7 @@ const resolveDisplayName = (user?: { name?: string | null; establishmentName?: s
   return fallback || est || 'Usuário';
 };
 
+// Tela principal de mensagens com lista de conversas e filtros
 export default function ChatScreen() {
   const { isGuest, user } = useAuth();
   const router = useRouter();
@@ -89,7 +91,7 @@ export default function ChatScreen() {
   const [lastReadMap, setLastReadMap] = useState<Record<string, string>>({});
   const LAST_READ_KEY = 'chat:lastRead:v1';
 
-  const TAGS: Array<{ key: 'todas' | 'lidas' | 'nao_lidas'; label: string }> = [
+  const TAGS: { key: 'todas' | 'lidas' | 'nao_lidas'; label: string }[] = [
     { key: 'todas', label: 'todas' },
     { key: 'lidas', label: 'lidas' },
     { key: 'nao_lidas', label: 'não lidas' },
@@ -99,6 +101,7 @@ export default function ChatScreen() {
     Object.fromEntries(TAGS.map((t) => [t.key, new Animated.Value(t.key === filter ? 1 : 0)]))
   );
 
+  // Anima a transição entre os filtros de conversas
   const animateToFilter = (next: 'lidas' | 'nao_lidas' | 'todas') => {
     TAGS.forEach((t) => {
       Animated.timing(tagAnimsRef.current[t.key], {
@@ -111,6 +114,7 @@ export default function ChatScreen() {
 
   const viewerId = user?.id ? String(user.id) : undefined;
 
+  // Converte path relativo ou absoluto em URI completa para imagens
   const resolveAvatarUri = (path?: string | null) => {
     if (!path) return null;
     if (path.startsWith('http')) {
@@ -119,6 +123,7 @@ export default function ChatScreen() {
     return `${apiBaseUrl}${path.startsWith('/') ? path : `/${path}`}`;
   };
 
+  // Formata timestamp em formato relativo (hoje, ontem, data)
   const formatMessageTimestamp = (value?: string | null) => {
     if (!value) return '';
     const date = new Date(value);
@@ -136,6 +141,7 @@ export default function ChatScreen() {
     return date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
   };
 
+  // Busca a lista de conversas do usuário autenticado
   const fetchConversations = useCallback(
     async (isRefresh = false) => {
       if (isRefresh) {
@@ -180,14 +186,12 @@ export default function ChatScreen() {
     const sub = DeviceEventEmitter.addListener('conversation:opened', (id: string) => {
       if (id) {
         recentlyOpenedRef.current.add(id);
-        // Atualiza leitura local persistida
         const nowIso = new Date().toISOString();
         setLastReadMap((prev) => {
           const next = { ...prev, [id]: nowIso };
           AsyncStorage.setItem(LAST_READ_KEY, JSON.stringify(next)).catch(() => {});
           return next;
         });
-        // Limpa a marcação otimista após alguns segundos
         setTimeout(() => {
           recentlyOpenedRef.current.delete(id);
         }, 8000);
@@ -217,10 +221,10 @@ export default function ChatScreen() {
     };
   }, []);
 
+  // Prepara e filtra as conversas para exibição com base no filtro ativo
   const preparedConversations = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
     return conversations
-      // Mostrar apenas conversas que já possuem ao menos uma mensagem
       .filter((conversation) => Boolean(conversation.lastMessage))
       .map((conversation) => {
         const participant =
@@ -232,7 +236,6 @@ export default function ChatScreen() {
           ? String(conversation.lastMessage.sender.id) === viewerId
           : false;
         const serverUnread = Boolean(conversation.lastMessage && !conversation.lastMessage.readAt && !isMine);
-        // Regra local: se vimos esta conversa após a última mensagem, não mostrar badge
         const clientReadIso = lastReadMap[conversation.id];
         let clientHasRead = false;
         if (clientReadIso && conversation.lastMessage?.createdAt) {
@@ -281,6 +284,7 @@ export default function ChatScreen() {
       });
   }, [conversations, filter, query, viewerId]);
 
+  // Recarrega a lista de conversas ao fazer pull-to-refresh
   const handleRefresh = () => {
     fetchConversations(true);
   };
